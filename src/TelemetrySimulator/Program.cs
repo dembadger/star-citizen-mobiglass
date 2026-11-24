@@ -58,6 +58,19 @@ public sealed class ManualTelemetryService(SimulatorState state) : GameTelemetry
     }
 }
 
+public sealed record SimulatorShip(string Name, string ClassName, string Manufacturer, long Instance)
+{
+    public static SimulatorShip[] Fleet { get; } =
+    [
+        new("C8R Pisces", "ANVL_C8R_Pisces", "Anvil", 930568944773),
+        new("Gladius", "AEGS_Gladius", "Aegis", 1002),
+        new("Cutlass Black", "DRAK_Cutlass_Black", "Drake", 1003),
+        new("Vulture", "DRAK_Vulture", "Drake", 1004),
+        new("Prospector", "MISC_Prospector", "MISC", 1005),
+        new("Constellation Andromeda", "RSI_Constellation_Andromeda", "RSI", 1006)
+    ];
+}
+
 public sealed class SimulatorState
 {
     private readonly IReadOnlyList<TelemetryStreamResponse> _examples = SyntheticScenarios.Frames();
@@ -66,7 +79,7 @@ public sealed class SimulatorState
 
     public SimulatorState() => _current = _examples[0];
 
-    public void Select(ActorLocomotionState mode)
+    public void Select(ActorLocomotionState mode, SimulatorShip ship)
     {
         var frame = _examples.Single(example => example.Actor.State.Locomotion == mode).Clone();
         var random = Random.Shared;
@@ -79,8 +92,13 @@ public sealed class SimulatorState
         vitals.HeartRate = random.Next(55, 141);
         if (frame.Vehicle is { } vehicle)
         {
+            vehicle.State.Name = $"{ship.ClassName}_{ship.Instance}";
+            vehicle.State.ClassName = ship.ClassName;
+            vehicle.State.Manufacturer = ship.Manufacturer;
             var instruments = vehicle.State.Flight.Instruments;
             instruments.Speed = random.Next(0, 501);
+            instruments.VerticalSpeedIndicator = random.Next(-25, 26);
+            vehicle.State.Flight.State.Gear = random.Next(2) == 0 ? VehicleComponentDeploymentState.Retracted : VehicleComponentDeploymentState.Deployed;
             instruments.Heading = random.Next(360);
             instruments.RadarAltitude = random.Next(1, 2001);
             instruments.Altitude = instruments.RadarAltitude + random.Next(0, 501);
@@ -96,6 +114,7 @@ public sealed class SimulatorState
 internal sealed class SimulatorWindow : Form
 {
     private readonly SimulatorState _state;
+    private readonly ComboBox _ships = new() { DropDownStyle = ComboBoxStyle.DropDownList, Width = 220 };
     private readonly Label _readings = new() { AutoSize = true, Margin = new Padding(4, 12, 4, 4) };
 
     public SimulatorWindow(SimulatorState state)
@@ -112,6 +131,17 @@ internal sealed class SimulatorWindow : Form
         };
         Controls.Add(layout);
         layout.Controls.Add(new Label { AutoSize = true, Text = "Streaming locally on 127.0.0.1:2942" });
+        var picker = new FlowLayoutPanel { AutoSize = true, WrapContents = false };
+        picker.Controls.Add(new Label { AutoSize = true, Text = "Test ship" });
+        _ships.DisplayMember = nameof(SimulatorShip.Name);
+        _ships.DataSource = SimulatorShip.Fleet;
+        _ships.SelectedIndexChanged += (_, _) =>
+        {
+            if (_state.Current.Actor.State.Locomotion == ActorLocomotionState.Seated)
+                SetState(ActorLocomotionState.Seated);
+        };
+        picker.Controls.Add(_ships);
+        layout.Controls.Add(picker);
         var buttons = new FlowLayoutPanel { AutoSize = true, WrapContents = false };
         layout.Controls.Add(buttons);
         foreach (var (caption, mode) in new[] { ("On foot", ActorLocomotionState.OnFoot),
@@ -131,12 +161,13 @@ internal sealed class SimulatorWindow : Form
 
     private void SetState(ActorLocomotionState mode)
     {
-        _state.Select(mode);
+        var ship = _ships.SelectedItem as SimulatorShip ?? SimulatorShip.Fleet[0];
+        _state.Select(mode, ship);
         var frame = _state.Current;
         var vitals = frame.Actor.Vitals;
         _readings.Text = $"{mode}    Health {vitals.Health.Current}%    Oxygen {vitals.Oxygen.Current}%\n" +
             $"Hunger {vitals.Hunger.Current}%    Thirst {vitals.Thirst.Current}%    Heart rate {vitals.HeartRate} bpm";
         if (frame.Vehicle is { } vehicle)
-            _readings.Text += $"\nPisces    Speed {vehicle.State.Flight.Instruments.Speed} m/s    Heading {vehicle.State.Flight.Instruments.Heading}°";
+            _readings.Text += $"\n{ship.Name}    Speed {vehicle.State.Flight.Instruments.Speed} m/s    Heading {vehicle.State.Flight.Instruments.Heading}°";
     }
 }

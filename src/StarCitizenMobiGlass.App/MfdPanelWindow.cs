@@ -115,11 +115,20 @@ public sealed class MfdPanelWindow : Window
 
     public string PanelId => _template.Id;
 
-    public void CyclePage()
+    public void Navigate(TabAction action)
     {
-        if (_state is null || _page is null || _state.Pages.Count < 2) return;
-        var index = _state.Pages.ToList().IndexOf(_page);
-        SelectPage(_state.Pages[(index + 1) % _state.Pages.Count]);
+        if (_state is null || _page is null) return;
+        var pages = _state.Pages;
+        int index;
+        if (action is TabAction.Next or TabAction.Previous)
+        {
+            int current = pages.ToList().IndexOf(_page);
+            int step = action == TabAction.Next ? 1 : -1;
+            index = (current + step + pages.Count) % pages.Count;
+        }
+        else index = (int)action - (int)TabAction.Tab1;
+        if (index >= 0 && index < pages.Count && pages[index] != _page)
+            SelectPage(pages[index]);
     }
 
     private void SelectPage(PanelPage page)

@@ -24,7 +24,7 @@ public partial class MainWindow : Window
         {
             _controls = new PanelControls(new System.Windows.Interop.WindowInteropHelper(this).Handle);
             _controls.SetBindings(_settings.Slots);
-            _controls.NextPage += index => _mfdWindows.GetValueOrDefault(index)?.CyclePage();
+            _controls.PageRequested += (index, action) => _mfdWindows.GetValueOrDefault(index)?.Navigate(action);
             if (_settings.Slots.Any(slot => slot.Enabled))
                 LaunchMfds();
         };

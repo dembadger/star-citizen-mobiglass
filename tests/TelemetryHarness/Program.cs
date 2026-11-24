@@ -179,11 +179,26 @@ internal static class SelfTest
                         string VisibleTitle() => canvas.Children.OfType<System.Windows.Controls.TextBlock>()
                             .First(text => text.Text.Contains(" / ") && char.IsDigit(text.Text[0])).Text;
                         var initialTitle = VisibleTitle();
-                        window.CyclePage();
+                        window.Navigate(TabAction.Previous);
+                        var secondTitle = VisibleTitle();
+                        Require(secondTitle != initialTitle, "Previous should wrap.");
+                        window.Navigate(TabAction.Tab5);
+                        Require(VisibleTitle() == secondTitle, "Blank positions must leave the page unchanged.");
+                        window.Navigate(TabAction.Tab1);
+                        Require(VisibleTitle() == initialTitle, "Direct selection should return to tab 1.");
+                        window.Navigate(TabAction.Next);
                         Require(VisibleTitle() != initialTitle, "Page cycling must show the next page.");
                         for (int i = 1; i < template.States.Single(state => state.When == "on-foot").Pages.Count; i++)
-                            window.CyclePage();
+                            window.Navigate(TabAction.Next);
                         Require(VisibleTitle() == initialTitle, "Page cycling must wrap.");
+                        var shipFrame = SyntheticScenarios.Frames().Single(frame => frame.Vehicle != null);
+                        window.ApplySnapshot(TelemetrySnapshot.From(shipFrame));
+                        foreach (var action in new[] { TabAction.Tab1, TabAction.Tab2, TabAction.Tab3, TabAction.Tab4, TabAction.Tab5 })
+                        {
+                            window.Navigate(action);
+                            int position = (int)action - (int)TabAction.Tab1 + 1;
+                            Require(VisibleTitle().StartsWith($"{position:00} /"), $"Wrong ship page for {action}.");
+                        }
                         Require(window.Topmost == fullscreen && window.ShowInTaskbar != fullscreen, "Wrong panel window mode.");
                         Require(window.ResizeMode == (fullscreen ? System.Windows.ResizeMode.NoResize : System.Windows.ResizeMode.CanResize),
                             "Floating panels should support resizing.");

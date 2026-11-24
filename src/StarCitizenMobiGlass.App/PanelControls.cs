@@ -28,8 +28,11 @@ public sealed class PanelControls : IDisposable
     private readonly Dictionary<Guid, Controller> _controllers = new();
     private long _nextDiscovery;
     private bool _paused;
-    private readonly PageBinding?[] _bindings = new PageBinding?[AppSettings.SlotCount];
-    private readonly bool[] _keyDown = new bool[AppSettings.SlotCount];
+    private sealed record BoundAction(int Slot, TabAction Action, PageBinding Input)
+    {
+        public bool KeyDown { get; set; }
+    }
+    private readonly List<BoundAction> _bindings = [];
 
     private sealed class Controller(Joystick joystick, string name)
     {
@@ -38,7 +41,7 @@ public sealed class PanelControls : IDisposable
         public bool[]? Previous { get; set; }
     }
 
-    public event Action<int>? NextPage;
+    public event Action<int, TabAction>? PageRequested;
     public event Action<PageBinding>? JoystickPressed;
 
     public PanelControls(IntPtr window)
@@ -50,10 +53,14 @@ public sealed class PanelControls : IDisposable
 
     public void SetBindings(MfdSlot[] slots)
     {
-        for (int i = 0; i < _bindings.Length; i++)
-            _bindings[i] = slots[i].Enabled ? slots[i].NextPage : null;
-        for (int i = 0; i < _bindings.Length; i++)
-            _keyDown[i] = _bindings[i] is { Device: null } key && Down(key.VirtualKey);
+        _bindings.Clear();
+        for (int i = 0; i < slots.Length; i++)
+        {
+            if (!slots[i].Enabled) continue;
+            foreach (var action in Enum.GetValues<TabAction>())
+                if (slots[i].BindingFor(action) is { } input)
+                    _bindings.Add(new BoundAction(i, action, input) { KeyDown = input.Device is null && Down(input.VirtualKey) });
+        }
     }
 
     public IDisposable PauseActions()
@@ -70,16 +77,16 @@ public sealed class PanelControls : IDisposable
 
     private void Poll(object? sender, EventArgs args)
     {
-        for (int i = 0; i < _bindings.Length; i++)
+        foreach (var binding in _bindings)
         {
-            if (_bindings[i] is not { Device: null } key) continue;
+            if (binding.Input is not { Device: null } key) continue;
             bool down = Down(key.VirtualKey);
-            if (!_paused && down && !_keyDown[i] && key.ModifierMask == CurrentModifiers())
-                Cycle(i);
-            _keyDown[i] = down;
+            if (!_paused && down && !binding.KeyDown && key.ModifierMask == CurrentModifiers())
+                PageRequested?.Invoke(binding.Slot, binding.Action);
+            binding.KeyDown = down;
         }
 
-        if (!_paused && !_bindings.Any(binding => binding?.Device != null)) return;
+        if (!_paused && !_bindings.Any(binding => binding.Input.Device != null)) return;
         if (Environment.TickCount64 >= _nextDiscovery)
         {
             _nextDiscovery = Environment.TickCount64 + 2000;
@@ -100,9 +107,9 @@ public sealed class PanelControls : IDisposable
                     if (_paused)
                         JoystickPressed?.Invoke(new PageBinding(0, 0, id, button, controller.Name));
                     else
-                        for (int i = 0; i < _bindings.Length; i++)
-                            if (_bindings[i] is { } binding && binding.Device == id && binding.Button == button)
-                                Cycle(i);
+                        foreach (var binding in _bindings)
+                            if (binding.Input.Device == id && binding.Input.Button == button)
+                                PageRequested?.Invoke(binding.Slot, binding.Action);
                 }
             }
             catch (SharpDXException)
@@ -132,8 +139,6 @@ public sealed class PanelControls : IDisposable
             catch (SharpDXException) { joystick?.Dispose(); }
         }
     }
-
-    private void Cycle(int index) => NextPage?.Invoke(index);
 
     private static bool Down(int key) => (GetAsyncKeyState(key) & 0x8000) != 0;
 

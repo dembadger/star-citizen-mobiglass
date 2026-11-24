@@ -24,11 +24,11 @@ The telemetry service must be running locally. On first run, enable the MFD slot
 
 In **Set Up**, select a monitor for each panel. **Fullscreen MFD** fills the selected display and aligns the square panel to the lower aperture. Clear it for a movable, resizable desktop window. Floating panels can share one monitor. Leave their placement blank for automatic tiling, or specify X, Y and size per window. Switch off a slot to close it and retain its settings.
 
-Under each panel's **Next page**, choose **Assign** and press the desired joystick button or keyboard shortcut. Select **Save & Open MFDs**. A press advances just that panel through the current state's XML pages and wraps back to the first page. Choose a shortcut that is free in the game, because the companion observes the input in the background. With HidHide, bind a device the companion can see, such as a mapped vJoy button.
+Choose **Next**, **Previous** or **Tab1–Tab5** in the panel's binding menu, then choose **Assign** and press the desired joystick button or keyboard shortcut. Select **Save & Open MFDs**. Next and Previous wrap through that panel's pages. Direct selection follows the bezel positions and ignores blanks. Choose a shortcut that is free in the game, because the companion observes the input in the background. With HidHide, bind a device the companion can see, such as a mapped vJoy button.
 
 ## Local telemetry simulator
 
-Download the separate `StarCitizenTelemetrySimulator-win-x64` artifact from the same build. With the game closed, extract the ZIP and run `StarCitizenTelemetrySimulator.exe` alongside the companion app. The simulator listens on the game's usual loopback port (2942). Choose **On foot**, **EVA** or **Ship**, or select **Randomise readings** to keep the current state and generate new values. Close the simulator before starting the game.
+Download the separate `StarCitizenTelemetrySimulator-win-x64` artifact from the same build. With the game closed, extract the ZIP and run `StarCitizenTelemetrySimulator.exe` alongside the companion app. The simulator listens on the game's usual loopback port (2942). Choose **On foot**, **EVA** or **Ship**, or select **Randomise readings** to keep the current state and generate new values. Use **Test ship** to pick from six hulls before boarding or switch ships while seated. Close the simulator before starting the game.
 
 ## Synthetic telemetry harness
 

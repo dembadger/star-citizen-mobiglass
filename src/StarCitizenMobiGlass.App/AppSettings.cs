@@ -3,8 +3,15 @@ using System.Text.Json;
 
 namespace StarCitizenMobiGlass.App;
 
+public enum TabAction { Next, Previous, Tab1, Tab2, Tab3, Tab4, Tab5 }
+
 public sealed record MfdSlot(bool Enabled = false, string? Display = null, bool? Fullscreen = null,
-    int Rotation = 0, PanelPlacement? Placement = null, PageBinding? NextPage = null);
+    int Rotation = 0, PanelPlacement? Placement = null, PageBinding? NextPage = null,
+    Dictionary<TabAction, PageBinding>? Bindings = null)
+{
+    public PageBinding? BindingFor(TabAction action) =>
+        Bindings?.GetValueOrDefault(action) ?? (action == TabAction.Next ? NextPage : null);
+}
 
 public sealed class AppSettings
 {
@@ -15,6 +22,17 @@ public sealed class AppSettings
     {
         var result = new List<(int Index, DisplayInfo Bounds, bool Fullscreen)>();
         var enabled = Slots.Select((slot, index) => (slot, index)).Where(item => item.slot.Enabled);
+        var assigned = new List<PageBinding>();
+        foreach (var (slot, index) in enabled)
+        {
+            foreach (var action in Enum.GetValues<TabAction>())
+            {
+                if (slot.BindingFor(action) is not { } binding) continue;
+                if (assigned.Any(binding.Matches))
+                    throw new ArgumentException($"MFD {index + 1}: {action} uses an already assigned input.");
+                assigned.Add(binding);
+            }
+        }
         foreach (var group in enabled.GroupBy(item => item.slot.Display))
         {
             var display = displays.FirstOrDefault(item => item.DeviceName == group.Key)
@@ -26,8 +44,6 @@ public sealed class AppSettings
                 bool fullscreen = slot.Fullscreen ?? PanelPlacement.DefaultFullscreen(display, slot.Placement);
                 if (fullscreen && members.Length > 1)
                     throw new ArgumentException($"MFD {index + 1} needs its own display in fullscreen mode.");
-                if (slot.NextPage is { } binding && enabled.Any(other => other.index != index && binding.Matches(other.slot.NextPage)))
-                    throw new ArgumentException($"MFD {index + 1} shares its page binding with another enabled panel.");
                 result.Add((index, PanelPlacement.Resolve(display, slot.Placement, fullscreen, i, members.Length), fullscreen));
             }
         }

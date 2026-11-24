@@ -8,6 +8,7 @@ public partial class MfdSetupWindow : Window
     public AppSettings? SavedSettings { get; private set; }
     private readonly SlotEditor[] _slots;
     private SlotEditor? _capture;
+    private TabAction _action;
 
     public MfdSetupWindow(AppSettings settings, PanelControls controls)
     {
@@ -23,12 +24,14 @@ public partial class MfdSetupWindow : Window
     private void Bind_Click(object sender, RoutedEventArgs e)
     {
         _capture = (SlotEditor)((FrameworkElement)sender).DataContext;
-        ErrorText.Text = $"{_capture.Label}: press a joystick button or keyboard shortcut. Escape cancels.";
+        _action = _capture.SelectedAction;
+        ErrorText.Text = $"{_capture.Label}, {_action}: press a joystick button or keyboard shortcut. Escape cancels.";
     }
 
     private void ClearBinding_Click(object sender, RoutedEventArgs e)
     {
-        ((SlotEditor)((FrameworkElement)sender).DataContext).SetBinding(null);
+        var slot = (SlotEditor)((FrameworkElement)sender).DataContext;
+        slot.SetBinding(slot.SelectedAction, null);
         _capture = null;
         ErrorText.Text = "";
     }
@@ -57,12 +60,12 @@ public partial class MfdSetupWindow : Window
 
     private void FinishCapture(PageBinding binding)
     {
-        if (_slots.Any(slot => slot != _capture && slot.Enabled && binding.Matches(slot.NextPage)))
+        if (_slots.Any(slot => slot.Enabled && slot.Bindings.Any(pair => (slot != _capture || pair.Key != _action) && binding.Matches(pair.Value))))
         {
-            ErrorText.Text = "That input is assigned to another enabled MFD.";
+            ErrorText.Text = "That input is assigned to another enabled action.";
             return;
         }
-        _capture!.SetBinding(binding);
+        _capture!.SetBinding(_action, binding);
         _capture = null;
         ErrorText.Text = "";
     }
@@ -96,8 +99,15 @@ public sealed class SlotEditor : INotifyPropertyChanged
     public string X { get; set; }
     public string Y { get; set; }
     public string Size { get; set; }
-    public PageBinding? NextPage { get; private set; }
-    public string Caption => NextPage?.Caption ?? "Assign…";
+    public TabAction[] Actions { get; } = Enum.GetValues<TabAction>();
+    public Dictionary<TabAction, PageBinding> Bindings { get; } = new();
+    private TabAction _selectedAction;
+    public TabAction SelectedAction
+    {
+        get => _selectedAction;
+        set { _selectedAction = value; Notify(nameof(Caption)); }
+    }
+    public string Caption => Bindings.GetValueOrDefault(SelectedAction)?.Caption ?? "Assign…";
 
     private bool _enabled;
     public bool Enabled
@@ -137,15 +147,17 @@ public sealed class SlotEditor : INotifyPropertyChanged
         var display = displays.FirstOrDefault(d => d.DeviceName == slot.Display);
         _fullscreen = slot.Fullscreen ?? (display != null && PanelPlacement.DefaultFullscreen(display, slot.Placement));
         Rotation = slot.Rotation;
-        NextPage = slot.NextPage;
+        foreach (var action in Actions)
+            if (slot.BindingFor(action) is { } binding) Bindings[action] = binding;
         X = slot.Placement?.X.ToString() ?? "";
         Y = slot.Placement?.Y.ToString() ?? "";
         Size = slot.Placement?.Size.ToString() ?? "";
     }
 
-    public void SetBinding(PageBinding? binding)
+    public void SetBinding(TabAction action, PageBinding? binding)
     {
-        NextPage = binding;
+        if (binding is null) Bindings.Remove(action);
+        else Bindings[action] = binding;
         Notify(nameof(Caption));
     }
 
@@ -161,7 +173,7 @@ public sealed class SlotEditor : INotifyPropertyChanged
                 throw new ArgumentException($"{Label}: enter whole pixels for placement or leave all three fields blank.");
             else placement = _original.Placement;
         }
-        return new MfdSlot(Enabled, Display ?? _original.Display, Fullscreen, Rotation, placement, NextPage);
+        return new MfdSlot(Enabled, Display ?? _original.Display, Fullscreen, Rotation, placement, Bindings: new(Bindings));
     }
 
     public event PropertyChangedEventHandler? PropertyChanged;
