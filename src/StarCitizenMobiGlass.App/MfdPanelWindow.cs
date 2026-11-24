@@ -64,7 +64,7 @@ public sealed class MfdPanelWindow : Window
         root.Children.Add(_viewbox);
         var nav = new Border
         {
-            Background = new SolidColorBrush(Color.FromRgb(14, 31, 42)),
+            Background = new SolidColorBrush(System.Windows.Media.Color.FromRgb(14, 31, 42)),
             Child = _pageButtons
         };
         Grid.SetRow(nav, 1);
@@ -129,7 +129,7 @@ public sealed class MfdPanelWindow : Window
                 Content = page.Title,
                 Padding = new Thickness(18, 7, 18, 7),
                 Margin = new Thickness(5, 4, 5, 4),
-                Background = new SolidColorBrush(active ? Color.FromRgb(47, 142, 169) : Color.FromRgb(26, 51, 64)),
+                Background = new SolidColorBrush(active ? System.Windows.Media.Color.FromRgb(47, 142, 169) : System.Windows.Media.Color.FromRgb(26, 51, 64)),
                 Foreground = Brushes.White,
                 BorderThickness = new Thickness(0),
                 FontWeight = FontWeights.SemiBold,
