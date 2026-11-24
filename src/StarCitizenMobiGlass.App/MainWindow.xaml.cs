@@ -59,11 +59,14 @@ public partial class MainWindow : Window
             return;
         }
 
+        bool leftFullscreen = _settings.LeftFullscreen ?? PanelPlacement.DefaultFullscreen(leftDisplay, _settings.LeftPlacement);
+        bool rightFullscreen = _settings.RightFullscreen ?? PanelPlacement.DefaultFullscreen(rightDisplay, _settings.RightPlacement);
         try
         {
-            leftDisplay = PanelPlacement.Resolve(leftDisplay, _settings.LeftPlacement);
-            rightDisplay = PanelPlacement.Resolve(rightDisplay, _settings.RightPlacement);
-            PanelPlacement.CheckPair(leftDisplay, rightDisplay);
+            leftDisplay = PanelPlacement.Resolve(leftDisplay, _settings.LeftPlacement, leftFullscreen, false);
+            rightDisplay = PanelPlacement.Resolve(rightDisplay, _settings.RightPlacement, rightFullscreen, true);
+            if (leftFullscreen || rightFullscreen)
+                PanelPlacement.CheckPair(leftDisplay, rightDisplay);
         }
         catch (ArgumentException ex)
         {
@@ -78,10 +81,12 @@ public partial class MainWindow : Window
             var templateDirectory = Path.Combine(AppContext.BaseDirectory, "Templates");
             var leftTemplate = PanelTemplate.Load(Path.Combine(templateDirectory, "left-mfd.xml"));
             var rightTemplate = PanelTemplate.Load(Path.Combine(templateDirectory, "right-mfd.xml"));
-            var left = new MfdPanelWindow(leftTemplate, leftDisplay, _settings.LeftRotation);
-            var right = new MfdPanelWindow(rightTemplate, rightDisplay, _settings.RightRotation);
+            var left = new MfdPanelWindow(leftTemplate, leftDisplay, _settings.LeftRotation, leftFullscreen);
+            var right = new MfdPanelWindow(rightTemplate, rightDisplay, _settings.RightRotation, rightFullscreen);
             _mfdWindows.Add(left);
             _mfdWindows.Add(right);
+            left.Closed += (_, _) => _mfdWindows.Remove(left);
+            right.Closed += (_, _) => _mfdWindows.Remove(right);
             left.Show();
             right.Show();
             if (_latestSnapshot is not null)

@@ -17,7 +17,21 @@ public partial class MfdSetupWindow : Window
         RightDisplayCombo.DisplayMemberPath = nameof(DisplayInfo.DisplayLabel);
         LeftDisplayCombo.SelectedValuePath = nameof(DisplayInfo.DeviceName);
         RightDisplayCombo.SelectedValuePath = nameof(DisplayInfo.DeviceName);
+        LeftDisplayCombo.SelectionChanged += (_, _) =>
+        {
+            if (LeftDisplayCombo.SelectedItem is DisplayInfo display)
+                LeftFullscreen.IsChecked = display.DeviceName == settings.LeftDisplay
+                    ? settings.LeftFullscreen ?? PanelPlacement.DefaultFullscreen(display, settings.LeftPlacement)
+                    : PanelPlacement.DefaultFullscreen(display, null);
+        };
         LeftDisplayCombo.SelectedValue = settings.LeftDisplay;
+        RightDisplayCombo.SelectionChanged += (_, _) =>
+        {
+            if (RightDisplayCombo.SelectedItem is DisplayInfo display)
+                RightFullscreen.IsChecked = display.DeviceName == settings.RightDisplay
+                    ? settings.RightFullscreen ?? PanelPlacement.DefaultFullscreen(display, settings.RightPlacement)
+                    : PanelPlacement.DefaultFullscreen(display, null);
+        };
         RightDisplayCombo.SelectedValue = settings.RightDisplay;
 
         var rotations = new[] { 0, 90, 180, 270 };
@@ -50,9 +64,12 @@ public partial class MfdSetupWindow : Window
         PanelPlacement? rightPlacement;
         try
         {
-            leftPlacement = ReadPlacement(LeftX.Text, LeftY.Text, LeftSize.Text);
-            rightPlacement = ReadPlacement(RightX.Text, RightY.Text, RightSize.Text);
-            PanelPlacement.CheckPair(PanelPlacement.Resolve(left, leftPlacement), PanelPlacement.Resolve(right, rightPlacement));
+            leftPlacement = LeftFullscreen.IsChecked == true ? null : ReadPlacement(LeftX.Text, LeftY.Text, LeftSize.Text);
+            rightPlacement = RightFullscreen.IsChecked == true ? null : ReadPlacement(RightX.Text, RightY.Text, RightSize.Text);
+            var leftBounds = PanelPlacement.Resolve(left, leftPlacement, LeftFullscreen.IsChecked == true, false);
+            var rightBounds = PanelPlacement.Resolve(right, rightPlacement, RightFullscreen.IsChecked == true, true);
+            if (LeftFullscreen.IsChecked == true || RightFullscreen.IsChecked == true)
+                PanelPlacement.CheckPair(leftBounds, rightBounds);
         }
         catch (ArgumentException ex)
         {
@@ -63,7 +80,9 @@ public partial class MfdSetupWindow : Window
         SavedSettings = new AppSettings
         {
             LeftDisplay = left.DeviceName,
+            LeftFullscreen = LeftFullscreen.IsChecked == true,
             RightDisplay = right.DeviceName,
+            RightFullscreen = RightFullscreen.IsChecked == true,
             LeftPlacement = leftPlacement,
             RightPlacement = rightPlacement,
             LeftRotation = LeftRotationCombo.SelectedItem is int leftRotation ? leftRotation : 0,

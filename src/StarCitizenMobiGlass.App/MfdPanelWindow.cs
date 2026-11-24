@@ -23,17 +23,17 @@ public sealed class MfdPanelWindow : Window
     private PanelPage? _page;
     private TelemetrySnapshot? _snapshot;
 
-    public MfdPanelWindow(PanelTemplate template, DisplayInfo display, int rotation)
+    public MfdPanelWindow(PanelTemplate template, DisplayInfo display, int rotation, bool fullscreen)
     {
         _template = template;
         _display = display;
         _rotation = rotation is 0 or 90 or 180 or 270 ? rotation : 0;
 
         Title = $"mobiGlas · {template.Id}";
-        WindowStyle = WindowStyle.None;
-        ResizeMode = ResizeMode.NoResize;
-        ShowInTaskbar = false;
-        Topmost = true;
+        WindowStyle = fullscreen ? WindowStyle.None : WindowStyle.SingleBorderWindow;
+        ResizeMode = fullscreen ? ResizeMode.NoResize : ResizeMode.CanResize;
+        ShowInTaskbar = !fullscreen;
+        Topmost = fullscreen;
         ShowActivated = false;
         WindowStartupLocation = WindowStartupLocation.Manual;
         Width = display.Width;
@@ -74,7 +74,7 @@ public sealed class MfdPanelWindow : Window
         Content = new Viewbox
         {
             Stretch = Stretch.Uniform,
-            VerticalAlignment = System.Windows.VerticalAlignment.Bottom,
+            VerticalAlignment = fullscreen ? System.Windows.VerticalAlignment.Bottom : System.Windows.VerticalAlignment.Center,
             HorizontalAlignment = System.Windows.HorizontalAlignment.Center,
             Child = aperture
         };
@@ -228,7 +228,7 @@ public sealed class MfdPanelWindow : Window
     private void PositionOnDisplay()
     {
         var hwnd = new WindowInteropHelper(this).Handle;
-        SetWindowPos(hwnd, HwndTopmost, _display.X, _display.Y, _display.Width, _display.Height,
+        SetWindowPos(hwnd, Topmost ? HwndTopmost : IntPtr.Zero, _display.X, _display.Y, _display.Width, _display.Height,
             SwpNoActivate | SwpShowWindow);
     }
 
