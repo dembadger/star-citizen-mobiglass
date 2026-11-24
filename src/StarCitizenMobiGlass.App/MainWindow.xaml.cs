@@ -53,14 +53,14 @@ public partial class MainWindow : Window
         var rightDisplay = displays.FirstOrDefault(display => display.DeviceName == _settings.RightDisplay);
         if (leftDisplay is null || rightDisplay is null)
         {
-            MessageBox.Show(this, "The saved MFD display assignment is unavailable. Open SET UP and choose the displays again.",
+            System.Windows.MessageBox.Show(this, "The saved MFD display assignment is unavailable. Open SET UP and choose the displays again.",
                 "MFD display not found", MessageBoxButton.OK, MessageBoxImage.Information);
             return;
         }
 
         if (leftDisplay.DeviceName == rightDisplay.DeviceName)
         {
-            MessageBox.Show(this, "The left and right MFDs must use different displays.",
+            System.Windows.MessageBox.Show(this, "The left and right MFDs must use different displays.",
                 "Invalid MFD assignment", MessageBoxButton.OK, MessageBoxImage.Warning);
             return;
         }
@@ -86,7 +86,7 @@ public partial class MainWindow : Window
         catch (Exception ex)
         {
             CloseMfds();
-            MessageBox.Show(this, $"Could not open the MFD templates. {ex.Message}",
+            System.Windows.MessageBox.Show(this, $"Could not open the MFD templates. {ex.Message}",
                 "MFD template error", MessageBoxButton.OK, MessageBoxImage.Error);
         }
     }
