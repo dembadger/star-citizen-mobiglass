@@ -14,14 +14,14 @@ public sealed class MetricCard : System.Windows.Controls.UserControl
         panel.Children.Add(new TextBlock
         {
             Text = Label,
-            Foreground = new SolidColorBrush(Color.FromRgb(145, 170, 180)),
+            Foreground = new SolidColorBrush(System.Windows.Media.Color.FromRgb(145, 170, 180)),
             FontSize = 11,
             FontWeight = FontWeights.SemiBold
         });
         _value = new TextBlock
         {
             Text = "—",
-            Foreground = new SolidColorBrush(Color.FromRgb(85, 245, 176)),
+            Foreground = new SolidColorBrush(System.Windows.Media.Color.FromRgb(85, 245, 176)),
             FontSize = 24,
             FontWeight = FontWeights.SemiBold,
             Margin = new Thickness(0, 5, 0, 0)
