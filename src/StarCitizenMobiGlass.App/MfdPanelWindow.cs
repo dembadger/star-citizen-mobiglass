@@ -18,6 +18,8 @@ public sealed class MfdPanelWindow : Window
     private readonly int _rotation;
     private readonly Canvas _canvas;
     private readonly PlayerAlertStrip _alerts;
+    private string _accent = "#FF55DCEC";
+    private readonly List<ShieldRing> _shieldRings = [];
     private readonly List<ShipTopView> _shipViews = [];
     private readonly System.Windows.Controls.Primitives.UniformGrid _pageButtons;
     private readonly List<(TextBlock Text, string Binding)> _boundText = [];
@@ -107,6 +109,15 @@ public sealed class MfdPanelWindow : Window
         var mode = _snapshot?.ViewState ?? "on-foot";
         var state = ResolveState(mode);
         var context = mode == "ship" ? $"ship/{_snapshot!.ShipClass.ToUpperInvariant()}" : mode;
+        var accent = mode == "ship" ? _template.Accent(_snapshot?.Manufacturer, _snapshot?.ShipClass) : "#FF55DCEC";
+        bool recolour = accent != _accent;
+        _accent = accent;
+        if (_context == context && _state == state && recolour)
+        {
+            BuildPageButtons();
+            RenderPage();
+            return;
+        }
         if (_context == context && _state == state)
         {
             UpdateBindings();
@@ -162,8 +173,8 @@ public sealed class MfdPanelWindow : Window
                 Content = page.Title,
                 Padding = new Thickness(4, 7, 4, 7),
                 Margin = new Thickness(5, 4, 5, 4),
-                Background = new SolidColorBrush(active ? System.Windows.Media.Color.FromRgb(47, 142, 169) : System.Windows.Media.Color.FromRgb(26, 51, 64)),
-                Foreground = System.Windows.Media.Brushes.White,
+                Background = BrushFrom(active ? _accent : "#FF1A3340"),
+                Foreground = active ? System.Windows.Media.Brushes.Black : System.Windows.Media.Brushes.White,
                 BorderThickness = new Thickness(0),
                 FontWeight = FontWeights.SemiBold,
                 FontSize = 16,
@@ -179,15 +190,26 @@ public sealed class MfdPanelWindow : Window
         _canvas.Children.Clear();
         _boundText.Clear();
         _shipViews.Clear();
+        _shieldRings.Clear();
         if (_state is null || _page is null) return;
 
-        var title = MakeText(_state.Title, 19, "#FF55DCEC", true);
+        var title = MakeText(_state.Title, 19, _accent, true);
         Canvas.SetLeft(title, 44);
         Canvas.SetTop(title, 34);
         _canvas.Children.Add(title);
 
         foreach (var item in _page.Elements)
         {
+            if (item.Type == "shieldRing")
+            {
+                var ring = new ShieldRing(BrushFrom(_accent)) { Width = item.Width, Height = item.Height };
+                Canvas.SetLeft(ring, item.X);
+                Canvas.SetTop(ring, item.Y);
+                ring.SetLevel(_snapshot?.ShieldPercent);
+                _canvas.Children.Add(ring);
+                _shieldRings.Add(ring);
+                continue;
+            }
             if (item.Type == "shipTopView")
             {
                 var view = new ShipTopView { Width = item.Width, Height = item.Height, Stretch = Stretch.Uniform };
@@ -258,6 +280,7 @@ public sealed class MfdPanelWindow : Window
 
     private void UpdateBindings()
     {
+        foreach (var ring in _shieldRings) ring.SetLevel(_snapshot?.ShieldPercent);
         foreach (var view in _shipViews) view.SetShip(_snapshot?.ShipClass);
         foreach (var (text, binding) in _boundText)
             text.Text = _snapshot?.GetValue(binding) ?? "—";
@@ -270,9 +293,9 @@ public sealed class MfdPanelWindow : Window
             SwpNoActivate | SwpShowWindow);
     }
 
-    private static System.Windows.Media.Brush BrushFrom(string value)
+    private System.Windows.Media.Brush BrushFrom(string value)
     {
-        try { return (System.Windows.Media.Brush)new System.Windows.Media.BrushConverter().ConvertFromString(value)!; }
+        try { return (System.Windows.Media.Brush)new System.Windows.Media.BrushConverter().ConvertFromString(value == "accent" ? _accent : value)!; }
         catch { return System.Windows.Media.Brushes.White; }
     }
 

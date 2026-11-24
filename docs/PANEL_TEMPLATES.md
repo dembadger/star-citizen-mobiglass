@@ -38,3 +38,7 @@ The MFD windows load templates from the app's `Templates` directory. The first t
 | `environment.atmosphere` | Breathable-atmosphere state |
 
 Unknown bindings render as an em dash. Add new elements or binding names in the renderer only when the template needs a new control or telemetry field.
+
+## Cockpit colours and shields
+
+Add a `palette` to the catalog with a pipe-separated `makers` list and an `accent` colour. Telemetry manufacturer names take priority, with the ship class prefix as a fallback. Use `color="accent"` on ship page elements. The default accent is cyan. The `shieldRing` element draws total shield charge clockwise from the top, around the ship artwork. Missing shield data hides the ring.

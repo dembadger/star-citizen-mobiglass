@@ -92,7 +92,9 @@ public sealed record TelemetrySnapshot(
     float? HungerPercent = null,
     float? ThirstPercent = null,
     float? OxygenPercent = null,
-    bool? Breathable = null)
+    bool? Breathable = null,
+    string Manufacturer = "",
+    float? ShieldPercent = null)
 {
     public string ViewState
     {
@@ -140,6 +142,8 @@ public sealed record TelemetrySnapshot(
         var vehicle = message.Vehicle?.State;
         var flightState = vehicle?.Flight?.State;
         var instruments = vehicle?.Flight?.Instruments;
+        float? shield = vehicle?.Shields?.Level;
+        if (shield is not (>= 0 and <= 100)) shield = null;
 
         return new TelemetrySnapshot(
             actorState?.Locomotion.ToString() ?? "—",
@@ -158,7 +162,7 @@ public sealed record TelemetrySnapshot(
             AltitudeText(instruments is not null && instruments.HasRadarAltitude ? instruments.RadarAltitude : null),
             instruments is null || !instruments.HasQuantumFuel ? "—" : $"{instruments.QuantumFuel:0.#}%",
             instruments is null || !instruments.HasHydrogenFuel ? "—" : $"{instruments.HydrogenFuel:0.#}%",
-            vehicle?.Shields is null ? "—" : $"{vehicle.Shields.Level:0.#}%",
+            shield.HasValue ? $"{shield:0.#}%" : "—",
             vehicle?.MasterMode?.Mode.ToString() ?? "—",
             environment is not null && float.IsFinite(environment.ExternalTemperature)
                 ? $"{environment.ExternalTemperature:0.#} °C" : "—",
@@ -166,7 +170,7 @@ public sealed record TelemetrySnapshot(
             instruments?.HasVerticalSpeedIndicator == true && float.IsFinite(instruments.VerticalSpeedIndicator)
                 ? $"{instruments.VerticalSpeedIndicator:0.#} m/s" : "—",
             GaugePercent(vitals?.Hunger), GaugePercent(vitals?.Thirst), GaugePercent(vitals?.Oxygen),
-            environment?.BreathableAtmosphere);
+            environment?.BreathableAtmosphere, vehicle?.Manufacturer ?? "", shield);
     }
 
     private static string GaugeText(Gauge? gauge) => GaugePercent(gauge) is float value ? $"{value:0}%" : "—";

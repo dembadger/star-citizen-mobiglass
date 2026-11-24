@@ -1,42 +1,48 @@
 <?xml version="1.0" encoding="utf-8"?>
 <catalog>
+  <palette makers="Drake|Drake Interplanetary|DRAK" accent="#FFFFAB64" />
+  <palette makers="Anvil|Anvil Aerospace|ANVL" accent="#FF82E697" />
+  <palette makers="Aegis|Aegis Dynamics|AEGS" accent="#FF9FCBFF" />
+  <palette makers="MISC|Musashi Industrial and Starflight Concern" accent="#FFFFD787" />
+  <palette makers="RSI|Roberts Space Industries" accent="#FFA8AAF8" />
   <state id="ship" when="ship" title="SHIP / MFD">
     <page id="flight" title="FLIGHT">
-      <text value="01 / FLIGHT" x="48" y="84" fontSize="22" color="#FF55DCEC" bold="true" />
+      <text value="01 / FLIGHT" x="48" y="84" fontSize="22" color="accent" bold="true" />
       <text bind="ship.name" x="48" y="122" width="670" fontSize="24" color="#FFE5F1F2" bold="true" />
       <rule x="48" y="170" width="672" color="#FF31505C" />
-      <metric label="SPEED" bind="ship.speed" x="60" y="214" fontSize="44" color="#FF55F5B0" />
-      <metric label="HEADING" bind="ship.heading" x="402" y="214" fontSize="44" color="#FF55DCEC" />
+      <metric label="SPEED" bind="ship.speed" x="60" y="214" fontSize="44" color="accent" />
+      <metric label="HEADING" bind="ship.heading" x="402" y="214" fontSize="44" color="accent" />
       <metric label="ALTITUDE" bind="ship.altitude" x="60" y="388" fontSize="34" color="#FFE5F1F2" />
       <metric label="RADAR ALT" bind="ship.radarAltitude" x="402" y="388" fontSize="34" color="#FFE5F1F2" />
     </page>
     <page id="navigation" title="NAV">
-      <text value="02 / NAVIGATION" x="48" y="84" fontSize="22" color="#FF55DCEC" bold="true" />
+      <text value="02 / NAVIGATION" x="48" y="84" fontSize="22" color="accent" bold="true" />
       <text bind="ship.class" x="48" y="122" width="670" fontSize="20" color="#FF91AAB4" />
       <rule x="48" y="170" width="672" color="#FF31505C" />
-      <metric label="HEADING" bind="ship.heading" x="60" y="220" fontSize="42" color="#FF55DCEC" />
-      <metric label="RADAR ALT" bind="ship.radarAltitude" x="402" y="220" fontSize="36" color="#FF55F5B0" />
+      <metric label="HEADING" bind="ship.heading" x="60" y="220" fontSize="42" color="accent" />
+      <metric label="RADAR ALT" bind="ship.radarAltitude" x="402" y="220" fontSize="36" color="accent" />
       <metric label="SPEED" bind="ship.speed" x="60" y="422" fontSize="36" color="#FFE5F1F2" />
       <metric label="ALTITUDE" bind="ship.altitude" x="402" y="422" fontSize="32" color="#FFE5F1F2" />
     </page>
     <page id="systems" title="SYSTEMS">
-      <text value="03 / VEHICLE SYSTEMS" x="48" y="84" fontSize="22" color="#FF55DCEC" bold="true" />
+      <text value="03 / VEHICLE SYSTEMS" x="48" y="84" fontSize="22" color="accent" bold="true" />
       <text bind="ship.name" x="48" y="122" width="670" fontSize="24" color="#FFE5F1F2" bold="true" />
       <rule x="48" y="170" width="672" color="#FF31505C" />
-      <shipTopView x="204" y="206" width="360" height="356" />
-      <metric label="SHIELDS" bind="ship.shields" x="60" y="214" fontSize="40" color="#FF55F5B0" />
-      <metric label="HYDROGEN" bind="ship.hydrogenFuel" x="580" y="214" fontSize="34" color="#FF55DCEC" />
-      <metric label="QUANTUM FUEL" bind="ship.quantumFuel" x="60" y="400" fontSize="34" color="#FF55DCEC" />
+      <shieldRing x="204" y="204" width="360" height="360" />
+      <shipTopView x="249" y="249" width="270" height="270" />
+      <metric label="SHIELDS" bind="ship.shields" x="60" y="214" fontSize="40" color="accent" />
+      <metric label="HYDROGEN" bind="ship.hydrogenFuel" x="580" y="214" fontSize="34" color="accent" />
+      <metric label="QUANTUM FUEL" bind="ship.quantumFuel" x="60" y="400" fontSize="34" color="accent" />
       <metric label="MASTER MODE" bind="ship.masterMode" x="580" y="400" fontSize="30" color="#FFE5F1F2" />
     </page>
     <page id="fuel" title="FUEL">
-      <text value="04 / FUEL" x="48" y="84" fontSize="22" color="#FF55DCEC" bold="true" />
+      <text value="04 / FUEL" x="48" y="84" fontSize="22" color="accent" bold="true" />
       <rule x="48" y="132" width="672" color="#FF31505C" />
       <metric label="HYDROGEN" bind="ship.hydrogenFuel" x="60" y="184" fontSize="34" color="#FFE5F1F2" />
       <metric label="QUANTUM FUEL" bind="ship.quantumFuel" x="402" y="184" fontSize="34" color="#FFE5F1F2" />
     </page>
     <page id="landing" title="LANDING">
-      <text value="05 / LANDING" x="48" y="84" fontSize="22" color="#FF55DCEC" bold="true" />
+      <text value="05 / LANDING" x="48" y="84" fontSize="22" color="accent" bold="true" />
       <rule x="48" y="132" width="672" color="#FF31505C" />
       <metric label="RADAR ALT" bind="ship.radarAltitude" x="60" y="184" fontSize="34" color="#FFE5F1F2" />
       <metric label="VERTICAL SPEED" bind="ship.verticalSpeed" x="402" y="184" fontSize="34" color="#FFE5F1F2" />

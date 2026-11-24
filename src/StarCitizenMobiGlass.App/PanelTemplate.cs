@@ -11,6 +11,15 @@ public sealed record PanelTemplate(
     string Background,
     IReadOnlyList<PanelState> States)
 {
+    public Dictionary<string, string> Accents { get; init; } = new(StringComparer.OrdinalIgnoreCase);
+
+    public string Accent(string? maker, string? shipClass)
+    {
+        if (maker != null && Accents.TryGetValue(maker.Trim(), out var accent)) return accent;
+        var prefix = shipClass?.Split('_', 2)[0] ?? "";
+        return Accents.GetValueOrDefault(prefix, "#FF55DCEC");
+    }
+
     public static PanelTemplate Load(string path)
     {
         var settings = new XmlReaderSettings { DtdProcessing = DtdProcessing.Prohibit, XmlResolver = null };
@@ -35,7 +44,7 @@ public sealed record PanelTemplate(
                 var elements = page.Elements().Select(element =>
                 {
                     var type = element.Name.LocalName;
-                    if (type is not ("text" or "metric" or "rule" or "shipTopView"))
+                    if (type is not ("text" or "metric" or "rule" or "shipTopView" or "shieldRing"))
                         throw new InvalidDataException($"Unsupported panel element <{type}>.");
 
                     return new PanelElement(
@@ -69,7 +78,12 @@ public sealed record PanelTemplate(
             Int(root, "designWidth", 768),
             Int(root, "designHeight", 1024),
             (string?)root.Attribute("background") ?? "#FF07131D",
-            states);
+            states)
+        {
+            Accents = source.Elements("palette").SelectMany(palette => Required(palette, "makers").Split('|')
+                .Select(key => new KeyValuePair<string, string>(key.Trim(), Required(palette, "accent"))))
+                .ToDictionary(pair => pair.Key, pair => pair.Value, StringComparer.OrdinalIgnoreCase)
+        };
     }
 
     private static string Required(XElement element, string attribute) =>

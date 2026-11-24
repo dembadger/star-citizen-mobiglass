@@ -224,6 +224,20 @@ internal static class SelfTest
                         window.Navigate(TabAction.Tab3);
                         System.Windows.Controls.Image Art() => canvas.Children.OfType<System.Windows.Controls.Image>().Single();
                         var snapshot = TelemetrySnapshot.From(shipFrame);
+                        Require(template.Accent("Drake Interplanetary", null) == "#FFFFAB64" &&
+                            template.Accent("", "ANVL_C8R_Pisces") == "#FF82E697" &&
+                            template.Accent("other", "other") == "#FF55DCEC", "Manufacturer palettes must resolve with fallback.");
+                        var indicatorFrame = shipFrame.Clone();
+                        foreach (int percent in new[] { 0, 25, 75, 100 })
+                        {
+                            indicatorFrame.Vehicle.State.Shields.Level = percent;
+                            var update = TelemetrySnapshot.From(indicatorFrame);
+                            window.ApplySnapshot(update);
+                            Require(update.ShieldPercent == percent && update.Shields == $"{percent}%" &&
+                                VisibleTitle().StartsWith("03 /"), "Shield charge should update on the active systems page.");
+                        }
+                        indicatorFrame.Vehicle.State.Shields = null;
+                        Require(TelemetrySnapshot.From(indicatorFrame).ShieldPercent == null, "Missing shields must remain unknown.");
                         foreach (var shipClass in new[] { "AEGS_Gladius", "DRAK_Cutlass_Black", "DRAK_Vulture", "MISC_Prospector", "RSI_Constellation_Andromeda" })
                         {
                             var previous = Art().Source;
