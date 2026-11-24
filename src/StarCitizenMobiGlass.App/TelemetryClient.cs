@@ -6,6 +6,7 @@ namespace StarCitizenMobiGlass.App;
 
 public sealed class TelemetryClient : IDisposable
 {
+    private readonly string _address;
     private readonly GrpcChannel _channel;
     private readonly GameTelemetryService.GameTelemetryServiceClient _client;
 
@@ -15,6 +16,7 @@ public sealed class TelemetryClient : IDisposable
     public TelemetryClient(string address = "http://127.0.0.1:2942")
     {
         AppContext.SetSwitch("System.Net.Http.SocketsHttpHandler.Http2UnencryptedSupport", true);
+        _address = address;
         _channel = GrpcChannel.ForAddress(address);
         _client = new GameTelemetryService.GameTelemetryServiceClient(_channel);
     }
@@ -26,7 +28,7 @@ public sealed class TelemetryClient : IDisposable
         {
             try
             {
-                StatusChanged?.Invoke($"Connecting to telemetry at {new Uri(_channel.Target).Authority}…");
+                StatusChanged?.Invoke($"Connecting to telemetry at {new Uri(_address).Authority}…");
                 using var call = _client.TelemetryStream(new TelemetryStreamRequest(), cancellationToken: cancellationToken);
                 StatusChanged?.Invoke("Connected · waiting for game data");
                 delay = TimeSpan.FromSeconds(2);
