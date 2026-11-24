@@ -74,6 +74,7 @@ internal static class SelfTest
     public static async Task RunAsync()
     {
         VerifyTemplates();
+        VerifyPanelWindows();
         var port = ServerHost.FindFreePort();
         await using var server = await ServerHost.StartAsync(port);
         using var client = new TelemetryClient($"http://127.0.0.1:{port}");
@@ -115,6 +116,46 @@ internal static class SelfTest
         Console.WriteLine("PASS: XML templates load with pages and ship/on-foot/EVA states.");
         Console.WriteLine("PASS: gRPC harness streams telemetry; the app client receives and normalizes all three states.");
         Console.WriteLine("PASS: invalid altitude sentinel is filtered and radar altitude remains available.");
+    }
+
+    private static void VerifyPanelWindows()
+    {
+        Exception? failure = null;
+        var thread = new Thread(() =>
+        {
+            try
+            {
+                var monitor = new DisplayInfo("test", "", "Landscape", System.Windows.Visibility.Hidden,
+                    -1920, 0, 1920, 1080, false);
+                var mfd = monitor with { Width = 768, Height = 1024 };
+                Require(!PanelPlacement.DefaultFullscreen(monitor, null), "Desktop monitors should float by default.");
+                Require(PanelPlacement.DefaultFullscreen(mfd, null), "The portrait MFD should fill its display.");
+                var left = PanelPlacement.Resolve(monitor, null, false, false);
+                var right = PanelPlacement.Resolve(monitor, null, false, true);
+                Require(left.X == monitor.X && left.Width < monitor.Width && left.X + left.Width <= right.X,
+                    "Floating panels should start separately on their assigned monitor.");
+                var template = PanelTemplate.Load(Path.Combine(AppContext.BaseDirectory, "Templates", "left-mfd.xml"));
+                foreach (var fullscreen in new[] { false, true })
+                {
+                    var window = new MfdPanelWindow(template, fullscreen ? mfd : left, 0, fullscreen);
+                    window.Show();
+                    try
+                    {
+                        Require(window.Topmost == fullscreen && window.ShowInTaskbar != fullscreen, "Wrong panel window mode.");
+                        Require(window.ResizeMode == (fullscreen ? System.Windows.ResizeMode.NoResize : System.Windows.ResizeMode.CanResize),
+                            "Floating panels should support resizing.");
+                        Require(window.WindowStyle == (fullscreen ? System.Windows.WindowStyle.None : System.Windows.WindowStyle.SingleBorderWindow),
+                            "Only floating panels should have a title bar.");
+                    }
+                    finally { window.Close(); }
+                }
+            }
+            catch (Exception ex) { failure = ex; }
+        });
+        thread.SetApartmentState(ApartmentState.STA);
+        thread.Start();
+        thread.Join();
+        if (failure is not null) throw new InvalidOperationException("Panel window checks failed.", failure);
     }
 
     private static void VerifyTemplates()
