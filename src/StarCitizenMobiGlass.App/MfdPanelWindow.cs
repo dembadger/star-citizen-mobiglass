@@ -130,7 +130,7 @@ public sealed class MfdPanelWindow : Window
                 Padding = new Thickness(18, 7, 18, 7),
                 Margin = new Thickness(5, 4, 5, 4),
                 Background = new SolidColorBrush(active ? System.Windows.Media.Color.FromRgb(47, 142, 169) : System.Windows.Media.Color.FromRgb(26, 51, 64)),
-                Foreground = Brushes.White,
+                Foreground = System.Windows.Media.Brushes.White,
                 BorderThickness = new Thickness(0),
                 FontWeight = FontWeights.SemiBold,
                 FontSize = 12,
@@ -224,10 +224,10 @@ public sealed class MfdPanelWindow : Window
             SwpNoActivate | SwpShowWindow);
     }
 
-    private static Brush BrushFrom(string value)
+    private static System.Windows.Media.Brush BrushFrom(string value)
     {
         try { return (Brush)new BrushConverter().ConvertFromString(value)!; }
-        catch { return Brushes.White; }
+        catch { return System.Windows.Media.Brushes.White; }
     }
 
     [DllImport("user32.dll", SetLastError = true)]
