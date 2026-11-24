@@ -6,7 +6,11 @@ The first discovery build is a Windows WPF dashboard. It reads the local telemet
 
 The app is separate from InfoPanel; InfoPanel may remain useful for PC hardware telemetry. Telemetry access is read-only.
 
-## Run
+## Download the Windows build
+
+Open the repository's **Actions** tab, select the latest successful **Build** run, and download the `StarCitizenMobiGlass-win-x64` artifact. Extract the ZIP and run `StarCitizenMobiGlass.exe`. The artifact is self-contained and does not require installing the .NET runtime. Workflow artifacts are retained for 14 days.
+
+## Run from source
 
 Install the .NET 10 SDK, clone this repository, then run:
 
