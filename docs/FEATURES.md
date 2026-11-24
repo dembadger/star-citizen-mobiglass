@@ -79,7 +79,7 @@ InfoPanel can continue to handle PC hardware monitoring. The new app owns Star C
 1. **Discovery spike:** confirm which telemetry fields are available for player state, vehicle state, ship identity and damage detail; inspect how Windows identifies the WinWing displays and whether the DisplayLink/TSR setup already provides rotation.
 2. **First usable build:** local telemetry connection, in-ship/on-foot detection, core ship and player views, WinWing display detection, automatic window fitting and app-side rotation.
 3. **Alerts and interaction:** food, drink and breathable-atmosphere alerts; mapped button/page switching; manual override.
-4. **Visual refinement:** ship imagery, mobiGlas-style wireframe health, per-ship layouts and additional configurable pages.
+4. **Visual refinement:** automatic cockpit MFD colour schemes based on the current ship’s manufacturer (for example, Drake orange and Anvil green), ship imagery, mobiGlas-style wireframe health, per-ship layouts and additional configurable pages.
 
 ## Open questions to resolve during implementation
 
