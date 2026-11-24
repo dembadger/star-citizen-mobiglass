@@ -1,3 +1,4 @@
+using System.IO;
 using System.Runtime.InteropServices;
 using System.Windows;
 using System.Windows.Controls;
@@ -52,9 +53,9 @@ public sealed class MfdPanelWindow : Window
         _viewbox = new Viewbox { Stretch = Stretch.Uniform, Child = _canvas };
         _pageButtons = new StackPanel
         {
-            Orientation = Orientation.Horizontal,
-            HorizontalAlignment = HorizontalAlignment.Center,
-            VerticalAlignment = VerticalAlignment.Center
+            Orientation = System.Windows.Controls.Orientation.Horizontal,
+            HorizontalAlignment = System.Windows.HorizontalAlignment.Center,
+            VerticalAlignment = System.Windows.VerticalAlignment.Center
         };
 
         var root = new Grid { Background = BrushFrom(template.Background) };
@@ -195,7 +196,7 @@ public sealed class MfdPanelWindow : Window
     private TextBlock MakeText(string text, double size, string color, bool bold) => new()
     {
         Text = text,
-        FontFamily = new FontFamily("Consolas"),
+        FontFamily = new System.Windows.Media.FontFamily("Consolas"),
         FontSize = size,
         FontWeight = bold ? FontWeights.SemiBold : FontWeights.Normal,
         Foreground = BrushFrom(color),
@@ -226,7 +227,7 @@ public sealed class MfdPanelWindow : Window
 
     private static System.Windows.Media.Brush BrushFrom(string value)
     {
-        try { return (Brush)new BrushConverter().ConvertFromString(value)!; }
+        try { return (System.Windows.Media.Brush)new System.Windows.Media.BrushConverter().ConvertFromString(value)!; }
         catch { return System.Windows.Media.Brushes.White; }
     }
 
