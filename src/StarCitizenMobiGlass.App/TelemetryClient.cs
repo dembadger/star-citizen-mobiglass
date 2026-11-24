@@ -26,7 +26,7 @@ public sealed class TelemetryClient : IDisposable
         {
             try
             {
-                StatusChanged?.Invoke("Connecting to telemetry at 127.0.0.1:2942…");
+                StatusChanged?.Invoke($"Connecting to telemetry at {new Uri(_channel.Target).Authority}…");
                 using var call = _client.TelemetryStream(new TelemetryStreamRequest(), cancellationToken: cancellationToken);
                 StatusChanged?.Invoke("Connected · waiting for game data");
                 delay = TimeSpan.FromSeconds(2);
