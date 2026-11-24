@@ -19,9 +19,15 @@
                 <TextBlock Text="Discovery console" FontSize="30" FontWeight="SemiBold" Margin="0,5,0,0"/>
             </StackPanel>
             <Border DockPanel.Dock="Right" Background="{StaticResource CardBackground}" CornerRadius="8"
-                    Padding="14,9" VerticalAlignment="Center">
+                    Padding="14,9" VerticalAlignment="Center" Margin="8,0,0,0">
                 <TextBlock x:Name="ConnectionText" Text="Starting…" Foreground="{StaticResource MutedText}"/>
             </Border>
+            <Button Content="OPEN MFDs" DockPanel.Dock="Right" Click="OpenMfds_Click"
+                    Padding="14,9" Margin="8,0,0,0" Background="#FF388CC1"
+                    Foreground="White" BorderThickness="0" FontWeight="SemiBold"/>
+            <Button Content="SET UP" DockPanel.Dock="Right" Click="ConfigureMfds_Click"
+                    Padding="14,9" Margin="8,0,0,0" Background="#FF1B3442"
+                    Foreground="{StaticResource MainText}" BorderThickness="0"/>
         </DockPanel>
 
         <Border Grid.Row="1" Background="#FF351C2A" CornerRadius="8" Padding="14,10"
