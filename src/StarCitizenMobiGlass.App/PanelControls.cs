@@ -1,0 +1,159 @@
+using System.Runtime.InteropServices;
+using System.Text.Json.Serialization;
+using System.Windows.Input;
+using System.Windows.Threading;
+using SharpDX;
+using SharpDX.DirectInput;
+using Modifiers = System.Windows.Input.ModifierKeys;
+
+namespace StarCitizenMobiGlass.App;
+
+public sealed record PageBinding(int VirtualKey, int ModifierMask, Guid? Device = null, int Button = 0, string? DeviceName = null)
+{
+    [JsonIgnore]
+    public string Caption => Device.HasValue ? $"{DeviceName} · {Button + 1}" :
+        (ModifierMask == 0 ? "" : ((Modifiers)ModifierMask).ToString().Replace(", ", "+") + "+") +
+        KeyInterop.KeyFromVirtualKey(VirtualKey);
+
+    public bool Matches(PageBinding? other) => other is not null &&
+        (Device.HasValue ? Device == other.Device && Button == other.Button :
+        !other.Device.HasValue && VirtualKey == other.VirtualKey && ModifierMask == other.ModifierMask);
+}
+
+public sealed class PanelControls : IDisposable
+{
+    private readonly IntPtr _window;
+    private readonly DispatcherTimer _timer = new() { Interval = TimeSpan.FromMilliseconds(20) };
+    private readonly DirectInput _input = new();
+    private readonly Dictionary<Guid, Controller> _controllers = new();
+    private long _nextDiscovery;
+    private bool _paused;
+    private readonly PageBinding?[] _bindings = new PageBinding?[2];
+    private readonly bool[] _keyDown = new bool[2];
+
+    private sealed class Controller(Joystick joystick, string name)
+    {
+        public Joystick Joystick { get; } = joystick;
+        public string Name { get; } = name;
+        public bool[]? Previous { get; set; }
+    }
+
+    public event Action<string>? NextPage;
+    public event Action<PageBinding>? JoystickPressed;
+
+    public PanelControls(IntPtr window)
+    {
+        _window = window;
+        _timer.Tick += Poll;
+        _timer.Start();
+    }
+
+    public void SetBindings(PageBinding? left, PageBinding? right)
+    {
+        _bindings[0] = left;
+        _bindings[1] = right;
+        for (int i = 0; i < _bindings.Length; i++)
+            _keyDown[i] = _bindings[i] is { Device: null } key && Down(key.VirtualKey);
+    }
+
+    public IDisposable PauseActions()
+    {
+        _paused = true;
+        _nextDiscovery = 0;
+        return new ResumeActions(this);
+    }
+
+    private sealed class ResumeActions(PanelControls owner) : IDisposable
+    {
+        public void Dispose() => owner._paused = false;
+    }
+
+    private void Poll(object? sender, EventArgs args)
+    {
+        for (int i = 0; i < _bindings.Length; i++)
+        {
+            if (_bindings[i] is not { Device: null } key) continue;
+            bool down = Down(key.VirtualKey);
+            if (!_paused && down && !_keyDown[i] && key.ModifierMask == CurrentModifiers())
+                Cycle(i);
+            _keyDown[i] = down;
+        }
+
+        if (!_paused && !_bindings.Any(binding => binding?.Device != null)) return;
+        if (Environment.TickCount64 >= _nextDiscovery)
+        {
+            _nextDiscovery = Environment.TickCount64 + 2000;
+            Discover();
+        }
+        foreach (var (id, controller) in _controllers.ToArray())
+        {
+            try
+            {
+                controller.Joystick.Poll();
+                var buttons = controller.Joystick.GetCurrentState().Buttons;
+                var previous = controller.Previous;
+                controller.Previous = buttons;
+                if (previous is null) continue;
+                for (int button = 0; button < Math.Min(buttons.Length, previous.Length); button++)
+                {
+                    if (!buttons[button] || previous[button]) continue;
+                    if (_paused)
+                        JoystickPressed?.Invoke(new PageBinding(0, 0, id, button, controller.Name));
+                    else
+                        for (int i = 0; i < _bindings.Length; i++)
+                            if (_bindings[i] is { } binding && binding.Device == id && binding.Button == button)
+                                Cycle(i);
+                }
+            }
+            catch (SharpDXException)
+            {
+                controller.Joystick.Dispose();
+                _controllers.Remove(id);
+            }
+        }
+    }
+
+    private void Discover()
+    {
+        IList<DeviceInstance> devices;
+        try { devices = _input.GetDevices(DeviceClass.GameControl, DeviceEnumerationFlags.AttachedOnly); }
+        catch (SharpDXException) { return; }
+        foreach (var device in devices)
+        {
+            if (_controllers.ContainsKey(device.InstanceGuid)) continue;
+            Joystick? joystick = null;
+            try
+            {
+                joystick = new Joystick(_input, device.InstanceGuid);
+                joystick.SetCooperativeLevel(_window, CooperativeLevel.Background | CooperativeLevel.NonExclusive);
+                joystick.Acquire();
+                _controllers.Add(device.InstanceGuid, new Controller(joystick, device.InstanceName));
+            }
+            catch (SharpDXException) { joystick?.Dispose(); }
+        }
+    }
+
+    private void Cycle(int index) => NextPage?.Invoke(index == 0 ? "left-mfd" : "right-mfd");
+
+    private static bool Down(int key) => (GetAsyncKeyState(key) & 0x8000) != 0;
+
+    private static int CurrentModifiers()
+    {
+        var modifiers = Modifiers.None;
+        if (Down(16)) modifiers |= Modifiers.Shift;
+        if (Down(17)) modifiers |= Modifiers.Control;
+        if (Down(18)) modifiers |= Modifiers.Alt;
+        if (Down(91) || Down(92)) modifiers |= Modifiers.Windows;
+        return (int)modifiers;
+    }
+
+    [DllImport("user32.dll")]
+    private static extern short GetAsyncKeyState(int virtualKey);
+
+    public void Dispose()
+    {
+        _timer.Stop();
+        foreach (var controller in _controllers.Values) controller.Joystick.Dispose();
+        _input.Dispose();
+    }
+}

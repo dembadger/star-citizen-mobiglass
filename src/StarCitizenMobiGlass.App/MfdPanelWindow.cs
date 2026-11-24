@@ -118,6 +118,15 @@ public sealed class MfdPanelWindow : Window
         RenderPage();
     }
 
+    public string PanelId => _template.Id;
+
+    public void CyclePage()
+    {
+        if (_state is null || _page is null || _state.Pages.Count < 2) return;
+        var index = _state.Pages.ToList().IndexOf(_page);
+        SelectPage(_state.Pages[(index + 1) % _state.Pages.Count]);
+    }
+
     private void SelectPage(PanelPage page)
     {
         _page = page;

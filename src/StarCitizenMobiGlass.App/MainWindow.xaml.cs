@@ -10,6 +10,7 @@ public partial class MainWindow : Window
     private readonly CancellationTokenSource _cancellation = new();
     private readonly DispatcherTimer _displayTimer = new() { Interval = TimeSpan.FromSeconds(3) };
     private readonly List<MfdPanelWindow> _mfdWindows = [];
+    private PanelControls? _controls;
     private AppSettings _settings = AppSettingsStore.Load();
     private TelemetrySnapshot? _latestSnapshot;
 
@@ -21,6 +22,9 @@ public partial class MainWindow : Window
         _displayTimer.Start();
         Loaded += (_, _) =>
         {
+            _controls = new PanelControls(new System.Windows.Interop.WindowInteropHelper(this).Handle);
+            _controls.SetBindings(_settings.LeftNextPage, _settings.RightNextPage);
+            _controls.NextPage += id => _mfdWindows.FirstOrDefault(window => window.PanelId == id)?.CyclePage();
             if (_settings.LeftDisplay is not null && _settings.RightDisplay is not null)
                 LaunchMfds();
         };
@@ -37,10 +41,13 @@ public partial class MainWindow : Window
 
     private void ConfigureMfds_Click(object sender, RoutedEventArgs e)
     {
-        var setup = new MfdSetupWindow(_settings) { Owner = this };
+        if (_controls is null) return;
+        using var pause = _controls.PauseActions();
+        var setup = new MfdSetupWindow(_settings, _controls) { Owner = this };
         if (setup.ShowDialog() == true && setup.SavedSettings is not null)
         {
             _settings = setup.SavedSettings;
+            _controls.SetBindings(_settings.LeftNextPage, _settings.RightNextPage);
             LaunchMfds();
         }
     }
@@ -142,6 +149,7 @@ public partial class MainWindow : Window
 
     protected override void OnClosed(EventArgs e)
     {
+        _controls?.Dispose();
         _displayTimer.Stop();
         CloseMfds();
         _cancellation.Cancel();

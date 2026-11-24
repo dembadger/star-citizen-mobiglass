@@ -6,9 +6,21 @@ public partial class MfdSetupWindow : Window
 {
     public AppSettings? SavedSettings { get; private set; }
 
-    public MfdSetupWindow(AppSettings settings)
+    private readonly PanelControls _controls;
+    private string? _captureSide;
+    private PageBinding? _leftBinding;
+    private PageBinding? _rightBinding;
+
+    public MfdSetupWindow(AppSettings settings, PanelControls controls)
     {
         InitializeComponent();
+        _controls = controls;
+        _leftBinding = settings.LeftNextPage;
+        _rightBinding = settings.RightNextPage;
+        RefreshBindings();
+        _controls.JoystickPressed += CaptureJoystick;
+        Closed += (_, _) => _controls.JoystickPressed -= CaptureJoystick;
+        PreviewKeyDown += CaptureKey;
 
         var displays = DisplayDiscovery.GetDisplays();
         LeftDisplayCombo.ItemsSource = displays;
@@ -53,6 +65,63 @@ public partial class MfdSetupWindow : Window
         }
     }
 
+    private void RefreshBindings()
+    {
+        LeftBind.Content = _captureSide == "Left" ? "Press a key or button…" : _leftBinding?.Caption ?? "Assign…";
+        RightBind.Content = _captureSide == "Right" ? "Press a key or button…" : _rightBinding?.Caption ?? "Assign…";
+    }
+
+    private void Bind_Click(object sender, RoutedEventArgs e)
+    {
+        _captureSide = (string)((FrameworkElement)sender).Tag;
+        ErrorText.Text = "Press a joystick button or keyboard shortcut. Escape cancels.";
+        RefreshBindings();
+    }
+
+    private void ClearBinding_Click(object sender, RoutedEventArgs e)
+    {
+        _captureSide = (string)((FrameworkElement)sender).Tag;
+        FinishCapture(null);
+    }
+
+    private void CaptureJoystick(PageBinding binding)
+    {
+        if (_captureSide is not null && IsActive) FinishCapture(binding);
+    }
+
+    private void CaptureKey(object sender, System.Windows.Input.KeyEventArgs e)
+    {
+        if (_captureSide is null) return;
+        e.Handled = true;
+        if (e.IsRepeat) return;
+        var key = e.Key == System.Windows.Input.Key.System ? e.SystemKey : e.Key;
+        int vk = System.Windows.Input.KeyInterop.VirtualKeyFromKey(key);
+        if (vk is 0 or 16 or 17 or 18 or 91 or 92 or >= 160 and <= 165) return;
+        if (vk == 27)
+        {
+            _captureSide = null;
+            ErrorText.Text = "";
+            RefreshBindings();
+            return;
+        }
+        FinishCapture(new PageBinding(vk, (int)System.Windows.Input.Keyboard.Modifiers));
+    }
+
+    private void FinishCapture(PageBinding? binding)
+    {
+        var other = _captureSide == "Left" ? _rightBinding : _leftBinding;
+        if (binding is not null && binding.Matches(other))
+        {
+            ErrorText.Text = "That input is assigned to the other MFD. Choose another input or press Escape.";
+            return;
+        }
+        if (_captureSide == "Left") _leftBinding = binding;
+        else _rightBinding = binding;
+        _captureSide = null;
+        ErrorText.Text = "";
+        RefreshBindings();
+    }
+
     private void SaveAndOpen_Click(object sender, RoutedEventArgs e)
     {
         if (LeftDisplayCombo.SelectedItem is not DisplayInfo left || RightDisplayCombo.SelectedItem is not DisplayInfo right)
@@ -79,6 +148,8 @@ public partial class MfdSetupWindow : Window
 
         SavedSettings = new AppSettings
         {
+            LeftNextPage = _leftBinding,
+            RightNextPage = _rightBinding,
             LeftDisplay = left.DeviceName,
             LeftFullscreen = LeftFullscreen.IsChecked == true,
             RightDisplay = right.DeviceName,
