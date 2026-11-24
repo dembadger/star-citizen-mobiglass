@@ -20,6 +20,10 @@ dotnet run --project src/StarCitizenMobiGlass.App/StarCitizenMobiGlass.App.cspro
 
 The telemetry service must be running locally. On first run, choose the left and right displays with **SET UP**. Once saved, the MFD windows reopen on those screens at the next app launch.
 
+## Local telemetry simulator
+
+Download the separate `StarCitizenTelemetrySimulator-win-x64` artifact from the same build. With the game closed, extract the ZIP and run `StarCitizenTelemetrySimulator.exe` alongside the companion app. The simulator listens on the game's usual loopback port (2942). Choose **On foot**, **EVA** or **Ship**, or select **Randomise readings** to keep the current state and generate new values. Close the simulator before starting the game.
+
 ## Synthetic telemetry harness
 
 The Windows build pipeline starts a local gRPC server, streams synthetic on-foot, EVA and ship scenarios through the app's actual telemetry client, and checks state selection, template loading, bindings and invalid altitude handling.
