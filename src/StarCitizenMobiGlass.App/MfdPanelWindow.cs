@@ -1,0 +1,236 @@
+using System.Runtime.InteropServices;
+using System.Windows;
+using System.Windows.Controls;
+using System.Windows.Interop;
+using System.Windows.Media;
+
+namespace StarCitizenMobiGlass.App;
+
+public sealed class MfdPanelWindow : Window
+{
+    private const uint SwpNoActivate = 0x0010;
+    private const uint SwpShowWindow = 0x0040;
+    private static readonly IntPtr HwndTopmost = new(-1);
+
+    private readonly PanelTemplate _template;
+    private readonly DisplayInfo _display;
+    private readonly int _rotation;
+    private readonly Viewbox _viewbox;
+    private readonly Canvas _canvas;
+    private readonly StackPanel _pageButtons;
+    private readonly List<(TextBlock Text, string Binding)> _boundText = [];
+    private PanelState? _state;
+    private PanelPage? _page;
+    private TelemetrySnapshot? _snapshot;
+
+    public MfdPanelWindow(PanelTemplate template, DisplayInfo display, int rotation)
+    {
+        _template = template;
+        _display = display;
+        _rotation = rotation is 0 or 90 or 180 or 270 ? rotation : 0;
+
+        Title = $"mobiGlas · {template.Id}";
+        WindowStyle = WindowStyle.None;
+        ResizeMode = ResizeMode.NoResize;
+        ShowInTaskbar = false;
+        Topmost = true;
+        ShowActivated = false;
+        WindowStartupLocation = WindowStartupLocation.Manual;
+        Width = display.Width;
+        Height = display.Height;
+        Left = display.X;
+        Top = display.Y;
+        Background = BrushFrom(template.Background);
+
+        _canvas = new Canvas
+        {
+            Width = template.DesignWidth,
+            Height = template.DesignHeight,
+            Background = BrushFrom(template.Background),
+            LayoutTransform = new RotateTransform(_rotation)
+        };
+        _viewbox = new Viewbox { Stretch = Stretch.Uniform, Child = _canvas };
+        _pageButtons = new StackPanel
+        {
+            Orientation = Orientation.Horizontal,
+            HorizontalAlignment = HorizontalAlignment.Center,
+            VerticalAlignment = VerticalAlignment.Center
+        };
+
+        var root = new Grid { Background = BrushFrom(template.Background) };
+        root.RowDefinitions.Add(new RowDefinition { Height = new GridLength(1, GridUnitType.Star) });
+        root.RowDefinitions.Add(new RowDefinition { Height = new GridLength(48) });
+        Grid.SetRow(_viewbox, 0);
+        root.Children.Add(_viewbox);
+        var nav = new Border
+        {
+            Background = new SolidColorBrush(Color.FromRgb(14, 31, 42)),
+            Child = _pageButtons
+        };
+        Grid.SetRow(nav, 1);
+        root.Children.Add(nav);
+        Content = root;
+
+        SourceInitialized += (_, _) => PositionOnDisplay();
+        Loaded += (_, _) => SelectState(_snapshot?.ViewState ?? "on-foot");
+    }
+
+    public void ApplySnapshot(TelemetrySnapshot snapshot)
+    {
+        _snapshot = snapshot;
+        var state = ResolveState(snapshot.ViewState);
+        if (_state?.Id != state.Id)
+        {
+            SelectState(snapshot.ViewState);
+            return;
+        }
+
+        UpdateBindings();
+    }
+
+    private PanelState ResolveState(string stateKey) =>
+        _template.States.FirstOrDefault(state => state.When.Equals(stateKey, StringComparison.OrdinalIgnoreCase))
+        ?? _template.States.FirstOrDefault(state => state.When == "*")
+        ?? _template.States[0];
+
+    private void SelectState(string stateKey)
+    {
+        var nextState = ResolveState(stateKey);
+        if (_state?.Id != nextState.Id)
+        {
+            _state = nextState;
+            _page = nextState.Pages[0];
+        }
+        else if (_page is null || !nextState.Pages.Any(page => page.Id == _page.Id))
+        {
+            _page = nextState.Pages[0];
+        }
+
+        BuildPageButtons();
+        RenderPage();
+    }
+
+    private void SelectPage(PanelPage page)
+    {
+        _page = page;
+        BuildPageButtons();
+        RenderPage();
+    }
+
+    private void BuildPageButtons()
+    {
+        _pageButtons.Children.Clear();
+        if (_state is null) return;
+        foreach (var page in _state.Pages)
+        {
+            var active = page.Id == _page?.Id;
+            var button = new System.Windows.Controls.Button
+            {
+                Content = page.Title,
+                Padding = new Thickness(18, 7, 18, 7),
+                Margin = new Thickness(5, 4, 5, 4),
+                Background = new SolidColorBrush(active ? Color.FromRgb(47, 142, 169) : Color.FromRgb(26, 51, 64)),
+                Foreground = Brushes.White,
+                BorderThickness = new Thickness(0),
+                FontWeight = FontWeights.SemiBold,
+                FontSize = 12,
+                Cursor = System.Windows.Input.Cursors.Hand
+            };
+            button.Click += (_, _) => SelectPage(page);
+            _pageButtons.Children.Add(button);
+        }
+    }
+
+    private void RenderPage()
+    {
+        _canvas.Children.Clear();
+        _boundText.Clear();
+        if (_state is null || _page is null) return;
+
+        var title = MakeText(_state.Title, 19, "#FF55DCEC", true);
+        Canvas.SetLeft(title, 44);
+        Canvas.SetTop(title, 34);
+        _canvas.Children.Add(title);
+
+        foreach (var item in _page.Elements)
+        {
+            if (item.Type == "rule")
+            {
+                var rule = new Border
+                {
+                    Width = item.Width,
+                    Height = Math.Max(1, item.Height),
+                    Background = BrushFrom(item.Color)
+                };
+                Canvas.SetLeft(rule, item.X);
+                Canvas.SetTop(rule, item.Y);
+                _canvas.Children.Add(rule);
+                continue;
+            }
+
+            if (item.Type == "metric")
+            {
+                var label = MakeText(item.Label, 13, "#FF86AAB5", true);
+                var value = MakeText(Resolve(item.Binding, item.Value), item.FontSize, item.Color, item.Bold);
+                Canvas.SetLeft(label, item.X);
+                Canvas.SetTop(label, item.Y);
+                Canvas.SetLeft(value, item.X);
+                Canvas.SetTop(value, item.Y + 26);
+                _canvas.Children.Add(label);
+                _canvas.Children.Add(value);
+                Bind(value, item.Binding);
+                continue;
+            }
+
+            var text = MakeText(Resolve(item.Binding, item.Value), item.FontSize, item.Color, item.Bold);
+            if (item.Width > 0) text.Width = item.Width;
+            if (item.Height > 0) text.TextWrapping = TextWrapping.Wrap;
+            Canvas.SetLeft(text, item.X);
+            Canvas.SetTop(text, item.Y);
+            _canvas.Children.Add(text);
+            Bind(text, item.Binding);
+        }
+    }
+
+    private TextBlock MakeText(string text, double size, string color, bool bold) => new()
+    {
+        Text = text,
+        FontFamily = new FontFamily("Consolas"),
+        FontSize = size,
+        FontWeight = bold ? FontWeights.SemiBold : FontWeights.Normal,
+        Foreground = BrushFrom(color),
+        TextTrimming = TextTrimming.CharacterEllipsis
+    };
+
+    private void Bind(TextBlock text, string binding)
+    {
+        if (!string.IsNullOrWhiteSpace(binding))
+            _boundText.Add((text, binding));
+    }
+
+    private string Resolve(string binding, string fallback) =>
+        string.IsNullOrWhiteSpace(binding) ? fallback : _snapshot?.GetValue(binding) ?? "—";
+
+    private void UpdateBindings()
+    {
+        foreach (var (text, binding) in _boundText)
+            text.Text = _snapshot?.GetValue(binding) ?? "—";
+    }
+
+    private void PositionOnDisplay()
+    {
+        var hwnd = new WindowInteropHelper(this).Handle;
+        SetWindowPos(hwnd, HwndTopmost, _display.X, _display.Y, _display.Width, _display.Height,
+            SwpNoActivate | SwpShowWindow);
+    }
+
+    private static Brush BrushFrom(string value)
+    {
+        try { return (Brush)new BrushConverter().ConvertFromString(value)!; }
+        catch { return Brushes.White; }
+    }
+
+    [DllImport("user32.dll", SetLastError = true)]
+    private static extern bool SetWindowPos(
+        IntPtr hWnd, IntPtr hWndInsertAfter, int x, int y, int cx, int cy, uint flags);
+}
