@@ -18,6 +18,10 @@
   </ItemGroup>
 
   <ItemGroup>
-    <Protobuf Include="..\..\proto\star_citizen_telemetry.proto" GrpcServices="Client" />
+    <Protobuf Include="..\..\proto\star_citizen_telemetry.proto" GrpcServices="Both" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <Content Include="Templates\\*.xml" CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="PreserveNewest" />
   </ItemGroup>
 </Project>
