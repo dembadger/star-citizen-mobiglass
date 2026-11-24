@@ -45,6 +45,7 @@ public partial class MainWindow : Window
         SpeedMetric.Value = snapshot.Speed;
         HeadingMetric.Value = snapshot.Heading;
         AltitudeMetric.Value = snapshot.Altitude;
+        RadarAltitudeMetric.Value = snapshot.RadarAltitude;
         MasterModeMetric.Value = snapshot.MasterMode;
         HydrogenMetric.Value = snapshot.HydrogenFuel;
         QuantumMetric.Value = snapshot.QuantumFuel;
