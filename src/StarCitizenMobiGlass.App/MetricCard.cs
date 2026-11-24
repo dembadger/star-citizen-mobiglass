@@ -4,7 +4,7 @@ using System.Windows.Media;
 
 namespace StarCitizenMobiGlass.App;
 
-public sealed class MetricCard : UserControl
+public sealed class MetricCard : System.Windows.Controls.UserControl
 {
     private readonly TextBlock _value;
 
