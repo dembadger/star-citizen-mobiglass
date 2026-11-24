@@ -64,11 +64,12 @@ public partial class MainWindow : Window
             foreach (var (index, bounds, fullscreen) in assignments)
             {
                 var template = PanelTemplate.Load(Path.Combine(directory, index == 1 ? "right-mfd.xml" : "left-mfd.xml"));
-                var window = new MfdPanelWindow(template, bounds, _settings.Slots[index].Rotation, fullscreen)
+                var window = new MfdPanelWindow(template, bounds, _settings.Slots[index].Rotation, fullscreen, _settings.Slots[index].SelectedPages)
                 {
                     Title = $"mobiGlas · MFD {index + 1}"
                 };
                 _mfdWindows.Add(index, window);
+                window.PageRemembered += SavePageSelection;
                 window.Closed += (_, _) => _mfdWindows.Remove(index);
                 window.Show();
                 if (_latestSnapshot != null) window.ApplySnapshot(_latestSnapshot);
@@ -79,6 +80,15 @@ public partial class MainWindow : Window
             CloseMfds();
             System.Windows.MessageBox.Show(this, $"Could not open the selected MFDs. {ex.Message}",
                 "MFD setup", MessageBoxButton.OK, MessageBoxImage.Error);
+        }
+    }
+
+    private void SavePageSelection()
+    {
+        try { AppSettingsStore.Save(_settings); }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+        {
+            System.Windows.MessageBox.Show(this, $"Could not save the selected MFD page. {ex.Message}", "MFD settings");
         }
     }
 

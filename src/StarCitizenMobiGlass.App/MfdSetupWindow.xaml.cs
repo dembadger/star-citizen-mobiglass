@@ -173,7 +173,7 @@ public sealed class SlotEditor : INotifyPropertyChanged
                 throw new ArgumentException($"{Label}: enter whole pixels for placement or leave all three fields blank.");
             else placement = _original.Placement;
         }
-        return new MfdSlot(Enabled, Display ?? _original.Display, Fullscreen, Rotation, placement, Bindings: new(Bindings));
+        return new MfdSlot(Enabled, Display ?? _original.Display, Fullscreen, Rotation, placement, Bindings: new(Bindings)) { SelectedPages = _original.SelectedPages };
     }
 
     public event PropertyChangedEventHandler? PropertyChanged;

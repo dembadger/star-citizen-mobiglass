@@ -162,7 +162,8 @@ internal static class SelfTest
                 var template = PanelTemplate.Load(Path.Combine(AppContext.BaseDirectory, "Templates", "left-mfd.xml"));
                 foreach (var fullscreen in new[] { false, true })
                 {
-                    var window = new MfdPanelWindow(template, fullscreen ? mfd : left, 0, fullscreen);
+                    var pageSettings = new AppSettings();
+                    var window = new MfdPanelWindow(template, fullscreen ? mfd : left, 0, fullscreen, pageSettings.Slots[0].SelectedPages);
                     window.Show();
                     try
                     {
@@ -200,17 +201,35 @@ internal static class SelfTest
                             Require(VisibleTitle().StartsWith($"{position:00} /"), $"Wrong ship page for {action}.");
                         }
                         window.Navigate(TabAction.Tab3);
-                        var art = canvas.Children.OfType<System.Windows.Controls.Image>().Single();
+                        System.Windows.Controls.Image Art() => canvas.Children.OfType<System.Windows.Controls.Image>().Single();
                         var snapshot = TelemetrySnapshot.From(shipFrame);
                         foreach (var shipClass in new[] { "AEGS_Gladius", "DRAK_Cutlass_Black", "DRAK_Vulture", "MISC_Prospector", "RSI_Constellation_Andromeda" })
                         {
-                            var previous = art.Source;
+                            var previous = Art().Source;
                             window.ApplySnapshot(snapshot with { ShipClass = shipClass });
-                            Require(art.Source is System.Windows.Media.Imaging.BitmapSource && art.Source != previous,
+                            window.Navigate(TabAction.Tab3);
+                            Require(Art().Source is System.Windows.Media.Imaging.BitmapSource && Art().Source != previous,
                                 $"Systems must display matching embedded artwork for {shipClass}.");
                         }
                         window.ApplySnapshot(snapshot with { ShipClass = "unknown" });
-                        Require(art.Source == null, "An unknown hull must clear the previous ship image.");
+                        window.Navigate(TabAction.Tab3);
+                        Require(Art().Source == null, "An unknown hull must clear the previous ship image.");
+                        var foot = TelemetrySnapshot.From(SyntheticScenarios.Frames().First(frame => frame.Actor.State.Locomotion.ToString() == "OnFoot"));
+                        window.ApplySnapshot(foot);
+                        window.Navigate(TabAction.Tab2);
+                        window.ApplySnapshot(snapshot);
+                        Require(VisibleTitle().StartsWith("03 /"), "Returning to the Pisces must restore Systems.");
+                        window.ApplySnapshot(snapshot with { ShipClass = "DRAK_Vulture" });
+                        window.Navigate(TabAction.Tab5);
+                        window.ApplySnapshot(foot);
+                        Require(VisibleTitle().StartsWith("02 /"), "Returning on foot must restore Environment.");
+                        window.ApplySnapshot(snapshot with { ShipClass = "DRAK_Vulture" });
+                        Require(VisibleTitle().StartsWith("05 /"), "Reboarding the Vulture must restore Landing.");
+                        window.ApplySnapshot(snapshot);
+                        Require(VisibleTitle().StartsWith("03 /"), "Switching directly between ships must restore each ship's page.");
+                        var restored = AppSettingsStore.Parse(System.Text.Json.JsonSerializer.Serialize(pageSettings));
+                        Require(restored.Slots[0].SelectedPages["ship/DRAK_VULTURE"] == "landing" &&
+                            restored.Slots[1].SelectedPages.Count == 0, "Restart must retain selections independently per MFD slot.");
                         Require(window.Topmost == fullscreen && window.ShowInTaskbar != fullscreen, "Wrong panel window mode.");
                         Require(window.ResizeMode == (fullscreen ? System.Windows.ResizeMode.NoResize : System.Windows.ResizeMode.CanResize),
                             "Floating panels should support resizing.");

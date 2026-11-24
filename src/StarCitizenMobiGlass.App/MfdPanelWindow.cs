@@ -20,12 +20,16 @@ public sealed class MfdPanelWindow : Window
     private readonly List<ShipTopView> _shipViews = [];
     private readonly System.Windows.Controls.Primitives.UniformGrid _pageButtons;
     private readonly List<(TextBlock Text, string Binding)> _boundText = [];
+    private readonly Dictionary<string, string> _selectedPages;
+    private string? _context;
+    public event Action? PageRemembered;
     private PanelState? _state;
     private PanelPage? _page;
     private TelemetrySnapshot? _snapshot;
 
-    public MfdPanelWindow(PanelTemplate template, DisplayInfo display, int rotation, bool fullscreen)
+    public MfdPanelWindow(PanelTemplate template, DisplayInfo display, int rotation, bool fullscreen, Dictionary<string, string>? selectedPages = null)
     {
+        _selectedPages = selectedPages ?? new();
         _template = template;
         _display = display;
         _rotation = rotation is 0 or 90 or 180 or 270 ? rotation : 0;
@@ -76,20 +80,13 @@ public sealed class MfdPanelWindow : Window
         };
 
         SourceInitialized += (_, _) => PositionOnDisplay();
-        Loaded += (_, _) => SelectState(_snapshot?.ViewState ?? "on-foot");
+        Loaded += (_, _) => RefreshState();
     }
 
     public void ApplySnapshot(TelemetrySnapshot snapshot)
     {
         _snapshot = snapshot;
-        var state = ResolveState(snapshot.ViewState);
-        if (_state?.Id != state.Id)
-        {
-            SelectState(snapshot.ViewState);
-            return;
-        }
-
-        UpdateBindings();
+        RefreshState();
     }
 
     private PanelState ResolveState(string stateKey) =>
@@ -97,19 +94,22 @@ public sealed class MfdPanelWindow : Window
         ?? _template.States.FirstOrDefault(state => state.When == "*")
         ?? _template.States[0];
 
-    private void SelectState(string stateKey)
+    private void RefreshState()
     {
-        var nextState = ResolveState(stateKey);
-        if (_state?.Id != nextState.Id)
+        var mode = _snapshot?.ViewState ?? "on-foot";
+        var state = ResolveState(mode);
+        var context = mode == "ship" ? $"ship/{_snapshot!.ShipClass.ToUpperInvariant()}" : mode;
+        if (_context == context && _state == state)
         {
-            _state = nextState;
-            _page = nextState.Pages.First(page => page.Id == nextState.DefaultPageId);
-        }
-        else if (_page is null || !nextState.Pages.Any(page => page.Id == _page.Id))
-        {
-            _page = nextState.Pages.First(page => page.Id == nextState.DefaultPageId);
+            UpdateBindings();
+            return;
         }
 
+        _context = context;
+        _state = state;
+        var saved = _selectedPages.GetValueOrDefault(context);
+        _page = state.Pages.FirstOrDefault(page => page.Id == saved)
+            ?? state.Pages.First(page => page.Id == state.DefaultPageId);
         BuildPageButtons();
         RenderPage();
     }
@@ -134,7 +134,10 @@ public sealed class MfdPanelWindow : Window
 
     private void SelectPage(PanelPage page)
     {
+        if (_context is null || _page == page) return;
         _page = page;
+        _selectedPages[_context] = page.Id;
+        PageRemembered?.Invoke();
         BuildPageButtons();
         RenderPage();
     }

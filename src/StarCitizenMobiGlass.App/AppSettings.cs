@@ -9,6 +9,8 @@ public sealed record MfdSlot(bool Enabled = false, string? Display = null, bool?
     int Rotation = 0, PanelPlacement? Placement = null, PageBinding? NextPage = null,
     Dictionary<TabAction, PageBinding>? Bindings = null)
 {
+    public Dictionary<string, string> SelectedPages { get; init; } = new();
+
     public PageBinding? BindingFor(TabAction action) =>
         Bindings?.GetValueOrDefault(action) ?? (action == TabAction.Next ? NextPage : null);
 }
@@ -126,6 +128,12 @@ public static class AppSettingsStore
     public static void Save(AppSettings settings)
     {
         Directory.CreateDirectory(Path.GetDirectoryName(SettingsPath)!);
-        File.WriteAllText(SettingsPath, JsonSerializer.Serialize(settings, JsonOptions));
+        var temporary = SettingsPath + "." + Guid.NewGuid().ToString("N") + ".tmp";
+        try
+        {
+            File.WriteAllText(temporary, JsonSerializer.Serialize(settings, JsonOptions));
+            File.Move(temporary, SettingsPath, overwrite: true);
+        }
+        finally { File.Delete(temporary); }
     }
 }
