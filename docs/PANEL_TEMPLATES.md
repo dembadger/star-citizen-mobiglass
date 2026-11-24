@@ -1,0 +1,39 @@
+# XML panel templates
+
+The MFD windows load templates from the app's `Templates` directory. The first templates are `left-mfd.xml` and `right-mfd.xml`. Each one defines the reference canvas, automatic telemetry states, and the pages available within each state.
+
+## Structure
+
+```xml
+<panel id="left-mfd" designWidth="768" designHeight="1024" background="#FF07131D">
+  <state id="ship" when="ship" title="SHIP / FLIGHT">
+    <page id="flight" title="FLIGHT">
+      <text value="01 / FLIGHT" x="48" y="84" fontSize="22" color="#FF55DCEC" bold="true" />
+      <metric label="RADAR ALT" bind="ship.radarAltitude" x="60" y="388" fontSize="34" color="#FFE5F1F2" />
+      <rule x="48" y="170" width="672" color="#FF31505C" />
+    </page>
+  </state>
+</panel>
+```
+
+- `panel` sets the template ID, reference canvas size and background.
+- `state` selects the relevant view automatically. Supported state keys are `ship`, `on-foot` and `eva`; an optional `when="*"` state is a fallback.
+- `page` defines a selectable page. Page buttons are generated from the XML.
+- `text`, `metric` and `rule` are the first supported elements. Coordinates and dimensions use the reference canvas.
+- Text and metrics can use `bind` to read a telemetry field. A text element can use `value` for static text.
+
+## Telemetry bindings
+
+| Binding | Meaning |
+| --- | --- |
+| `ship.name`, `ship.class` | Current vehicle identity |
+| `ship.speed`, `ship.heading` | Flight speed and heading |
+| `ship.altitude`, `ship.radarAltitude` | Barometric and radar altitude |
+| `ship.hydrogenFuel`, `ship.quantumFuel`, `ship.shields` | Vehicle systems |
+| `ship.masterMode` | Current master mode |
+| `player.mode`, `player.health`, `player.oxygen` | Player state and vitals |
+| `player.hunger`, `player.thirst` | Player needs |
+| `player.bodyTemperature`, `player.heartRate` | Player vitals |
+| `environment.atmosphere` | Breathable-atmosphere state |
+
+Unknown bindings render as an em dash. Add new elements or binding names in the renderer only when the template needs a new control or telemetry field.
