@@ -24,31 +24,64 @@ public partial class MfdSetupWindow : Window
         LeftRotationCombo.ItemsSource = rotations;
         RightRotationCombo.ItemsSource = rotations;
         LeftRotationCombo.SelectedItem = settings.LeftRotation;
+        if (settings.LeftPlacement is { } leftPlacement)
+        {
+            LeftX.Text = leftPlacement.X.ToString();
+            LeftY.Text = leftPlacement.Y.ToString();
+            LeftSize.Text = leftPlacement.Size.ToString();
+        }
         RightRotationCombo.SelectedItem = settings.RightRotation;
+        if (settings.RightPlacement is { } rightPlacement)
+        {
+            RightX.Text = rightPlacement.X.ToString();
+            RightY.Text = rightPlacement.Y.ToString();
+            RightSize.Text = rightPlacement.Size.ToString();
+        }
     }
 
     private void SaveAndOpen_Click(object sender, RoutedEventArgs e)
     {
-        if (LeftDisplayCombo.SelectedValue is not string left || RightDisplayCombo.SelectedValue is not string right)
+        if (LeftDisplayCombo.SelectedItem is not DisplayInfo left || RightDisplayCombo.SelectedItem is not DisplayInfo right)
         {
             ErrorText.Text = "Choose a display for both MFDs.";
             return;
         }
-        if (left.Equals(right, StringComparison.OrdinalIgnoreCase))
+        PanelPlacement? leftPlacement;
+        PanelPlacement? rightPlacement;
+        try
         {
-            ErrorText.Text = "Choose two different displays.";
+            leftPlacement = ReadPlacement(LeftX.Text, LeftY.Text, LeftSize.Text);
+            rightPlacement = ReadPlacement(RightX.Text, RightY.Text, RightSize.Text);
+            PanelPlacement.CheckPair(PanelPlacement.Resolve(left, leftPlacement), PanelPlacement.Resolve(right, rightPlacement));
+        }
+        catch (ArgumentException ex)
+        {
+            ErrorText.Text = ex.Message;
             return;
         }
 
         SavedSettings = new AppSettings
         {
-            LeftDisplay = left,
-            RightDisplay = right,
+            LeftDisplay = left.DeviceName,
+            RightDisplay = right.DeviceName,
+            LeftPlacement = leftPlacement,
+            RightPlacement = rightPlacement,
             LeftRotation = LeftRotationCombo.SelectedItem is int leftRotation ? leftRotation : 0,
             RightRotation = RightRotationCombo.SelectedItem is int rightRotation ? rightRotation : 0
         };
         AppSettingsStore.Save(SavedSettings);
         DialogResult = true;
+    }
+
+    private static PanelPlacement? ReadPlacement(string x, string y, string size)
+    {
+        if (string.IsNullOrWhiteSpace(x) && string.IsNullOrWhiteSpace(y) && string.IsNullOrWhiteSpace(size))
+            return null;
+        if (!int.TryParse(string.IsNullOrWhiteSpace(x) ? "0" : x, out var offsetX) ||
+            !int.TryParse(string.IsNullOrWhiteSpace(y) ? "0" : y, out var offsetY) ||
+            !int.TryParse(size, out var side))
+            throw new ArgumentException("Enter whole pixels for the position and square size.");
+        return new PanelPlacement(offsetX, offsetY, side);
     }
 
     private void Cancel_Click(object sender, RoutedEventArgs e) => DialogResult = false;

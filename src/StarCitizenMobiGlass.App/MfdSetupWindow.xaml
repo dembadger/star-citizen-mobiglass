@@ -1,7 +1,7 @@
 <Window x:Class="StarCitizenMobiGlass.App.MfdSetupWindow"
         xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
-        Title="Configure MFD Displays" Width="620" Height="500" ResizeMode="NoResize"
+        Title="Configure MFD Displays" Width="620" Height="550" ResizeMode="NoResize"
         WindowStartupLocation="CenterOwner" Background="{StaticResource PanelBackground}"
         Foreground="{StaticResource MainText}">
     <Grid Margin="28">
@@ -32,14 +32,44 @@
             <StackPanel Grid.Column="0">
                 <TextBlock Text="LEFT CONTENT ROTATION" Foreground="{StaticResource MutedText}" Margin="0,0,0,6"/>
                 <ComboBox x:Name="LeftRotationCombo" Height="38" Padding="8"/>
+                <Grid Margin="0,14,0,0">
+                    <Grid.ColumnDefinitions><ColumnDefinition/><ColumnDefinition/><ColumnDefinition/></Grid.ColumnDefinitions>
+                        <StackPanel Grid.Column="0" Margin="0,0,6,0">
+                            <TextBlock Text="X" Foreground="{StaticResource MutedText}"/>
+                            <TextBox x:Name="LeftX" Padding="4"/>
+                        </StackPanel>
+                        <StackPanel Grid.Column="1" Margin="0,0,6,0">
+                            <TextBlock Text="Y" Foreground="{StaticResource MutedText}"/>
+                            <TextBox x:Name="LeftY" Padding="4"/>
+                        </StackPanel>
+                        <StackPanel Grid.Column="2" Margin="0,0,6,0">
+                            <TextBlock Text="Size" Foreground="{StaticResource MutedText}"/>
+                            <TextBox x:Name="LeftSize" Padding="4"/>
+                        </StackPanel>
+                </Grid>
             </StackPanel>
             <StackPanel Grid.Column="2">
                 <TextBlock Text="RIGHT CONTENT ROTATION" Foreground="{StaticResource MutedText}" Margin="0,0,0,6"/>
                 <ComboBox x:Name="RightRotationCombo" Height="38" Padding="8"/>
+                <Grid Margin="0,14,0,0">
+                    <Grid.ColumnDefinitions><ColumnDefinition/><ColumnDefinition/><ColumnDefinition/></Grid.ColumnDefinitions>
+                        <StackPanel Grid.Column="0" Margin="0,0,6,0">
+                            <TextBlock Text="X" Foreground="{StaticResource MutedText}"/>
+                            <TextBox x:Name="RightX" Padding="4"/>
+                        </StackPanel>
+                        <StackPanel Grid.Column="1" Margin="0,0,6,0">
+                            <TextBlock Text="Y" Foreground="{StaticResource MutedText}"/>
+                            <TextBox x:Name="RightY" Padding="4"/>
+                        </StackPanel>
+                        <StackPanel Grid.Column="2" Margin="0,0,6,0">
+                            <TextBlock Text="Size" Foreground="{StaticResource MutedText}"/>
+                            <TextBox x:Name="RightSize" Padding="4"/>
+                        </StackPanel>
+                </Grid>
             </StackPanel>
         </Grid>
         <Border Grid.Row="4" Background="{StaticResource CardBackground}" CornerRadius="8" Padding="12">
-            <TextBlock Text="Rotation changes the panel content only. The selected Windows display stays in its current orientation."
+            <TextBlock Text="Leave placement blank to use the full display. For a window, enter its square size in pixels. X and Y are offsets from the selected display’s top-left corner and default to zero."
                        TextWrapping="Wrap" Foreground="{StaticResource MutedText}"/>
         </Border>
         <TextBlock x:Name="ErrorText" Grid.Row="5" VerticalAlignment="Top" Margin="2,14,0,0"

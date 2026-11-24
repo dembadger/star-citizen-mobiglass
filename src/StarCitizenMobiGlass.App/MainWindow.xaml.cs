@@ -59,10 +59,16 @@ public partial class MainWindow : Window
             return;
         }
 
-        if (leftDisplay.DeviceName == rightDisplay.DeviceName)
+        try
         {
-            System.Windows.MessageBox.Show(this, "The left and right MFDs must use different displays.",
-                "Invalid MFD assignment", MessageBoxButton.OK, MessageBoxImage.Warning);
+            leftDisplay = PanelPlacement.Resolve(leftDisplay, _settings.LeftPlacement);
+            rightDisplay = PanelPlacement.Resolve(rightDisplay, _settings.RightPlacement);
+            PanelPlacement.CheckPair(leftDisplay, rightDisplay);
+        }
+        catch (ArgumentException ex)
+        {
+            System.Windows.MessageBox.Show(this, ex.Message + " Open SET UP to adjust placement.",
+                "MFD placement", MessageBoxButton.OK, MessageBoxImage.Information);
             return;
         }
 
