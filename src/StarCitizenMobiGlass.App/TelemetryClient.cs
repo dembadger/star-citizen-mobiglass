@@ -31,8 +31,15 @@ public sealed class TelemetryClient : IDisposable
                 StatusChanged?.Invoke("Connected · waiting for game data");
                 delay = TimeSpan.FromSeconds(2);
 
+                var receivedData = false;
                 await foreach (var message in call.ResponseStream.ReadAllAsync(cancellationToken))
                 {
+                    if (!receivedData)
+                    {
+                        receivedData = true;
+                        StatusChanged?.Invoke("Streaming telemetry");
+                    }
+
                     SnapshotReceived?.Invoke(TelemetrySnapshot.From(message));
                 }
             }
