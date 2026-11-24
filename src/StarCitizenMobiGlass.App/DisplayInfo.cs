@@ -3,7 +3,19 @@ using System.Windows.Forms;
 
 namespace StarCitizenMobiGlass.App;
 
-public sealed record DisplayInfo(string DeviceName, string Details, Visibility PrimaryVisibility);
+public sealed record DisplayInfo(
+    string DeviceName,
+    string Details,
+    string Orientation,
+    Visibility PrimaryVisibility,
+    int X,
+    int Y,
+    int Width,
+    int Height,
+    bool IsPrimary)
+{
+    public string DisplayLabel => $"{DeviceName} · {Width} × {Height} · {Orientation}";
+}
 
 public static class DisplayDiscovery
 {
@@ -20,7 +32,9 @@ public static class DisplayDiscovery
                 return new DisplayInfo(
                     screen.DeviceName,
                     $"{bounds.Width} × {bounds.Height} · {orientation} · origin {bounds.X}, {bounds.Y}",
-                    screen.Primary ? Visibility.Visible : Visibility.Collapsed);
+                    orientation,
+                    screen.Primary ? Visibility.Visible : Visibility.Collapsed,
+                    bounds.X, bounds.Y, bounds.Width, bounds.Height, screen.Primary);
             })
             .ToArray();
 }
