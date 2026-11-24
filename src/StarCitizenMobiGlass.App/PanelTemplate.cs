@@ -1,0 +1,79 @@
+using System.Xml;
+using System.Xml.Linq;
+
+namespace StarCitizenMobiGlass.App;
+
+public sealed record PanelTemplate(
+    string Id,
+    int DesignWidth,
+    int DesignHeight,
+    string Background,
+    IReadOnlyList<PanelState> States)
+{
+    public static PanelTemplate Load(string path)
+    {
+        var settings = new XmlReaderSettings { DtdProcessing = DtdProcessing.Prohibit, XmlResolver = null };
+        using var reader = XmlReader.Create(path, settings);
+        var root = XDocument.Load(reader).Root ?? throw new InvalidDataException("Panel template has no root element.");
+        if (root.Name != "panel") throw new InvalidDataException("Panel template root must be <panel>.");
+
+        var states = root.Elements("state").Select(state =>
+        {
+            var pages = state.Elements("page").Select(page =>
+            {
+                var elements = page.Elements().Select(element =>
+                {
+                    var type = element.Name.LocalName;
+                    if (type is not ("text" or "metric" or "rule"))
+                        throw new InvalidDataException($"Unsupported panel element <{type}>.");
+
+                    return new PanelElement(
+                        type,
+                        (string?)element.Attribute("label") ?? string.Empty,
+                        (string?)element.Attribute("bind") ?? string.Empty,
+                        (string?)element.Attribute("value") ?? string.Empty,
+                        Int(element, "x", 0),
+                        Int(element, "y", 0),
+                        Int(element, "width", 0),
+                        Int(element, "height", 0),
+                        Double(element, "fontSize", type == "metric" ? 20 : 16),
+                        (string?)element.Attribute("color") ?? "#FFE5F1F2",
+                        Bool(element, "bold", false));
+                }).ToArray();
+
+                return new PanelPage(Required(page, "id"), Required(page, "title"), elements);
+            }).ToArray();
+
+            if (pages.Length == 0) throw new InvalidDataException($"State '{Required(state, "id")}' has no pages.");
+            return new PanelState(Required(state, "id"), Required(state, "when"), Required(state, "title"), pages);
+        }).ToArray();
+
+        if (states.Length == 0) throw new InvalidDataException("Panel template must define at least one <state>.");
+        return new PanelTemplate(
+            Required(root, "id"),
+            Int(root, "designWidth", 768),
+            Int(root, "designHeight", 1024),
+            (string?)root.Attribute("background") ?? "#FF07131D",
+            states);
+    }
+
+    private static string Required(XElement element, string attribute) =>
+        (string?)element.Attribute(attribute) is { Length: > 0 } value
+            ? value
+            : throw new InvalidDataException($"<{element.Name}> requires a '{attribute}' attribute.");
+
+    private static int Int(XElement element, string attribute, int fallback) =>
+        int.TryParse((string?)element.Attribute(attribute), out var value) ? value : fallback;
+
+    private static double Double(XElement element, string attribute, double fallback) =>
+        double.TryParse((string?)element.Attribute(attribute), System.Globalization.CultureInfo.InvariantCulture, out var value) ? value : fallback;
+
+    private static bool Bool(XElement element, string attribute, bool fallback) =>
+        bool.TryParse((string?)element.Attribute(attribute), out var value) ? value : fallback;
+}
+
+public sealed record PanelState(string Id, string When, string Title, IReadOnlyList<PanelPage> Pages);
+public sealed record PanelPage(string Id, string Title, IReadOnlyList<PanelElement> Elements);
+public sealed record PanelElement(
+    string Type, string Label, string Binding, string Value,
+    int X, int Y, int Width, int Height, double FontSize, string Color, bool Bold);
