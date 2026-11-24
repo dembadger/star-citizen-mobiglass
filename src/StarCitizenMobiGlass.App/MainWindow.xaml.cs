@@ -43,6 +43,39 @@ public partial class MainWindow : Window
         _ = _telemetry.RunAsync(_cancellation.Token);
     }
 
+    private async void ListActions_Click(object sender, RoutedEventArgs e)
+    {
+        ListActionsButton.IsEnabled = false;
+        var token = _cancellation.Token;
+        try
+        {
+            var actions = await _telemetry.ListActionsAsync(token);
+            if (token.IsCancellationRequested) return;
+            var output = new System.Windows.Controls.TextBox
+            {
+                IsReadOnly = true, AcceptsReturn = true, Margin = new Thickness(12),
+                FontFamily = new System.Windows.Media.FontFamily("Consolas"),
+                VerticalScrollBarVisibility = System.Windows.Controls.ScrollBarVisibility.Auto,
+                HorizontalScrollBarVisibility = System.Windows.Controls.ScrollBarVisibility.Auto,
+                Text = actions.Count == 0 ? "The game returned no available actions." :
+                    string.Join(Environment.NewLine, actions.Select(action =>
+                        $"{action.Category}    {action.ActionName}{(action.Holdable ? "    [holdable]" : "")}"))
+            };
+            new Window { Owner = this, Title = $"Available game actions ({actions.Count})",
+                Width = 720, Height = 520, WindowStartupLocation = WindowStartupLocation.CenterOwner,
+                Content = output }.ShowDialog();
+        }
+        catch (Grpc.Core.RpcException ex) when (!token.IsCancellationRequested)
+        {
+            var message = ex.StatusCode == Grpc.Core.StatusCode.Unimplemented
+                ? "This telemetry server does not expose action discovery."
+                : $"Could not list actions ({ex.StatusCode}). Check the telemetry connection and try again.";
+            System.Windows.MessageBox.Show(this, message, "Available game actions");
+        }
+        catch (Exception) when (token.IsCancellationRequested) { }
+        finally { ListActionsButton.IsEnabled = true; }
+    }
+
     private void RefreshDisplays_Click(object sender, RoutedEventArgs e) => RefreshDisplays();
 
     private void ConfigureMfds_Click(object sender, RoutedEventArgs e)

@@ -21,6 +21,14 @@ public sealed class TelemetryClient : IDisposable
         _client = new GameTelemetryService.GameTelemetryServiceClient(_channel);
     }
 
+    public async Task<IReadOnlyList<TriggerableAction>> ListActionsAsync(CancellationToken token)
+    {
+        using var call = _client.ListTriggerableActionsAsync(new ListTriggerableActionsRequest(),
+            deadline: DateTime.UtcNow.AddSeconds(5), cancellationToken: token);
+        var response = await call.ResponseAsync;
+        return response.Actions.OrderBy(action => action.Category).ThenBy(action => action.ActionName).ToArray();
+    }
+
     public async Task RunAsync(CancellationToken cancellationToken)
     {
         var delay = TimeSpan.FromSeconds(2);

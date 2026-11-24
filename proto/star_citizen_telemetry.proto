@@ -139,6 +139,19 @@ message TelemetryStreamResponse {
   ActorFrame actor = 6;
 }
 
+message ListTriggerableActionsRequest {}
+
+message TriggerableAction {
+  string action_name = 1;
+  string category = 2;
+  bool holdable = 3;
+}
+
+message ListTriggerableActionsResponse {
+  repeated TriggerableAction actions = 1;
+}
+
 service GameTelemetryService {
+  rpc ListTriggerableActions(ListTriggerableActionsRequest) returns (ListTriggerableActionsResponse);
   rpc TelemetryStream(TelemetryStreamRequest) returns (stream TelemetryStreamResponse);
 }

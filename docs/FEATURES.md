@@ -72,6 +72,11 @@ InfoPanel can continue to handle PC hardware monitoring. The new app owns Star C
 - Run the app's real telemetry client against the harness during CI, checking state selection, XML template loading, telemetry bindings, and invalid-altitude handling before publishing the Windows build.
 - Keep a serve mode in the harness so a developer can point the desktop app at synthetic game data during manual UI work.
 
+## Discovery console and distribution
+
+- During development, open the discovery console at startup for live telemetry and read-only inspection of the game’s available actions.
+- For distribution, start with the console hidden by default and provide a troubleshooting entry point that opens it on demand while the MFDs keep running.
+
 ## Data and reliability
 
 - Consume the local Star Citizen telemetry service read-only; do not write to or inject into the game.

@@ -134,7 +134,11 @@
                 </Border>
             </StackPanel>
         </Grid>
-        <TextBlock Grid.Row="3" Text="Read-only local telemetry · no game files changed · display inventory is read-only"
+        <DockPanel Grid.Row="3">
+            <Button DockPanel.Dock="Right" x:Name="ListActionsButton" Content="List available actions" Click="ListActions_Click"
+                    Padding="12,6" Margin="8,0,0,0" Background="#FF1B3442" Foreground="{StaticResource MainText}" BorderThickness="0"/>
+            <TextBlock Text="Read-only local telemetry · no game files changed · display inventory is read-only"
                    Foreground="{StaticResource MutedText}" FontSize="11" Margin="2,14,0,0"/>
+        </DockPanel>
     </Grid>
 </Window>

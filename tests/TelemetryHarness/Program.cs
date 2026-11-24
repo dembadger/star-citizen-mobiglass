@@ -79,6 +79,9 @@ internal static class SelfTest
         await using var server = await ServerHost.StartAsync(port);
         using var client = new TelemetryClient($"http://127.0.0.1:{port}");
         using var cancellation = new CancellationTokenSource(TimeSpan.FromSeconds(20));
+        var actions = await client.ListActionsAsync(cancellation.Token);
+        Require(actions.Count == 1 && actions[0].ActionName == "test_action" && actions[0].Holdable &&
+            actions[0].Category == "synthetic", "Action discovery must return the server's advertised metadata.");
         var received = new ConcurrentDictionary<string, TelemetrySnapshot>(StringComparer.OrdinalIgnoreCase);
         var allStates = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
 
