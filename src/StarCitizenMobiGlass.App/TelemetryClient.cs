@@ -1,0 +1,115 @@
+using Grpc.Core;
+using Grpc.Net.Client;
+using StarCitizenMobiGlass.Telemetry.Generated;
+
+namespace StarCitizenMobiGlass.App;
+
+public sealed class TelemetryClient : IDisposable
+{
+    private readonly GrpcChannel _channel;
+    private readonly GameTelemetryService.GameTelemetryServiceClient _client;
+
+    public event Action<string>? StatusChanged;
+    public event Action<TelemetrySnapshot>? SnapshotReceived;
+
+    public TelemetryClient(string address = "http://127.0.0.1:2942")
+    {
+        AppContext.SetSwitch("System.Net.Http.SocketsHttpHandler.Http2UnencryptedSupport", true);
+        _channel = GrpcChannel.ForAddress(address);
+        _client = new GameTelemetryService.GameTelemetryServiceClient(_channel);
+    }
+
+    public async Task RunAsync(CancellationToken cancellationToken)
+    {
+        var delay = TimeSpan.FromSeconds(2);
+        while (!cancellationToken.IsCancellationRequested)
+        {
+            try
+            {
+                StatusChanged?.Invoke("Connecting to telemetry at 127.0.0.1:2942…");
+                using var call = _client.TelemetryStream(new TelemetryStreamRequest(), cancellationToken: cancellationToken);
+                StatusChanged?.Invoke("Connected · waiting for game data");
+                delay = TimeSpan.FromSeconds(2);
+
+                await foreach (var message in call.ResponseStream.ReadAllAsync(cancellationToken))
+                {
+                    SnapshotReceived?.Invoke(TelemetrySnapshot.From(message));
+                }
+            }
+            catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)
+            {
+                break;
+            }
+            catch (RpcException ex) when (ex.StatusCode == StatusCode.Cancelled && cancellationToken.IsCancellationRequested)
+            {
+                break;
+            }
+            catch (Exception ex)
+            {
+                StatusChanged?.Invoke($"Telemetry unavailable · retrying ({ex.GetType().Name})");
+                await Task.Delay(delay, cancellationToken).ContinueWith(_ => { }, TaskScheduler.Default);
+                delay = TimeSpan.FromSeconds(Math.Min(delay.TotalSeconds * 2, 15));
+            }
+        }
+
+        StatusChanged?.Invoke("Telemetry stopped");
+    }
+
+    public void Dispose() => _channel.Dispose();
+}
+
+public sealed record TelemetrySnapshot(
+    string PlayerMode,
+    string Health,
+    string Oxygen,
+    string Hunger,
+    string Thirst,
+    string BodyTemperature,
+    string HeartRate,
+    string Environment,
+    string ShipName,
+    string ShipClass,
+    string Speed,
+    string Heading,
+    string Altitude,
+    string QuantumFuel,
+    string HydrogenFuel,
+    string Shields,
+    string MasterMode)
+{
+    public static TelemetrySnapshot From(TelemetryStreamResponse message)
+    {
+        var actor = message.Actor;
+        var vitals = actor?.Vitals;
+        var actorState = actor?.State;
+        var environment = actor?.Environment;
+        var vehicle = message.Vehicle?.State;
+        var instruments = vehicle?.Flight?.Instruments;
+
+        return new TelemetrySnapshot(
+            actorState?.Locomotion.ToString() ?? "—",
+            GaugeText(vitals?.Health),
+            GaugeText(vitals?.Oxygen),
+            GaugeText(vitals?.Hunger),
+            GaugeText(vitals?.Thirst),
+            vitals is null ? "—" : $"{vitals.BodyTemperature.Current:0.#} °C",
+            vitals is null ? "—" : $"{vitals.HeartRate:0} bpm",
+            environment is null ? "—" : environment.BreathableAtmosphere ? "BREATHABLE" : "NOT BREATHABLE",
+            vehicle?.Name ?? "No ship detected",
+            vehicle?.ClassName ?? "—",
+            instruments is null ? "—" : $"{instruments.Speed:0.#} m/s",
+            instruments is null || !instruments.HasHeading ? "—" : $"{instruments.Heading:0}°",
+            instruments is null || !instruments.HasAltitude ? "—" : $"{instruments.Altitude:0.#} m",
+            instruments is null || !instruments.HasQuantumFuel ? "—" : $"{instruments.QuantumFuel:0.#}%",
+            instruments is null || !instruments.HasHydrogenFuel ? "—" : $"{instruments.HydrogenFuel:0.#}%",
+            vehicle?.Shields is null ? "—" : $"{vehicle.Shields.Level:0.#}%",
+            vehicle?.MasterMode?.Mode.ToString() ?? "—");
+    }
+
+    private static string GaugeText(Gauge? gauge)
+    {
+        if (gauge is null) return "—";
+        var value = gauge.Max > 0 ? gauge.Current / gauge.Max * 100 : gauge.Current;
+        return $"{value:0}%";
+    }
+}
