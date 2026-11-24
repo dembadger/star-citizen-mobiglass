@@ -46,6 +46,8 @@ InfoPanel can continue to handle PC hardware monitoring. The new app owns Star C
 
 ## Interaction
 
+- All MFDs offer the same tabs in the same order for a given state. Each MFD selects its page independently, including when several show the same page.
+
 - Support mode and page changes from mapped MFD buttons or keyboard shortcuts.
 - Provide a manual mode override for cases where telemetry is missing or the automatic state is wrong.
 - Avoid requiring a mouse cursor on the MFD screens during normal use.

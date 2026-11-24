@@ -176,11 +176,15 @@ internal static class SelfTest
         foreach (var name in new[] { "left-mfd.xml", "right-mfd.xml" })
         {
             var template = PanelTemplate.Load(Path.Combine(directory, name));
-            var defaultPage = template.States.Single(state => state.When == "on-foot").Pages[0];
-            Require(defaultPage.Id == (name == "left-mfd.xml" ? "vitals" : "environment"),
+            var defaultPage = template.States.Single(state => state.When == "on-foot").DefaultPageId;
+            Require(defaultPage == (name == "left-mfd.xml" ? "vitals" : "environment"),
                 $"{name} must restore its assigned on-foot page.");
+            var ship = template.States.Single(state => state.When == "ship");
+            Require(ship.Pages.Select(page => page.Id).SequenceEqual(new[] { "flight", "navigation", "systems" }),
+                $"{name} must offer all ship tabs in the same order.");
+            Require(ship.DefaultPageId == (name == "left-mfd.xml" ? "flight" : "systems"), "Incorrect ship default.");
             var eva = template.States.Single(state => state.When == "eva");
-            Require(eva.Pages[0].Id == defaultPage.Id, $"{name} should retain its on-foot default in EVA.");
+            Require(eva.DefaultPageId == defaultPage, $"{name} should retain its on-foot default in EVA.");
             var vitals = eva.Pages.Single(page => page.Id == "vitals");
             foreach (var binding in new[] { "player.health", "player.oxygen", "player.hunger", "player.thirst", "player.bodyTemperature", "player.heartRate" })
                 Require(vitals.Elements.Any(element => element.Binding == binding), $"Missing EVA vital {binding}.");

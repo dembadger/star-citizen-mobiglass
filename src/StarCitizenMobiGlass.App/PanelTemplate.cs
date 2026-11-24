@@ -18,7 +18,17 @@ public sealed record PanelTemplate(
         var root = XDocument.Load(reader).Root ?? throw new InvalidDataException("Panel template has no root element.");
         if (root.Name != "panel") throw new InvalidDataException("Panel template root must be <panel>.");
 
-        var states = root.Elements("state").Select(state =>
+        var source = root;
+        if ((string?)root.Attribute("catalog") is { } catalog)
+        {
+            if (catalog.Length == 0 || catalog != Path.GetFileName(catalog) || catalog.Contains(':'))
+                throw new InvalidDataException("Catalog must name a file in the panel template directory.");
+            using var catalogReader = XmlReader.Create(Path.Combine(Path.GetDirectoryName(Path.GetFullPath(path))!, catalog), settings);
+            source = XDocument.Load(catalogReader).Root ?? throw new InvalidDataException("Panel catalog is empty.");
+            if (source.Name != "catalog") throw new InvalidDataException("Expected a <catalog> root.");
+        }
+        var defaults = root.Elements("default").ToDictionary(item => Required(item, "state"), item => Required(item, "page"));
+        var states = source.Elements("state").Select(state =>
         {
             var pages = state.Elements("page").Select(page =>
             {
@@ -46,7 +56,11 @@ public sealed record PanelTemplate(
             }).ToArray();
 
             if (pages.Length == 0) throw new InvalidDataException($"State '{Required(state, "id")}' has no pages.");
-            return new PanelState(Required(state, "id"), Required(state, "when"), Required(state, "title"), pages);
+            var id = Required(state, "id");
+            var defaultPage = defaults.GetValueOrDefault(id) ?? pages[0].Id;
+            if (!pages.Any(page => page.Id == defaultPage))
+                throw new InvalidDataException($"State '{id}' has no page '{defaultPage}'.");
+            return new PanelState(id, Required(state, "when"), Required(state, "title"), pages, defaultPage);
         }).ToArray();
 
         if (states.Length == 0) throw new InvalidDataException("Panel template must define at least one <state>.");
@@ -73,7 +87,7 @@ public sealed record PanelTemplate(
         bool.TryParse((string?)element.Attribute(attribute), out var value) ? value : fallback;
 }
 
-public sealed record PanelState(string Id, string When, string Title, IReadOnlyList<PanelPage> Pages);
+public sealed record PanelState(string Id, string When, string Title, IReadOnlyList<PanelPage> Pages, string DefaultPageId);
 public sealed record PanelPage(string Id, string Title, IReadOnlyList<PanelElement> Elements);
 public sealed record PanelElement(
     string Type, string Label, string Binding, string Value,

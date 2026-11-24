@@ -107,11 +107,11 @@ public sealed class MfdPanelWindow : Window
         if (_state?.Id != nextState.Id)
         {
             _state = nextState;
-            _page = nextState.Pages[0];
+            _page = nextState.Pages.First(page => page.Id == nextState.DefaultPageId);
         }
         else if (_page is null || !nextState.Pages.Any(page => page.Id == _page.Id))
         {
-            _page = nextState.Pages[0];
+            _page = nextState.Pages.First(page => page.Id == nextState.DefaultPageId);
         }
 
         BuildPageButtons();

@@ -1,6 +1,6 @@
 # XML panel templates
 
-The MFD windows load templates from the app's `Templates` directory. The first templates are `left-mfd.xml` and `right-mfd.xml`. Each one defines the reference canvas, automatic telemetry states, and the pages available within each state.
+The MFD windows load templates from the app's `Templates` directory. The first templates are `left-mfd.xml` and `right-mfd.xml`. Both reference `mfd-pages.xml`, which defines the states, pages and tab order for every stock MFD. Add new tabs there once. Each panel sets its own initial page with `<default state="ship" page="flight" />` and keeps its own current selection. Standalone templates can still define states inline.
 
 ## Structure
 
@@ -18,7 +18,7 @@ The MFD windows load templates from the app's `Templates` directory. The first t
 
 - `panel` sets the template ID, reference canvas size and background.
 - `state` selects the relevant view automatically. Supported state keys are `ship`, `on-foot` and `eva`; an optional `when="*"` state is a fallback.
-- `page` defines a selectable page. The first page opens when entering the state. Page buttons appear above the canvas inside the bottom-aligned square aperture.
+- `page` defines a selectable page. Entering a state opens the panel’s configured default, falling back to the first page if no default is specified. Page buttons appear above the canvas inside the bottom-aligned square aperture.
 - `text`, `metric` and `rule` are the first supported elements. Coordinates and dimensions use the reference canvas.
 - Text and metrics can use `bind` to read a telemetry field. A text element can use `value` for static text.
 
