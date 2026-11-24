@@ -107,6 +107,8 @@ internal static class SelfTest
         var eva = received["eva"];
         Require(eva.Environment == "NOT BREATHABLE", "EVA scenario should be non-breathable.");
 
+        Require(eva.GetValue("environment.externalTemperature") == "-120 °C", "EVA should report the external temperature.");
+
         var ship = received["ship"];
         Require(ship.ShipName.StartsWith("ANVL_C8R_Pisces", StringComparison.Ordinal), "Ship name should be present.");
         Require(ship.Altitude == "—", "Invalid float.MaxValue altitude should be hidden.");
@@ -177,6 +179,12 @@ internal static class SelfTest
             var defaultPage = template.States.Single(state => state.When == "on-foot").Pages[0];
             Require(defaultPage.Id == (name == "left-mfd.xml" ? "vitals" : "environment"),
                 $"{name} must restore its assigned on-foot page.");
+            var eva = template.States.Single(state => state.When == "eva");
+            Require(eva.Pages[0].Id == defaultPage.Id, $"{name} should retain its on-foot default in EVA.");
+            var vitals = eva.Pages.Single(page => page.Id == "vitals");
+            foreach (var binding in new[] { "player.health", "player.oxygen", "player.hunger", "player.thirst", "player.bodyTemperature", "player.heartRate" })
+                Require(vitals.Elements.Any(element => element.Binding == binding), $"Missing EVA vital {binding}.");
+            Require(eva.Pages.Any(page => page.Id == "environment"), $"{name} needs an EVA environment page.");
             Require(template.DesignWidth == 768 && template.DesignHeight == 768, $"{name} must use a square canvas.");
             Require(template.States.Any(state => state.When == "ship"), $"{name} must define a ship state.");
             Require(template.States.Any(state => state.When == "on-foot"), $"{name} must define an on-foot state.");
