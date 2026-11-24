@@ -56,6 +56,7 @@ InfoPanel can continue to handle PC hardware monitoring. The new app owns Star C
 - Adjust layout, scale, rotation, margins, colors, alert thresholds and enabled telemetry fields.
 - Configure ship-class-to-layout mappings and default behavior for unknown ships.
 - Remember display arrangement and user overrides across restarts.
+- Remember the last active ship page for each MFD independently. Restore the left and right selections when returning to the same ship, including after an app restart. Use the template default for a new ship or a saved page that is no longer available.
 - Define panel layouts and content in XML templates, so new panels and pages can be added without hardcoding each layout into the app.
 - Let templates declare view states, pages, telemetry bindings, element positions, colors and typography.
 - Select states automatically from telemetry. Each panel supports a next-page shortcut or joystick button. Planned direct selection will target a page by its XML ID within the active state.
