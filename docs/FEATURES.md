@@ -54,6 +54,13 @@ InfoPanel can continue to handle PC hardware monitoring. The new app owns Star C
 - Provide a manual mode override for cases where telemetry is missing or the automatic state is wrong.
 - Avoid requiring a mouse cursor on the MFD screens during normal use.
 
+## Future panel designer and template library
+
+- Ship the WinWing layouts as built-in presets. Let users start with a blank panel or duplicate a preset into their personal library, where edits survive app and preset updates.
+- Provide a visual editor for the existing XML templates. Let authors position, resize and align readouts and artwork, bind values to telemetry, and edit pages and state transitions. Preview the WinWing aperture or a floating window at a chosen size, using simulator data to check each state.
+- Give each enabled display a template picker with previews. Group templates by pack and show their supported states and intended dimensions so users can choose a layout for a physical MFD or a floating window. Remember the choice by display slot and stable template ID across restarts.
+- Import and export a template pack as one versioned ZIP containing a manifest, XML templates and their referenced assets. Include pack and template IDs, author, version, asset credits and compatible template format version. Validate references and compatibility on import, and identify updates before replacing an installed pack.
+
 ## Configuration
 
 - Choose which displays receive which views.
