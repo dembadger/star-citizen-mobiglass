@@ -56,6 +56,16 @@ InfoPanel can continue to handle PC hardware monitoring. The new app owns Star C
 - Adjust layout, scale, rotation, margins, colors, alert thresholds and enabled telemetry fields.
 - Configure ship-class-to-layout mappings and default behavior for unknown ships.
 - Remember display arrangement and user overrides across restarts.
+- Define panel layouts and content in XML templates, so new panels and pages can be added without hardcoding each layout into the app.
+- Let templates declare view states, pages, telemetry bindings, element positions, colors and typography.
+- Select states automatically from telemetry while allowing page changes through the panel UI; later map those same page actions to physical MFD buttons.
+
+## Development and test harness
+
+- Provide a synthetic local gRPC telemetry server that streams deterministic on-foot, EVA and ship scenarios.
+- Include representative values, missing readings and invalid sentinel values so rendering and state changes can be checked without launching the game.
+- Run the app's real telemetry client against the harness during CI, checking state selection, XML template loading, telemetry bindings, and invalid-altitude handling before publishing the Windows build.
+- Keep a serve mode in the harness so a developer can point the desktop app at synthetic game data during manual UI work.
 
 ## Data and reliability
 
