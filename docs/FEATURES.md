@@ -38,6 +38,8 @@ InfoPanel can continue to handle PC hardware monitoring. The new app owns Star C
 - Provide a built-in WinWing MFD preset for users who have those displays.
 - Detect the WinWing MFD screens when Windows exposes enough monitor/device metadata to identify them.
 - Automatically open and fit the app's MFD windows to the detected displays, using their actual resolution and orientation.
+- Support per-display render rotation (0°, 90°, 180° or 270°) so portrait MFD content can be oriented and fitted by the app without requiring Windows or DisplayLink desktop rotation.
+- Detect orientation when the display reports it; allow a saved manual rotation override when it does not.
 - Assign left and right MFD views consistently and remember the assignment across restarts.
 - Include adjustable safe-area margins and offsets so content fits inside the physical bezel/aperture.
 - Keep layouts and display assignments configurable. If Windows cannot uniquely identify a screen, offer a one-time selection and remember it rather than requiring coordinate setup every launch.
@@ -51,7 +53,7 @@ InfoPanel can continue to handle PC hardware monitoring. The new app owns Star C
 ## Configuration
 
 - Choose which displays receive which views.
-- Adjust layout, scale, margins, colors, alert thresholds and enabled telemetry fields.
+- Adjust layout, scale, rotation, margins, colors, alert thresholds and enabled telemetry fields.
 - Configure ship-class-to-layout mappings and default behavior for unknown ships.
 - Remember display arrangement and user overrides across restarts.
 
@@ -64,8 +66,8 @@ InfoPanel can continue to handle PC hardware monitoring. The new app owns Star C
 
 ## Suggested delivery stages
 
-1. **Discovery spike:** confirm which telemetry fields are available for player state, vehicle state, ship identity and damage detail; inspect how Windows identifies the WinWing displays.
-2. **First usable build:** local telemetry connection, in-ship/on-foot detection, core ship and player views, WinWing display detection and automatic window fitting.
+1. **Discovery spike:** confirm which telemetry fields are available for player state, vehicle state, ship identity and damage detail; inspect how Windows identifies the WinWing displays and whether the DisplayLink/TSR setup already provides rotation.
+2. **First usable build:** local telemetry connection, in-ship/on-foot detection, core ship and player views, WinWing display detection, automatic window fitting and app-side rotation.
 3. **Alerts and interaction:** food, drink and breathable-atmosphere alerts; mapped button/page switching; manual override.
 4. **Visual refinement:** ship imagery, mobiGlas-style wireframe health, per-ship layouts and additional configurable pages.
 
@@ -74,5 +76,6 @@ InfoPanel can continue to handle PC hardware monitoring. The new app owns Star C
 - Does the telemetry stream expose body-part health, or only aggregate player health?
 - Can the local service provide reliable vehicle class/type information for layout selection across ships and ground vehicles?
 - Which WinWing screen identifiers and EDID details are exposed on this PC, and can they distinguish left from right without setup?
+- Does the DisplayLink/TSR software already support the needed portrait rotation, or should the app handle it for these screens?
 - What source or format should be used for ship images and wireframe artwork?
 - Which data belongs on each physical MFD, and which information should be on additional pages?
