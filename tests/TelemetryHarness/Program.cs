@@ -1,0 +1,116 @@
+using System.Collections.Concurrent;
+using System.Net;
+using System.Net.Sockets;
+using Grpc.AspNetCore.Server;
+using Microsoft.AspNetCore.Server.Kestrel.Core;
+using StarCitizenMobiGlass.App;
+using StarCitizenMobiGlass.TelemetryHarness;
+
+if (args.Contains("--self-test", StringComparer.OrdinalIgnoreCase))
+{
+    await SelfTest.RunAsync();
+    return;
+}
+
+if (args.Contains("--serve", StringComparer.OrdinalIgnoreCase))
+{
+    var port = args.Length > 1 && int.TryParse(args[1], out var requestedPort) ? requestedPort : 2943;
+    await using var server = await ServerHost.StartAsync(port);
+    Console.WriteLine($"Synthetic Star Citizen telemetry is streaming on http://127.0.0.1:{port}");
+    Console.WriteLine("Set SCMOBIGLAS_TELEMETRY_ADDRESS to this URL before launching the app. Press Ctrl+C to stop.");
+    await server.WaitForShutdownAsync();
+    return;
+}
+
+Console.WriteLine("Usage:");
+Console.WriteLine("  TelemetryHarness --self-test");
+Console.WriteLine("  TelemetryHarness --serve [port]");
+
+internal static class ServerHost
+{
+    public static async Task<WebApplication> StartAsync(int port)
+    {
+        var builder = WebApplication.CreateBuilder();
+        builder.Logging.ClearProviders();
+        builder.WebHost.ConfigureKestrel(options => options.Listen(IPAddress.Loopback, port));
+        builder.Services.AddGrpc();
+        var app = builder.Build();
+        app.MapGrpcService<SyntheticTelemetryService>();
+        await app.StartAsync();
+        return app;
+    }
+
+    public static int FindFreePort()
+    {
+        using var listener = new TcpListener(IPAddress.Loopback, 0);
+        listener.Start();
+        return ((IPEndPoint)listener.LocalEndpoint).Port;
+    }
+}
+
+internal static class SelfTest
+{
+    public static async Task RunAsync()
+    {
+        VerifyTemplates();
+        var port = ServerHost.FindFreePort();
+        await using var server = await ServerHost.StartAsync(port);
+        using var client = new TelemetryClient($"http://127.0.0.1:{port}");
+        using var cancellation = new CancellationTokenSource(TimeSpan.FromSeconds(20));
+        var received = new ConcurrentDictionary<string, TelemetrySnapshot>(StringComparer.OrdinalIgnoreCase);
+        var allStates = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+
+        client.SnapshotReceived += snapshot =>
+        {
+            received[snapshot.ViewState] = snapshot;
+            if (received.ContainsKey("on-foot") && received.ContainsKey("eva") && received.ContainsKey("ship"))
+                allStates.TrySetResult();
+        };
+
+        var streaming = client.RunAsync(cancellation.Token);
+        try
+        {
+            await allStates.Task.WaitAsync(TimeSpan.FromSeconds(15));
+        }
+        finally
+        {
+            cancellation.Cancel();
+            await streaming;
+        }
+
+        var onFoot = received["on-foot"];
+        Require(onFoot.Health == "100%", "On-foot health should be normalized.");
+        Require(onFoot.GetValue("player.hunger") == "72%", "Template binding should resolve player hunger.");
+
+        var eva = received["eva"];
+        Require(eva.Environment == "NOT BREATHABLE", "EVA scenario should be non-breathable.");
+
+        var ship = received["ship"];
+        Require(ship.ShipName.StartsWith("ANVL_C8R_Pisces", StringComparison.Ordinal), "Ship name should be present.");
+        Require(ship.Altitude == "—", "Invalid float.MaxValue altitude should be hidden.");
+        Require(ship.RadarAltitude == "42 m", "Radar altitude should be retained as a separate value.");
+        Require(ship.ViewState == "ship", "Seated player with vehicle should select the ship state.");
+
+        Console.WriteLine("PASS: XML templates load with pages and ship/on-foot/EVA states.");
+        Console.WriteLine("PASS: gRPC harness streams telemetry; the app client receives and normalizes all three states.");
+        Console.WriteLine("PASS: invalid altitude sentinel is filtered and radar altitude remains available.");
+    }
+
+    private static void VerifyTemplates()
+    {
+        var directory = Path.Combine(AppContext.BaseDirectory, "Templates");
+        foreach (var name in new[] { "left-mfd.xml", "right-mfd.xml" })
+        {
+            var template = PanelTemplate.Load(Path.Combine(directory, name));
+            Require(template.States.Any(state => state.When == "ship"), $"{name} must define a ship state.");
+            Require(template.States.Any(state => state.When == "on-foot"), $"{name} must define an on-foot state.");
+            Require(template.States.Any(state => state.When == "eva"), $"{name} must define an EVA state.");
+            Require(template.States.All(state => state.Pages.Count > 0), $"{name} states must contain pages.");
+        }
+    }
+
+    private static void Require(bool condition, string message)
+    {
+        if (!condition) throw new InvalidOperationException(message);
+    }
+}
