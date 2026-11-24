@@ -72,6 +72,7 @@ public sealed record TelemetrySnapshot(
     string Speed,
     string Heading,
     string Altitude,
+    string RadarAltitude,
     string QuantumFuel,
     string HydrogenFuel,
     string Shields,
@@ -99,7 +100,8 @@ public sealed record TelemetrySnapshot(
             vehicle?.ClassName ?? "—",
             instruments is null ? "—" : $"{instruments.Speed:0.#} m/s",
             instruments is null || !instruments.HasHeading ? "—" : $"{instruments.Heading:0}°",
-            instruments is null || !instruments.HasAltitude ? "—" : $"{instruments.Altitude:0.#} m",
+            AltitudeText(instruments is not null && instruments.HasAltitude ? instruments.Altitude : null),
+            AltitudeText(instruments is not null && instruments.HasRadarAltitude ? instruments.RadarAltitude : null),
             instruments is null || !instruments.HasQuantumFuel ? "—" : $"{instruments.QuantumFuel:0.#}%",
             instruments is null || !instruments.HasHydrogenFuel ? "—" : $"{instruments.HydrogenFuel:0.#}%",
             vehicle?.Shields is null ? "—" : $"{vehicle.Shields.Level:0.#}%",
@@ -111,5 +113,12 @@ public sealed record TelemetrySnapshot(
         if (gauge is null) return "—";
         var value = gauge.Max > 0 ? gauge.Current / gauge.Max * 100 : gauge.Current;
         return $"{value:0}%";
+    }
+
+    private static string AltitudeText(float? value)
+    {
+        if (!value.HasValue || !float.IsFinite(value.Value) || value.Value is < -10_000_000f or > 10_000_000f)
+            return "—";
+        return $"{value.Value:0.#} m";
     }
 }
