@@ -12,7 +12,7 @@
             <RowDefinition Height="*"/>
             <RowDefinition Height="Auto"/>
         </Grid.RowDefinitions>
-        <DockPanel Grid.Row="0" Margin="0,0,0,20">
+        <DockPanel Grid.Row="0" Margin="0,0,0,20" LastChildFill="False">
             <StackPanel>
                 <TextBlock Text="MOBIGLAS / TELEMETRY" Foreground="{StaticResource AccentCyan}"
                            FontSize="13" FontWeight="Bold"/>
@@ -39,7 +39,7 @@
             <StackPanel Grid.Column="0">
                 <Border Background="{StaticResource CardBackground}" CornerRadius="12" Padding="20" Margin="0,0,0,16">
                     <StackPanel>
-                        <DockPanel>
+                        <DockPanel LastChildFill="False">
                             <TextBlock Text="PLAYER / STATUS" Foreground="{StaticResource AccentCyan}"
                                        FontWeight="Bold" FontSize="16"/>
                             <TextBlock x:Name="PlayerModeText" DockPanel.Dock="Right" Text="—"
@@ -67,7 +67,7 @@
                     <StackPanel>
                         <TextBlock Text="ENVIRONMENT" Foreground="{StaticResource AccentCyan}"
                                    FontWeight="Bold" FontSize="16" Margin="0,0,0,14"/>
-                        <DockPanel Margin="0,0,0,8">
+                        <DockPanel Margin="0,0,0,8" LastChildFill="False">
                             <TextBlock Text="ATMOSPHERE" Foreground="{StaticResource MutedText}"/>
                             <TextBlock x:Name="EnvironmentText" Text="—" DockPanel.Dock="Right" FontWeight="Bold"/>
                         </DockPanel>
@@ -89,16 +89,17 @@
                             <local:MetricCard xmlns:local="clr-namespace:StarCitizenMobiGlass.App" Label="SPEED" x:Name="SpeedMetric"/>
                             <local:MetricCard xmlns:local="clr-namespace:StarCitizenMobiGlass.App" Label="HEADING" x:Name="HeadingMetric"/>
                             <local:MetricCard xmlns:local="clr-namespace:StarCitizenMobiGlass.App" Label="ALTITUDE" x:Name="AltitudeMetric"/>
-                            <local:MetricCard xmlns:local="clr-namespace:StarCitizenMobiGlass.App" Label="MASTER MODE" x:Name="MasterModeMetric"/>
+                            <local:MetricCard xmlns:local="clr-namespace:StarCitizenMobiGlass.App" Label="RADAR ALT" x:Name="RadarAltitudeMetric"/>
                             <local:MetricCard xmlns:local="clr-namespace:StarCitizenMobiGlass.App" Label="HYDROGEN" x:Name="HydrogenMetric"/>
                             <local:MetricCard xmlns:local="clr-namespace:StarCitizenMobiGlass.App" Label="QUANTUM FUEL" x:Name="QuantumMetric"/>
                             <local:MetricCard xmlns:local="clr-namespace:StarCitizenMobiGlass.App" Label="SHIELDS" x:Name="ShieldsMetric"/>
+                            <local:MetricCard xmlns:local="clr-namespace:StarCitizenMobiGlass.App" Label="MASTER MODE" x:Name="MasterModeMetric"/>
                         </UniformGrid>
                     </StackPanel>
                 </Border>
                 <Border Background="{StaticResource CardBackground}" CornerRadius="12" Padding="20">
                     <StackPanel>
-                        <DockPanel Margin="0,0,0,12">
+                        <DockPanel Margin="0,0,0,12" LastChildFill="False">
                             <TextBlock Text="DISPLAYS" Foreground="{StaticResource AccentCyan}"
                                        FontWeight="Bold" FontSize="16"/>
                             <Button Content="Refresh" DockPanel.Dock="Right" Click="RefreshDisplays_Click"
@@ -110,7 +111,7 @@
                                 <DataTemplate>
                                     <Border BorderBrush="#FF263E49" BorderThickness="0,0,0,1" Padding="0,8">
                                         <StackPanel>
-                                            <DockPanel>
+                                            <DockPanel LastChildFill="False">
                                                 <TextBlock Text="{Binding DeviceName}" FontWeight="SemiBold"/>
                                                 <TextBlock Text="PRIMARY" Foreground="{StaticResource AccentMint}"
                                                            FontSize="10" DockPanel.Dock="Right"
