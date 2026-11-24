@@ -114,5 +114,5 @@ public static class SyntheticScenarios
                 Environment = new ActorEnvironment { BreathableAtmosphere = true }
             }
         }
-    };
+    ];
 }
