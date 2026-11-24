@@ -132,10 +132,33 @@ internal static class SelfTest
                 var mfd = monitor with { Width = 768, Height = 1024 };
                 Require(!PanelPlacement.DefaultFullscreen(monitor, null), "Desktop monitors should float by default.");
                 Require(PanelPlacement.DefaultFullscreen(mfd, null), "The portrait MFD should fill its display.");
-                var left = PanelPlacement.Resolve(monitor, null, false, false);
-                var right = PanelPlacement.Resolve(monitor, null, false, true);
-                Require(left.X == monitor.X && left.Width < monitor.Width && left.X + left.Width <= right.X,
+                var left = PanelPlacement.Resolve(monitor, null, false, 0, 2);
+                var right = PanelPlacement.Resolve(monitor, null, false, 1, 2);
+                Require(left.X >= monitor.X && left.Width < monitor.Width && left.X + left.Width <= right.X,
                     "Floating panels should start separately on their assigned monitor.");
+                var migrated = AppSettingsStore.Parse("""{"RightDisplay":"test","RightRotation":90}""");
+                Require(migrated.Slots.Length == 5 && migrated.Resolve([monitor]).Single().Index == 1 &&
+                    migrated.Slots[1].Rotation == 90, "Migrate the existing slot assignments without renumbering.");
+                var settings = new AppSettings();
+                Require(settings.Resolve([]).Count == 0, "All MFDs can be disabled.");
+                Array.Fill(settings.Slots, new MfdSlot(true, monitor.DeviceName, false));
+                var windows = new List<MfdPanelWindow>();
+                try
+                {
+                    foreach (var assignment in settings.Resolve([monitor]))
+                    {
+                        var panel = PanelTemplate.Load(Path.Combine(AppContext.BaseDirectory, "Templates", "left-mfd.xml"));
+                        var window = new MfdPanelWindow(panel, assignment.Bounds, 0, false);
+                        windows.Add(window);
+                        window.Show();
+                    }
+                    Require(windows.Count == 5 && windows.All(w => w.IsVisible), "Five floating MFDs should open together.");
+                }
+                finally { foreach (var window in windows) window.Close(); }
+                settings.Slots[1] = settings.Slots[1] with { Enabled = false };
+                settings.Slots[3] = settings.Slots[3] with { Enabled = false };
+                Require(settings.Resolve([monitor]).Select(a => a.Index).SequenceEqual(new[] { 0, 2, 4 }),
+                    "Sparse slots must retain their identities.");
                 var template = PanelTemplate.Load(Path.Combine(AppContext.BaseDirectory, "Templates", "left-mfd.xml"));
                 foreach (var fullscreen in new[] { false, true })
                 {

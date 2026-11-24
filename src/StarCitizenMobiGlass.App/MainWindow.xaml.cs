@@ -9,7 +9,7 @@ public partial class MainWindow : Window
     private readonly TelemetryClient _telemetry = new(Environment.GetEnvironmentVariable("SCMOBIGLAS_TELEMETRY_ADDRESS") ?? "http://127.0.0.1:2942");
     private readonly CancellationTokenSource _cancellation = new();
     private readonly DispatcherTimer _displayTimer = new() { Interval = TimeSpan.FromSeconds(3) };
-    private readonly List<MfdPanelWindow> _mfdWindows = [];
+    private readonly Dictionary<int, MfdPanelWindow> _mfdWindows = [];
     private PanelControls? _controls;
     private AppSettings _settings = AppSettingsStore.Load();
     private TelemetrySnapshot? _latestSnapshot;
@@ -23,9 +23,9 @@ public partial class MainWindow : Window
         Loaded += (_, _) =>
         {
             _controls = new PanelControls(new System.Windows.Interop.WindowInteropHelper(this).Handle);
-            _controls.SetBindings(_settings.LeftNextPage, _settings.RightNextPage);
-            _controls.NextPage += id => _mfdWindows.FirstOrDefault(window => window.PanelId == id)?.CyclePage();
-            if (_settings.LeftDisplay is not null && _settings.RightDisplay is not null)
+            _controls.SetBindings(_settings.Slots);
+            _controls.NextPage += index => _mfdWindows.GetValueOrDefault(index)?.CyclePage();
+            if (_settings.Slots.Any(slot => slot.Enabled))
                 LaunchMfds();
         };
 
@@ -47,7 +47,7 @@ public partial class MainWindow : Window
         if (setup.ShowDialog() == true && setup.SavedSettings is not null)
         {
             _settings = setup.SavedSettings;
-            _controls.SetBindings(_settings.LeftNextPage, _settings.RightNextPage);
+            _controls.SetBindings(_settings.Slots);
             LaunchMfds();
         }
     }
@@ -56,63 +56,35 @@ public partial class MainWindow : Window
 
     private void LaunchMfds()
     {
-        var displays = DisplayDiscovery.GetDisplays();
-        var leftDisplay = displays.FirstOrDefault(display => display.DeviceName == _settings.LeftDisplay);
-        var rightDisplay = displays.FirstOrDefault(display => display.DeviceName == _settings.RightDisplay);
-        if (leftDisplay is null || rightDisplay is null)
-        {
-            System.Windows.MessageBox.Show(this, "The saved MFD display assignment is unavailable. Open SET UP and choose the displays again.",
-                "MFD display not found", MessageBoxButton.OK, MessageBoxImage.Information);
-            return;
-        }
-
-        bool leftFullscreen = _settings.LeftFullscreen ?? PanelPlacement.DefaultFullscreen(leftDisplay, _settings.LeftPlacement);
-        bool rightFullscreen = _settings.RightFullscreen ?? PanelPlacement.DefaultFullscreen(rightDisplay, _settings.RightPlacement);
         try
         {
-            leftDisplay = PanelPlacement.Resolve(leftDisplay, _settings.LeftPlacement, leftFullscreen, false);
-            rightDisplay = PanelPlacement.Resolve(rightDisplay, _settings.RightPlacement, rightFullscreen, true);
-            if (leftFullscreen || rightFullscreen)
-                PanelPlacement.CheckPair(leftDisplay, rightDisplay);
-        }
-        catch (ArgumentException ex)
-        {
-            System.Windows.MessageBox.Show(this, ex.Message + " Open SET UP to adjust placement.",
-                "MFD placement", MessageBoxButton.OK, MessageBoxImage.Information);
-            return;
-        }
-
-        try
-        {
+            var assignments = _settings.Resolve(DisplayDiscovery.GetDisplays());
+            var directory = Path.Combine(AppContext.BaseDirectory, "Templates");
             CloseMfds();
-            var templateDirectory = Path.Combine(AppContext.BaseDirectory, "Templates");
-            var leftTemplate = PanelTemplate.Load(Path.Combine(templateDirectory, "left-mfd.xml"));
-            var rightTemplate = PanelTemplate.Load(Path.Combine(templateDirectory, "right-mfd.xml"));
-            var left = new MfdPanelWindow(leftTemplate, leftDisplay, _settings.LeftRotation, leftFullscreen);
-            var right = new MfdPanelWindow(rightTemplate, rightDisplay, _settings.RightRotation, rightFullscreen);
-            _mfdWindows.Add(left);
-            _mfdWindows.Add(right);
-            left.Closed += (_, _) => _mfdWindows.Remove(left);
-            right.Closed += (_, _) => _mfdWindows.Remove(right);
-            left.Show();
-            right.Show();
-            if (_latestSnapshot is not null)
+            foreach (var (index, bounds, fullscreen) in assignments)
             {
-                left.ApplySnapshot(_latestSnapshot);
-                right.ApplySnapshot(_latestSnapshot);
+                var template = PanelTemplate.Load(Path.Combine(directory, index == 1 ? "right-mfd.xml" : "left-mfd.xml"));
+                var window = new MfdPanelWindow(template, bounds, _settings.Slots[index].Rotation, fullscreen)
+                {
+                    Title = $"mobiGlas · MFD {index + 1}"
+                };
+                _mfdWindows.Add(index, window);
+                window.Closed += (_, _) => _mfdWindows.Remove(index);
+                window.Show();
+                if (_latestSnapshot != null) window.ApplySnapshot(_latestSnapshot);
             }
         }
         catch (Exception ex)
         {
             CloseMfds();
-            System.Windows.MessageBox.Show(this, $"Could not open the MFD templates. {ex.Message}",
-                "MFD template error", MessageBoxButton.OK, MessageBoxImage.Error);
+            System.Windows.MessageBox.Show(this, $"Could not open the selected MFDs. {ex.Message}",
+                "MFD setup", MessageBoxButton.OK, MessageBoxImage.Error);
         }
     }
 
     private void CloseMfds()
     {
-        foreach (var window in _mfdWindows.ToArray())
+        foreach (var window in _mfdWindows.Values.ToArray())
             window.Close();
         _mfdWindows.Clear();
     }
@@ -122,7 +94,7 @@ public partial class MainWindow : Window
     private void ApplySnapshot(TelemetrySnapshot snapshot)
     {
         _latestSnapshot = snapshot;
-        foreach (var window in _mfdWindows.ToArray())
+        foreach (var window in _mfdWindows.Values.ToArray())
             window.ApplySnapshot(snapshot);
 
         PlayerModeText.Text = snapshot.PlayerMode;

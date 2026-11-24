@@ -2,7 +2,7 @@
 
 A configurable local companion display for Star Citizen, styled around mobiGlas and cockpit MFDs.
 
-The current discovery build reads the local telemetry stream at `127.0.0.1:2942`, inventories connected displays, and opens two configurable MFD windows. The windows use XML panel templates with automatic ship, on-foot and EVA states and selectable pages. Display assignments and per-screen content rotation are saved between runs.
+The current discovery build reads the local telemetry stream at `127.0.0.1:2942`, inventories connected displays, and opens up to five configurable MFD windows. The windows use XML panel templates with automatic ship, on-foot and EVA states and selectable pages. Display assignments and per-screen content rotation are saved between runs.
 
 The app is separate from InfoPanel; InfoPanel may remain useful for PC hardware telemetry. Telemetry access is read-only.
 
@@ -18,11 +18,11 @@ Install the .NET 10 SDK, clone this repository, then run:
 dotnet run --project src/StarCitizenMobiGlass.App/StarCitizenMobiGlass.App.csproj
 ```
 
-The telemetry service must be running locally. On first run, choose the left and right displays with **SET UP**. Once saved, the MFD windows reopen on those screens at the next app launch.
+The telemetry service must be running locally. On first run, enable the MFD slots you want and select their displays with **SET UP**. Once saved, the MFD windows reopen on those screens at the next app launch.
 
 ## Panel windows and page controls
 
-In **Set Up**, select a monitor for each panel. **Fullscreen MFD** fills the selected display and aligns the square panel to the lower aperture. Clear it for a movable, resizable desktop window. Two floating panels can share one monitor.
+In **Set Up**, select a monitor for each panel. **Fullscreen MFD** fills the selected display and aligns the square panel to the lower aperture. Clear it for a movable, resizable desktop window. Floating panels can share one monitor. Leave their placement blank for automatic tiling, or specify X, Y and size per window. Switch off a slot to close it and retain its settings.
 
 Under each panel's **Next page**, choose **Assign** and press the desired joystick button or keyboard shortcut. Select **Save & Open MFDs**. A press advances just that panel through the current state's XML pages and wraps back to the first page. Choose a shortcut that is free in the game, because the companion observes the input in the background. With HidHide, bind a device the companion can see, such as a mapped vJoy button.
 

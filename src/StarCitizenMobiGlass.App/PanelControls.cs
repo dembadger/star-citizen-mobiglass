@@ -28,8 +28,8 @@ public sealed class PanelControls : IDisposable
     private readonly Dictionary<Guid, Controller> _controllers = new();
     private long _nextDiscovery;
     private bool _paused;
-    private readonly PageBinding?[] _bindings = new PageBinding?[2];
-    private readonly bool[] _keyDown = new bool[2];
+    private readonly PageBinding?[] _bindings = new PageBinding?[AppSettings.SlotCount];
+    private readonly bool[] _keyDown = new bool[AppSettings.SlotCount];
 
     private sealed class Controller(Joystick joystick, string name)
     {
@@ -38,7 +38,7 @@ public sealed class PanelControls : IDisposable
         public bool[]? Previous { get; set; }
     }
 
-    public event Action<string>? NextPage;
+    public event Action<int>? NextPage;
     public event Action<PageBinding>? JoystickPressed;
 
     public PanelControls(IntPtr window)
@@ -48,10 +48,10 @@ public sealed class PanelControls : IDisposable
         _timer.Start();
     }
 
-    public void SetBindings(PageBinding? left, PageBinding? right)
+    public void SetBindings(MfdSlot[] slots)
     {
-        _bindings[0] = left;
-        _bindings[1] = right;
+        for (int i = 0; i < _bindings.Length; i++)
+            _bindings[i] = slots[i].Enabled ? slots[i].NextPage : null;
         for (int i = 0; i < _bindings.Length; i++)
             _keyDown[i] = _bindings[i] is { Device: null } key && Down(key.VirtualKey);
     }
@@ -133,7 +133,7 @@ public sealed class PanelControls : IDisposable
         }
     }
 
-    private void Cycle(int index) => NextPage?.Invoke(index == 0 ? "left-mfd" : "right-mfd");
+    private void Cycle(int index) => NextPage?.Invoke(index);
 
     private static bool Down(int key) => (GetAsyncKeyState(key) & 0x8000) != 0;
 

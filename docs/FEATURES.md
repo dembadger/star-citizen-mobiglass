@@ -35,6 +35,8 @@ InfoPanel can continue to handle PC hardware monitoring. The new app owns Star C
 
 ## Display and WinWing MFD preset
 
+- Support up to five independently enabled MFD slots. Any slot can use a dedicated display or float on a shared monitor.
+
 - Provide a built-in WinWing MFD preset for users who have those displays.
 - Detect the WinWing MFD screens when Windows exposes enough monitor/device metadata to identify them.
 - Automatically open and fit the app's MFD windows to the detected displays, using their actual resolution and orientation.

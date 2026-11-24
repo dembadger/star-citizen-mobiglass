@@ -1,3 +1,4 @@
+using System.ComponentModel;
 using System.Windows;
 
 namespace StarCitizenMobiGlass.App;
@@ -5,93 +6,41 @@ namespace StarCitizenMobiGlass.App;
 public partial class MfdSetupWindow : Window
 {
     public AppSettings? SavedSettings { get; private set; }
-
-    private readonly PanelControls _controls;
-    private string? _captureSide;
-    private PageBinding? _leftBinding;
-    private PageBinding? _rightBinding;
+    private readonly SlotEditor[] _slots;
+    private SlotEditor? _capture;
 
     public MfdSetupWindow(AppSettings settings, PanelControls controls)
     {
         InitializeComponent();
-        _controls = controls;
-        _leftBinding = settings.LeftNextPage;
-        _rightBinding = settings.RightNextPage;
-        RefreshBindings();
-        _controls.JoystickPressed += CaptureJoystick;
-        Closed += (_, _) => _controls.JoystickPressed -= CaptureJoystick;
-        PreviewKeyDown += CaptureKey;
-
         var displays = DisplayDiscovery.GetDisplays();
-        LeftDisplayCombo.ItemsSource = displays;
-        RightDisplayCombo.ItemsSource = displays;
-        LeftDisplayCombo.DisplayMemberPath = nameof(DisplayInfo.DisplayLabel);
-        RightDisplayCombo.DisplayMemberPath = nameof(DisplayInfo.DisplayLabel);
-        LeftDisplayCombo.SelectedValuePath = nameof(DisplayInfo.DeviceName);
-        RightDisplayCombo.SelectedValuePath = nameof(DisplayInfo.DeviceName);
-        LeftDisplayCombo.SelectionChanged += (_, _) =>
-        {
-            if (LeftDisplayCombo.SelectedItem is DisplayInfo display)
-                LeftFullscreen.IsChecked = display.DeviceName == settings.LeftDisplay
-                    ? settings.LeftFullscreen ?? PanelPlacement.DefaultFullscreen(display, settings.LeftPlacement)
-                    : PanelPlacement.DefaultFullscreen(display, null);
-        };
-        LeftDisplayCombo.SelectedValue = settings.LeftDisplay;
-        RightDisplayCombo.SelectionChanged += (_, _) =>
-        {
-            if (RightDisplayCombo.SelectedItem is DisplayInfo display)
-                RightFullscreen.IsChecked = display.DeviceName == settings.RightDisplay
-                    ? settings.RightFullscreen ?? PanelPlacement.DefaultFullscreen(display, settings.RightPlacement)
-                    : PanelPlacement.DefaultFullscreen(display, null);
-        };
-        RightDisplayCombo.SelectedValue = settings.RightDisplay;
-
-        var rotations = new[] { 0, 90, 180, 270 };
-        LeftRotationCombo.ItemsSource = rotations;
-        RightRotationCombo.ItemsSource = rotations;
-        LeftRotationCombo.SelectedItem = settings.LeftRotation;
-        if (settings.LeftPlacement is { } leftPlacement)
-        {
-            LeftX.Text = leftPlacement.X.ToString();
-            LeftY.Text = leftPlacement.Y.ToString();
-            LeftSize.Text = leftPlacement.Size.ToString();
-        }
-        RightRotationCombo.SelectedItem = settings.RightRotation;
-        if (settings.RightPlacement is { } rightPlacement)
-        {
-            RightX.Text = rightPlacement.X.ToString();
-            RightY.Text = rightPlacement.Y.ToString();
-            RightSize.Text = rightPlacement.Size.ToString();
-        }
-    }
-
-    private void RefreshBindings()
-    {
-        LeftBind.Content = _captureSide == "Left" ? "Press a key or button…" : _leftBinding?.Caption ?? "Assign…";
-        RightBind.Content = _captureSide == "Right" ? "Press a key or button…" : _rightBinding?.Caption ?? "Assign…";
+        _slots = settings.Slots.Select((slot, i) => new SlotEditor(i, slot, displays)).ToArray();
+        SlotsList.ItemsSource = _slots;
+        controls.JoystickPressed += CaptureJoystick;
+        Closed += (_, _) => controls.JoystickPressed -= CaptureJoystick;
+        PreviewKeyDown += CaptureKey;
     }
 
     private void Bind_Click(object sender, RoutedEventArgs e)
     {
-        _captureSide = (string)((FrameworkElement)sender).Tag;
-        ErrorText.Text = "Press a joystick button or keyboard shortcut. Escape cancels.";
-        RefreshBindings();
+        _capture = (SlotEditor)((FrameworkElement)sender).DataContext;
+        ErrorText.Text = $"{_capture.Label}: press a joystick button or keyboard shortcut. Escape cancels.";
     }
 
     private void ClearBinding_Click(object sender, RoutedEventArgs e)
     {
-        _captureSide = (string)((FrameworkElement)sender).Tag;
-        FinishCapture(null);
+        ((SlotEditor)((FrameworkElement)sender).DataContext).SetBinding(null);
+        _capture = null;
+        ErrorText.Text = "";
     }
 
     private void CaptureJoystick(PageBinding binding)
     {
-        if (_captureSide is not null && IsActive) FinishCapture(binding);
+        if (_capture?.Enabled == true && IsActive) FinishCapture(binding);
     }
 
     private void CaptureKey(object sender, System.Windows.Input.KeyEventArgs e)
     {
-        if (_captureSide is null) return;
+        if (_capture?.Enabled != true) return;
         e.Handled = true;
         if (e.IsRepeat) return;
         var key = e.Key == System.Windows.Input.Key.System ? e.SystemKey : e.Key;
@@ -99,80 +48,122 @@ public partial class MfdSetupWindow : Window
         if (vk is 0 or 16 or 17 or 18 or 91 or 92 or >= 160 and <= 165) return;
         if (vk == 27)
         {
-            _captureSide = null;
+            _capture = null;
             ErrorText.Text = "";
-            RefreshBindings();
             return;
         }
         FinishCapture(new PageBinding(vk, (int)System.Windows.Input.Keyboard.Modifiers));
     }
 
-    private void FinishCapture(PageBinding? binding)
+    private void FinishCapture(PageBinding binding)
     {
-        var other = _captureSide == "Left" ? _rightBinding : _leftBinding;
-        if (binding is not null && binding.Matches(other))
+        if (_slots.Any(slot => slot != _capture && slot.Enabled && binding.Matches(slot.NextPage)))
         {
-            ErrorText.Text = "That input is assigned to the other MFD. Choose another input or press Escape.";
+            ErrorText.Text = "That input is assigned to another enabled MFD.";
             return;
         }
-        if (_captureSide == "Left") _leftBinding = binding;
-        else _rightBinding = binding;
-        _captureSide = null;
+        _capture!.SetBinding(binding);
+        _capture = null;
         ErrorText.Text = "";
-        RefreshBindings();
     }
 
     private void SaveAndOpen_Click(object sender, RoutedEventArgs e)
     {
-        if (LeftDisplayCombo.SelectedItem is not DisplayInfo left || RightDisplayCombo.SelectedItem is not DisplayInfo right)
-        {
-            ErrorText.Text = "Choose a display for both MFDs.";
-            return;
-        }
-        PanelPlacement? leftPlacement;
-        PanelPlacement? rightPlacement;
         try
         {
-            leftPlacement = LeftFullscreen.IsChecked == true ? null : ReadPlacement(LeftX.Text, LeftY.Text, LeftSize.Text);
-            rightPlacement = RightFullscreen.IsChecked == true ? null : ReadPlacement(RightX.Text, RightY.Text, RightSize.Text);
-            var leftBounds = PanelPlacement.Resolve(left, leftPlacement, LeftFullscreen.IsChecked == true, false);
-            var rightBounds = PanelPlacement.Resolve(right, rightPlacement, RightFullscreen.IsChecked == true, true);
-            if (LeftFullscreen.IsChecked == true || RightFullscreen.IsChecked == true)
-                PanelPlacement.CheckPair(leftBounds, rightBounds);
+            var settings = new AppSettings { Slots = _slots.Select(slot => slot.Save()).ToArray() };
+            settings.Resolve(DisplayDiscovery.GetDisplays());
+            AppSettingsStore.Save(settings);
+            SavedSettings = settings;
+            DialogResult = true;
         }
-        catch (ArgumentException ex)
+        catch (Exception ex) when (ex is ArgumentException or System.IO.IOException or UnauthorizedAccessException)
         {
             ErrorText.Text = ex.Message;
-            return;
         }
-
-        SavedSettings = new AppSettings
-        {
-            LeftNextPage = _leftBinding,
-            RightNextPage = _rightBinding,
-            LeftDisplay = left.DeviceName,
-            LeftFullscreen = LeftFullscreen.IsChecked == true,
-            RightDisplay = right.DeviceName,
-            RightFullscreen = RightFullscreen.IsChecked == true,
-            LeftPlacement = leftPlacement,
-            RightPlacement = rightPlacement,
-            LeftRotation = LeftRotationCombo.SelectedItem is int leftRotation ? leftRotation : 0,
-            RightRotation = RightRotationCombo.SelectedItem is int rightRotation ? rightRotation : 0
-        };
-        AppSettingsStore.Save(SavedSettings);
-        DialogResult = true;
-    }
-
-    private static PanelPlacement? ReadPlacement(string x, string y, string size)
-    {
-        if (string.IsNullOrWhiteSpace(x) && string.IsNullOrWhiteSpace(y) && string.IsNullOrWhiteSpace(size))
-            return null;
-        if (!int.TryParse(string.IsNullOrWhiteSpace(x) ? "0" : x, out var offsetX) ||
-            !int.TryParse(string.IsNullOrWhiteSpace(y) ? "0" : y, out var offsetY) ||
-            !int.TryParse(size, out var side))
-            throw new ArgumentException("Enter whole pixels for the position and square size.");
-        return new PanelPlacement(offsetX, offsetY, side);
     }
 
     private void Cancel_Click(object sender, RoutedEventArgs e) => DialogResult = false;
+}
+
+public sealed class SlotEditor : INotifyPropertyChanged
+{
+    private readonly MfdSlot _original;
+    public string Label { get; }
+    public IReadOnlyList<DisplayInfo> Displays { get; }
+    public int[] Rotations { get; } = [0, 90, 180, 270];
+    public int Rotation { get; set; }
+    public string X { get; set; }
+    public string Y { get; set; }
+    public string Size { get; set; }
+    public PageBinding? NextPage { get; private set; }
+    public string Caption => NextPage?.Caption ?? "Assign…";
+
+    private bool _enabled;
+    public bool Enabled
+    {
+        get => _enabled;
+        set { _enabled = value; Notify(nameof(Enabled)); }
+    }
+
+    private string? _display;
+    public string? Display
+    {
+        get => _display;
+        set
+        {
+            if (_display == value) return;
+            _display = value;
+            if (Displays.FirstOrDefault(d => d.DeviceName == value) is { } display)
+                Fullscreen = PanelPlacement.DefaultFullscreen(display, null);
+        }
+    }
+
+    private bool _fullscreen;
+    public bool Fullscreen
+    {
+        get => _fullscreen;
+        set { _fullscreen = value; Notify(nameof(Fullscreen)); Notify(nameof(Floating)); }
+    }
+    public bool Floating => !Fullscreen;
+
+    public SlotEditor(int index, MfdSlot slot, IReadOnlyList<DisplayInfo> displays)
+    {
+        Label = $"MFD {index + 1}";
+        Displays = displays;
+        _original = slot;
+        _display = slot.Display;
+        _enabled = slot.Enabled;
+        var display = displays.FirstOrDefault(d => d.DeviceName == slot.Display);
+        _fullscreen = slot.Fullscreen ?? (display != null && PanelPlacement.DefaultFullscreen(display, slot.Placement));
+        Rotation = slot.Rotation;
+        NextPage = slot.NextPage;
+        X = slot.Placement?.X.ToString() ?? "";
+        Y = slot.Placement?.Y.ToString() ?? "";
+        Size = slot.Placement?.Size.ToString() ?? "";
+    }
+
+    public void SetBinding(PageBinding? binding)
+    {
+        NextPage = binding;
+        Notify(nameof(Caption));
+    }
+
+    public MfdSlot Save()
+    {
+        PanelPlacement? placement = null;
+        if (!Fullscreen && !(string.IsNullOrWhiteSpace(X) && string.IsNullOrWhiteSpace(Y) && string.IsNullOrWhiteSpace(Size)))
+        {
+            if (int.TryParse(string.IsNullOrWhiteSpace(X) ? "0" : X, out var x) &&
+                int.TryParse(string.IsNullOrWhiteSpace(Y) ? "0" : Y, out var y) && int.TryParse(Size, out var size))
+                placement = new PanelPlacement(x, y, size);
+            else if (Enabled)
+                throw new ArgumentException($"{Label}: enter whole pixels for placement or leave all three fields blank.");
+            else placement = _original.Placement;
+        }
+        return new MfdSlot(Enabled, Display ?? _original.Display, Fullscreen, Rotation, placement, NextPage);
+    }
+
+    public event PropertyChangedEventHandler? PropertyChanged;
+    private void Notify(string property) => PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(property));
 }
