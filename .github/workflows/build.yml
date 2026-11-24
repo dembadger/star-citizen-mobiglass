@@ -14,6 +14,8 @@ jobs:
       - uses: actions/setup-dotnet@v4
         with:
           dotnet-version: 10.0.x
+      - name: Run synthetic telemetry integration harness
+        run: dotnet run --project tests/TelemetryHarness/TelemetryHarness.csproj --configuration Release -- --self-test
       - name: Publish self-contained app
         run: dotnet publish src/StarCitizenMobiGlass.App/StarCitizenMobiGlass.App.csproj --configuration Release --runtime win-x64 --self-contained true -p:PublishSingleFile=true -p:IncludeNativeLibrariesForSelfExtract=true -o artifacts/StarCitizenMobiGlass-win-x64
       - uses: actions/upload-artifact@v4
