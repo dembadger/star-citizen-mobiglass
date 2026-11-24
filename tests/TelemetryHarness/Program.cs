@@ -170,11 +170,12 @@ internal static class SelfTest
                             ((System.Windows.Controls.Viewbox)window.Content).Child).Children[1];
                         var canvas = (System.Windows.Controls.Canvas)pageView.Child;
                         string VisibleTitle() => canvas.Children.OfType<System.Windows.Controls.TextBlock>()
-                            .First(text => text.Text.StartsWith("01 /") || text.Text.StartsWith("02 /")).Text;
+                            .First(text => text.Text.Contains(" / ") && char.IsDigit(text.Text[0])).Text;
                         var initialTitle = VisibleTitle();
                         window.CyclePage();
                         Require(VisibleTitle() != initialTitle, "Page cycling must show the next page.");
-                        window.CyclePage();
+                        for (int i = 1; i < template.States.Single(state => state.When == "on-foot").Pages.Count; i++)
+                            window.CyclePage();
                         Require(VisibleTitle() == initialTitle, "Page cycling must wrap.");
                         Require(window.Topmost == fullscreen && window.ShowInTaskbar != fullscreen, "Wrong panel window mode.");
                         Require(window.ResizeMode == (fullscreen ? System.Windows.ResizeMode.NoResize : System.Windows.ResizeMode.CanResize),
@@ -203,7 +204,7 @@ internal static class SelfTest
             Require(defaultPage == (name == "left-mfd.xml" ? "vitals" : "environment"),
                 $"{name} must restore its assigned on-foot page.");
             var ship = template.States.Single(state => state.When == "ship");
-            Require(ship.Pages.Select(page => page.Id).SequenceEqual(new[] { "flight", "navigation", "systems" }),
+            Require(ship.Pages.Select(page => page.Id).SequenceEqual(new[] { "flight", "navigation", "systems", "fuel", "landing" }),
                 $"{name} must offer all ship tabs in the same order.");
             Require(ship.DefaultPageId == (name == "left-mfd.xml" ? "flight" : "systems"), "Incorrect ship default.");
             var eva = template.States.Single(state => state.When == "eva");

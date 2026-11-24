@@ -17,7 +17,7 @@ public sealed class MfdPanelWindow : Window
     private readonly DisplayInfo _display;
     private readonly int _rotation;
     private readonly Canvas _canvas;
-    private readonly StackPanel _pageButtons;
+    private readonly System.Windows.Controls.Primitives.UniformGrid _pageButtons;
     private readonly List<(TextBlock Text, string Binding)> _boundText = [];
     private PanelState? _state;
     private PanelPage? _page;
@@ -48,12 +48,7 @@ public sealed class MfdPanelWindow : Window
             Height = template.DesignHeight,
             Background = BrushFrom(template.Background)
         };
-        _pageButtons = new StackPanel
-        {
-            Orientation = System.Windows.Controls.Orientation.Horizontal,
-            HorizontalAlignment = System.Windows.HorizontalAlignment.Center,
-            VerticalAlignment = System.Windows.VerticalAlignment.Center
-        };
+        _pageButtons = new System.Windows.Controls.Primitives.UniformGrid { Columns = 5 };
 
         // The Winwing bezel exposes the bottom square of the portrait LCD.
         var aperture = new Grid
@@ -144,7 +139,7 @@ public sealed class MfdPanelWindow : Window
             var button = new System.Windows.Controls.Button
             {
                 Content = page.Title,
-                Padding = new Thickness(18, 7, 18, 7),
+                Padding = new Thickness(4, 7, 4, 7),
                 Margin = new Thickness(5, 4, 5, 4),
                 Background = new SolidColorBrush(active ? System.Windows.Media.Color.FromRgb(47, 142, 169) : System.Windows.Media.Color.FromRgb(26, 51, 64)),
                 Foreground = System.Windows.Media.Brushes.White,

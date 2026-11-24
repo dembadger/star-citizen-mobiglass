@@ -18,7 +18,7 @@ The MFD windows load templates from the app's `Templates` directory. The first t
 
 - `panel` sets the template ID, reference canvas size and background.
 - `state` selects the relevant view automatically. Supported state keys are `ship`, `on-foot` and `eva`; an optional `when="*"` state is a fallback.
-- `page` defines a selectable page. Entering a state opens the panel’s configured default, falling back to the first page if no default is specified. Page buttons appear above the canvas inside the bottom-aligned square aperture.
+- `page` defines a selectable page. Entering a state opens the panel’s configured default, falling back to the first page if no default is specified. Stock states use five pages. Buttons occupy five equal columns aligned with the top bezel buttons. Shorter lists leave spare positions and extra pages wrap to another row. Page buttons appear above the canvas inside the bottom-aligned square aperture.
 - `text`, `metric` and `rule` are the first supported elements. Coordinates and dimensions use the reference canvas.
 - Text and metrics can use `bind` to read a telemetry field. A text element can use `value` for static text.
 
@@ -30,6 +30,7 @@ The MFD windows load templates from the app's `Templates` directory. The first t
 | `ship.speed`, `ship.heading` | Flight speed and heading |
 | `ship.altitude`, `ship.radarAltitude` | Barometric and radar altitude |
 | `ship.hydrogenFuel`, `ship.quantumFuel`, `ship.shields` | Vehicle systems |
+| `ship.gear`, `ship.verticalSpeed` | Landing gear deployment and vertical speed |
 | `ship.masterMode` | Current master mode |
 | `player.mode`, `player.health`, `player.oxygen` | Player state and vitals |
 | `player.hunger`, `player.thirst` | Player needs |

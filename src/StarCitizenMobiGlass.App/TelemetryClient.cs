@@ -86,7 +86,9 @@ public sealed record TelemetrySnapshot(
     string HydrogenFuel,
     string Shields,
     string MasterMode,
-    string ExternalTemperature = "—")
+    string ExternalTemperature = "—",
+    string LandingGear = "—",
+    string VerticalSpeed = "—")
 {
     public string ViewState
     {
@@ -112,6 +114,8 @@ public sealed record TelemetrySnapshot(
         "environment.atmosphere" => Environment,
         "ship.name" => ShipName,
         "ship.class" => ShipClass,
+        "ship.gear" => LandingGear,
+        "ship.verticalSpeed" => VerticalSpeed,
         "ship.speed" => Speed,
         "ship.heading" => Heading,
         "ship.altitude" => Altitude,
@@ -130,6 +134,7 @@ public sealed record TelemetrySnapshot(
         var actorState = actor?.State;
         var environment = actor?.Environment;
         var vehicle = message.Vehicle?.State;
+        var flightState = vehicle?.Flight?.State;
         var instruments = vehicle?.Flight?.Instruments;
 
         return new TelemetrySnapshot(
@@ -152,7 +157,10 @@ public sealed record TelemetrySnapshot(
             vehicle?.Shields is null ? "—" : $"{vehicle.Shields.Level:0.#}%",
             vehicle?.MasterMode?.Mode.ToString() ?? "—",
             environment is not null && float.IsFinite(environment.ExternalTemperature)
-                ? $"{environment.ExternalTemperature:0.#} °C" : "—");
+                ? $"{environment.ExternalTemperature:0.#} °C" : "—",
+            flightState?.HasGear == true ? flightState.Gear.ToString().ToUpperInvariant() : "—",
+            instruments?.HasVerticalSpeedIndicator == true && float.IsFinite(instruments.VerticalSpeedIndicator)
+                ? $"{instruments.VerticalSpeedIndicator:0.#} m/s" : "—");
     }
 
     private static string GaugeText(Gauge? gauge)
