@@ -85,6 +85,40 @@ public sealed record TelemetrySnapshot(
     string Shields,
     string MasterMode)
 {
+    public string ViewState
+    {
+        get
+        {
+            if (PlayerMode.Contains("EVA", StringComparison.OrdinalIgnoreCase)) return "eva";
+            if (PlayerMode.Contains("ON_FOOT", StringComparison.OrdinalIgnoreCase)) return "on-foot";
+            if (ShipName != "No ship detected") return "ship";
+            return "on-foot";
+        }
+    }
+
+    public string GetValue(string binding) => binding switch
+    {
+        "player.mode" => PlayerMode,
+        "player.health" => Health,
+        "player.oxygen" => Oxygen,
+        "player.hunger" => Hunger,
+        "player.thirst" => Thirst,
+        "player.bodyTemperature" => BodyTemperature,
+        "player.heartRate" => HeartRate,
+        "environment.atmosphere" => Environment,
+        "ship.name" => ShipName,
+        "ship.class" => ShipClass,
+        "ship.speed" => Speed,
+        "ship.heading" => Heading,
+        "ship.altitude" => Altitude,
+        "ship.radarAltitude" => RadarAltitude,
+        "ship.quantumFuel" => QuantumFuel,
+        "ship.hydrogenFuel" => HydrogenFuel,
+        "ship.shields" => Shields,
+        "ship.masterMode" => MasterMode,
+        _ => "—"
+    };
+
     public static TelemetrySnapshot From(TelemetryStreamResponse message)
     {
         var actor = message.Actor;
