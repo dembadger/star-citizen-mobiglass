@@ -1,0 +1,19 @@
+<Project Sdk="Microsoft.NET.Sdk.Web">
+  <PropertyGroup>
+    <TargetFramework>net10.0-windows</TargetFramework>
+    <EnableWindowsTargeting>true</EnableWindowsTargeting>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <Nullable>enable</Nullable>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <PackageReference Include="Grpc.AspNetCore" Version="2.85.0" />
+    <ProjectReference Include="..\..\src\StarCitizenMobiGlass.App\StarCitizenMobiGlass.App.csproj" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <None Include="..\..\src\StarCitizenMobiGlass.App\Templates\*.xml"
+          Link="Templates\%(Filename)%(Extension)"
+          CopyToOutputDirectory="PreserveNewest" />
+  </ItemGroup>
+</Project>
