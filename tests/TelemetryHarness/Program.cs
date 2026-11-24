@@ -141,6 +141,16 @@ internal static class SelfTest
                     window.Show();
                     try
                     {
+                        var pageView = (System.Windows.Controls.Viewbox)((System.Windows.Controls.Grid)
+                            ((System.Windows.Controls.Viewbox)window.Content).Child).Children[1];
+                        var canvas = (System.Windows.Controls.Canvas)pageView.Child;
+                        string VisibleTitle() => canvas.Children.OfType<System.Windows.Controls.TextBlock>()
+                            .First(text => text.Text.StartsWith("01 /") || text.Text.StartsWith("02 /")).Text;
+                        var initialTitle = VisibleTitle();
+                        window.CyclePage();
+                        Require(VisibleTitle() != initialTitle, "Page cycling must show the next page.");
+                        window.CyclePage();
+                        Require(VisibleTitle() == initialTitle, "Page cycling must wrap.");
                         Require(window.Topmost == fullscreen && window.ShowInTaskbar != fullscreen, "Wrong panel window mode.");
                         Require(window.ResizeMode == (fullscreen ? System.Windows.ResizeMode.NoResize : System.Windows.ResizeMode.CanResize),
                             "Floating panels should support resizing.");

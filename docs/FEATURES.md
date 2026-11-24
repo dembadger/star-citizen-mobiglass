@@ -58,7 +58,7 @@ InfoPanel can continue to handle PC hardware monitoring. The new app owns Star C
 - Remember display arrangement and user overrides across restarts.
 - Define panel layouts and content in XML templates, so new panels and pages can be added without hardcoding each layout into the app.
 - Let templates declare view states, pages, telemetry bindings, element positions, colors and typography.
-- Select states automatically from telemetry while allowing page changes through the panel UI; later map those same page actions to physical MFD buttons.
+- Select states automatically from telemetry. Each panel supports a next-page shortcut or joystick button. Planned direct selection will target a page by its XML ID within the active state.
 
 ## Development and test harness
 

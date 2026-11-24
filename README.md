@@ -20,6 +20,12 @@ dotnet run --project src/StarCitizenMobiGlass.App/StarCitizenMobiGlass.App.cspro
 
 The telemetry service must be running locally. On first run, choose the left and right displays with **SET UP**. Once saved, the MFD windows reopen on those screens at the next app launch.
 
+## Panel windows and page controls
+
+In **Set Up**, select a monitor for each panel. **Fullscreen MFD** fills the selected display and aligns the square panel to the lower aperture. Clear it for a movable, resizable desktop window. Two floating panels can share one monitor.
+
+Under each panel's **Next page**, choose **Assign** and press the desired joystick button or keyboard shortcut. Select **Save & Open MFDs**. A press advances just that panel through the current state's XML pages and wraps back to the first page. Choose a shortcut that is free in the game, because the companion observes the input in the background. With HidHide, bind a device the companion can see, such as a mapped vJoy button.
+
 ## Local telemetry simulator
 
 Download the separate `StarCitizenTelemetrySimulator-win-x64` artifact from the same build. With the game closed, extract the ZIP and run `StarCitizenTelemetrySimulator.exe` alongside the companion app. The simulator listens on the game's usual loopback port (2942). Choose **On foot**, **EVA** or **Ship**, or select **Randomise readings** to keep the current state and generate new values. Close the simulator before starting the game.
