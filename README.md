@@ -2,7 +2,7 @@
 
 A configurable local companion display for Star Citizen, styled around mobiGlas and cockpit MFDs.
 
-The first discovery build is a Windows WPF dashboard. It reads the local telemetry stream at `127.0.0.1:2942` and inventories connected displays, showing their dimensions and orientation. It currently presents player vitals and flight telemetry in one desktop window; WinWing window placement and automatic mode switching come later.
+The current discovery build reads the local telemetry stream at `127.0.0.1:2942`, inventories connected displays, and opens two configurable MFD windows. The windows use XML panel templates with automatic ship, on-foot and EVA states and selectable pages. Display assignments and per-screen content rotation are saved between runs.
 
 The app is separate from InfoPanel; InfoPanel may remain useful for PC hardware telemetry. Telemetry access is read-only.
 
@@ -18,6 +18,27 @@ Install the .NET 10 SDK, clone this repository, then run:
 dotnet run --project src/StarCitizenMobiGlass.App/StarCitizenMobiGlass.App.csproj
 ```
 
-The telemetry service must be running locally. If it is not available, the dashboard stays open and retries.
+The telemetry service must be running locally. On first run, choose the left and right displays with **SET UP**. Once saved, the MFD windows reopen on those screens at the next app launch.
 
-See [the feature brief](docs/FEATURES.md) for the initial scope and open questions.
+## Synthetic telemetry harness
+
+The Windows build pipeline starts a local gRPC server, streams synthetic on-foot, EVA and ship scenarios through the app's actual telemetry client, and checks state selection, template loading, bindings and invalid altitude handling.
+
+To watch the synthetic values in the app manually, start the harness:
+
+```powershell
+dotnet run --project tests/TelemetryHarness/TelemetryHarness.csproj -- --serve 2943
+```
+
+Then, in the PowerShell window used to launch the app:
+
+```powershell
+$env:SCMOBIGLAS_TELEMETRY_ADDRESS = "http://127.0.0.1:2943"
+.\StarCitizenMobiGlass.exe
+```
+
+## Panel templates
+
+Edit the XML files in `src/StarCitizenMobiGlass.App/Templates`. The format supports states, pages, telemetry bindings, text, metric and rule elements. See [the template guide](docs/PANEL_TEMPLATES.md).
+
+See [the feature brief](docs/FEATURES.md) for the product scope and open questions.
