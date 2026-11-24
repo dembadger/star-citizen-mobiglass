@@ -61,25 +61,6 @@
       <metric label="BODY TEMP" bind="player.bodyTemperature" x="60" y="370" fontSize="34" color="#FFE5F1F2" />
       <metric label="OXYGEN" bind="player.oxygen" x="402" y="370" fontSize="34" color="#FF55DCEC" />
     </page>
-    <page id="life-support" title="LIFE SUPPORT">
-      <text value="03 / LIFE SUPPORT" x="48" y="84" fontSize="22" color="#FF55DCEC" bold="true" />
-      <rule x="48" y="132" width="672" color="#FF31505C" />
-      <metric label="OXYGEN" bind="player.oxygen" x="60" y="184" fontSize="34" color="#FFE5F1F2" />
-      <metric label="HEART RATE" bind="player.heartRate" x="402" y="184" fontSize="34" color="#FFE5F1F2" />
-      <metric label="ATMOSPHERE" bind="environment.atmosphere" x="60" y="370" fontSize="34" color="#FFE5F1F2" />
-    </page>
-    <page id="needs" title="NEEDS">
-      <text value="04 / NEEDS" x="48" y="84" fontSize="22" color="#FF55DCEC" bold="true" />
-      <rule x="48" y="132" width="672" color="#FF31505C" />
-      <metric label="HUNGER" bind="player.hunger" x="60" y="184" fontSize="34" color="#FFE5F1F2" />
-      <metric label="THIRST" bind="player.thirst" x="402" y="184" fontSize="34" color="#FFE5F1F2" />
-    </page>
-    <page id="thermal" title="THERMAL">
-      <text value="05 / THERMAL" x="48" y="84" fontSize="22" color="#FF55DCEC" bold="true" />
-      <rule x="48" y="132" width="672" color="#FF31505C" />
-      <metric label="BODY TEMP" bind="player.bodyTemperature" x="60" y="184" fontSize="34" color="#FFE5F1F2" />
-      <metric label="EXTERNAL TEMP" bind="environment.externalTemperature" x="402" y="184" fontSize="34" color="#FFE5F1F2" />
-    </page>
   </state>
   <state id="eva" when="eva" title="PLAYER / EVA">
     <page id="vitals" title="VITALS">
@@ -105,18 +86,6 @@
       <metric label="HEALTH" bind="player.health" x="60" y="184" fontSize="40" color="#FF55F5B0" />
       <metric label="OXYGEN" bind="player.oxygen" x="402" y="184" fontSize="40" color="#FFFF8796" />
       <metric label="ATMOSPHERE" bind="environment.atmosphere" x="60" y="390" width="660" fontSize="30" color="#FFFF8796" />
-    </page>
-    <page id="needs" title="NEEDS">
-      <text value="04 / NEEDS" x="48" y="84" fontSize="22" color="#FF55DCEC" bold="true" />
-      <rule x="48" y="132" width="672" color="#FF31505C" />
-      <metric label="HUNGER" bind="player.hunger" x="60" y="184" fontSize="34" color="#FFE5F1F2" />
-      <metric label="THIRST" bind="player.thirst" x="402" y="184" fontSize="34" color="#FFE5F1F2" />
-    </page>
-    <page id="thermal" title="THERMAL">
-      <text value="05 / THERMAL" x="48" y="84" fontSize="22" color="#FF55DCEC" bold="true" />
-      <rule x="48" y="132" width="672" color="#FF31505C" />
-      <metric label="BODY TEMP" bind="player.bodyTemperature" x="60" y="184" fontSize="34" color="#FFE5F1F2" />
-      <metric label="EXTERNAL TEMP" bind="environment.externalTemperature" x="402" y="184" fontSize="34" color="#FFE5F1F2" />
     </page>
   </state>
 </catalog>

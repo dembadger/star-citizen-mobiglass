@@ -168,6 +168,13 @@ internal static class SelfTest
                     {
                         var pageView = (System.Windows.Controls.Viewbox)((System.Windows.Controls.Grid)
                             ((System.Windows.Controls.Viewbox)window.Content).Child).Children[1];
+                        var aperture = (System.Windows.Controls.Grid)((System.Windows.Controls.Viewbox)window.Content).Child;
+                        var tabs = (System.Windows.Controls.Primitives.UniformGrid)aperture.Children[0];
+                        window.UpdateLayout();
+                        Require(tabs.Columns == 5 && tabs.Children.Count == 2, "On foot should show two real tabs in a five-column row.");
+                        var second = (System.Windows.FrameworkElement)tabs.Children[1];
+                        var secondCenter = second.TranslatePoint(new System.Windows.Point(second.ActualWidth / 2, 0), tabs).X;
+                        Require(Math.Abs(secondCenter - tabs.ActualWidth * 0.3) < 2, "The second tab should stay in the second bezel position.");
                         var canvas = (System.Windows.Controls.Canvas)pageView.Child;
                         string VisibleTitle() => canvas.Children.OfType<System.Windows.Controls.TextBlock>()
                             .First(text => text.Text.Contains(" / ") && char.IsDigit(text.Text[0])).Text;
