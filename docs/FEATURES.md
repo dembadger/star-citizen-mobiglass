@@ -1,0 +1,78 @@
+# Feature brief
+
+## Product direction
+
+A standalone, local Star Citizen companion display that recreates the feel and information hierarchy of mobiGlas and ship cockpit MFDs. It reads the local telemetry stream and renders its own views.
+
+InfoPanel can continue to handle PC hardware monitoring. The new app owns Star Citizen presentation and mode selection.
+
+## Core modes
+
+### In a ship
+
+- Detect when the player is in a vehicle and identify the current ship from telemetry.
+- Automatically select a layout suited to the current ship or ship class.
+- Show an image or silhouette for the current ship. Prefer a matching ship image; use a class silhouette when an exact image is unavailable.
+- Recreate the useful layout and visual language of the in-game MFDs where telemetry and screen space allow.
+- Prioritize flight information such as speed, heading, altitude, vertical speed, fuel, shields, hull, master mode, landing gear and VTOL.
+- Allow extra pages or configurable fields for information the in-game MFDs do not present.
+- Support manual page or mode changes, with automatic selection returning when appropriate.
+
+### On foot
+
+- Show a mobiGlas-inspired player status view.
+- Display health with a human wireframe or body silhouette, echoing the in-game mobiGlas. Highlight damaged regions if telemetry exposes body-part health; otherwise show overall health clearly.
+- Show oxygen, hunger, thirst, body temperature and heart rate when available.
+- Show environment context, including external temperature, pressure and breathable-atmosphere status.
+- Switch back to the on-foot view when the player exits a vehicle.
+
+## Alerts
+
+- Configurable low-hunger and low-thirst thresholds, with clear prompts to eat or drink.
+- A prominent, persistent visual warning when the current atmosphere is not breathable.
+- Configurable threshold, cooldown, dismissal and re-alert behavior to keep reminders useful without becoming noisy.
+- Keep urgent environmental warnings visually distinct from routine needs reminders.
+
+## Display and WinWing MFD preset
+
+- Provide a built-in WinWing MFD preset for users who have those displays.
+- Detect the WinWing MFD screens when Windows exposes enough monitor/device metadata to identify them.
+- Automatically open and fit the app's MFD windows to the detected displays, using their actual resolution and orientation.
+- Assign left and right MFD views consistently and remember the assignment across restarts.
+- Include adjustable safe-area margins and offsets so content fits inside the physical bezel/aperture.
+- Keep layouts and display assignments configurable. If Windows cannot uniquely identify a screen, offer a one-time selection and remember it rather than requiring coordinate setup every launch.
+
+## Interaction
+
+- Support mode and page changes from mapped MFD buttons or keyboard shortcuts.
+- Provide a manual mode override for cases where telemetry is missing or the automatic state is wrong.
+- Avoid requiring a mouse cursor on the MFD screens during normal use.
+
+## Configuration
+
+- Choose which displays receive which views.
+- Adjust layout, scale, margins, colors, alert thresholds and enabled telemetry fields.
+- Configure ship-class-to-layout mappings and default behavior for unknown ships.
+- Remember display arrangement and user overrides across restarts.
+
+## Data and reliability
+
+- Consume the local Star Citizen telemetry service read-only; do not write to or inject into the game.
+- Show a clear connection state and recover when the telemetry stream disconnects or restarts.
+- Handle missing values without presenting stale readings as current.
+- Work with the telemetry available in the current Star Citizen build; make unavailable fields configurable or hide them gracefully.
+
+## Suggested delivery stages
+
+1. **Discovery spike:** confirm which telemetry fields are available for player state, vehicle state, ship identity and damage detail; inspect how Windows identifies the WinWing displays.
+2. **First usable build:** local telemetry connection, in-ship/on-foot detection, core ship and player views, WinWing display detection and automatic window fitting.
+3. **Alerts and interaction:** food, drink and breathable-atmosphere alerts; mapped button/page switching; manual override.
+4. **Visual refinement:** ship imagery, mobiGlas-style wireframe health, per-ship layouts and additional configurable pages.
+
+## Open questions to resolve during implementation
+
+- Does the telemetry stream expose body-part health, or only aggregate player health?
+- Can the local service provide reliable vehicle class/type information for layout selection across ships and ground vehicles?
+- Which WinWing screen identifiers and EDID details are exposed on this PC, and can they distinguish left from right without setup?
+- What source or format should be used for ship images and wireframe artwork?
+- Which data belongs on each physical MFD, and which information should be on additional pages?
