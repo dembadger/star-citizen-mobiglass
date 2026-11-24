@@ -5,7 +5,7 @@ namespace StarCitizenMobiGlass.App;
 
 public partial class MainWindow : Window
 {
-    private readonly TelemetryClient _telemetry = new();
+    private readonly TelemetryClient _telemetry = new(Environment.GetEnvironmentVariable("SCMOBIGLAS_TELEMETRY_ADDRESS") ?? "http://127.0.0.1:2942");
     private readonly CancellationTokenSource _cancellation = new();
     private readonly DispatcherTimer _displayTimer = new() { Interval = TimeSpan.FromSeconds(3) };
     private readonly List<MfdPanelWindow> _mfdWindows = [];
