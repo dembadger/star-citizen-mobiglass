@@ -26,6 +26,16 @@ jobs:
           retention-days: 14
       - name: Publish standalone local simulator
         run: dotnet publish src/TelemetrySimulator/TelemetrySimulator.csproj --configuration Release --runtime win-x64 --self-contained true -p:PublishSingleFile=true -p:IncludeNativeLibrariesForSelfExtract=true -o artifacts/StarCitizenTelemetrySimulator-win-x64
+      - name: Smoke test published simulator with the companion telemetry client
+        shell: pwsh
+        run: |
+          $simulator = Start-Process ./artifacts/StarCitizenTelemetrySimulator-win-x64/StarCitizenTelemetrySimulator.exe -PassThru
+          try {
+            dotnet run --no-build --project tests/TelemetryHarness/TelemetryHarness.csproj -c Release -- --probe-simulator
+            if ($LASTEXITCODE -ne 0) { throw "Simulator failed to stream telemetry" }
+          } finally {
+            if (!$simulator.HasExited) { Stop-Process -Id $simulator.Id }
+          }
       - uses: actions/upload-artifact@v4
         with:
           name: StarCitizenTelemetrySimulator-win-x64

@@ -6,6 +6,27 @@ using Microsoft.AspNetCore.Server.Kestrel.Core;
 using StarCitizenMobiGlass.App;
 using StarCitizenMobiGlass.TelemetryHarness;
 
+if (args.Contains("--probe-simulator", StringComparer.OrdinalIgnoreCase))
+{
+    using var timeout = new CancellationTokenSource(TimeSpan.FromSeconds(25));
+    using var client = new TelemetryClient();
+    var first = new TaskCompletionSource<TelemetrySnapshot>(TaskCreationOptions.RunContinuationsAsynchronously);
+    client.SnapshotReceived += snapshot => first.TrySetResult(snapshot);
+    var stream = client.RunAsync(timeout.Token);
+    try
+    {
+        var snapshot = await first.Task.WaitAsync(timeout.Token);
+        if (snapshot.ViewState != "on-foot" || snapshot.Hunger == "—")
+            throw new InvalidOperationException("Expected an on-foot simulator frame with vitals.");
+    }
+    finally
+    {
+        timeout.Cancel();
+        await stream;
+    }
+    return;
+}
+
 if (args.Contains("--self-test", StringComparer.OrdinalIgnoreCase))
 {
     await SelfTest.RunAsync();

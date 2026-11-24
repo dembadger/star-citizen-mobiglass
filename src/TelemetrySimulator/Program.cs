@@ -13,7 +13,7 @@ internal static class Program
     {
         ApplicationConfiguration.Initialize();
         var state = new SimulatorState();
-        var builder = WebApplication.CreateBuilder();
+        var builder = WebApplication.CreateBuilder(new WebApplicationOptions { ContentRootPath = AppContext.BaseDirectory });
         builder.Logging.ClearProviders();
         builder.WebHost.ConfigureKestrel(options => options.Listen(IPAddress.Loopback, 2942,
             listener => listener.Protocols = HttpProtocols.Http2));
@@ -84,9 +84,9 @@ public sealed class SimulatorState
             instruments.Heading = random.Next(360);
             instruments.RadarAltitude = random.Next(1, 2001);
             instruments.Altitude = instruments.RadarAltitude + random.Next(0, 501);
-            instruments.HydrogenFuel = random.NextSingle();
-            instruments.QuantumFuel = random.NextSingle();
-            vehicle.State.Shields.Level = random.NextSingle();
+            instruments.HydrogenFuel = random.Next(0, 101);
+            instruments.QuantumFuel = random.Next(0, 101);
+            vehicle.State.Shields.Level = random.Next(0, 101);
         }
 
         Volatile.Write(ref _current, frame);

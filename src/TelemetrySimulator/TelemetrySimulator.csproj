@@ -2,6 +2,7 @@
   <PropertyGroup>
     <TargetFramework>net10.0-windows</TargetFramework>
     <OutputType>WinExe</OutputType>
+    <RootNamespace>StarCitizenMobiGlass.TelemetrySimulator</RootNamespace>
     <AssemblyName>StarCitizenTelemetrySimulator</AssemblyName>
     <UseWindowsForms>true</UseWindowsForms>
     <ImplicitUsings>enable</ImplicitUsings>
