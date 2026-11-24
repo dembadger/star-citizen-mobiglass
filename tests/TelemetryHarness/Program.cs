@@ -199,6 +199,18 @@ internal static class SelfTest
                             int position = (int)action - (int)TabAction.Tab1 + 1;
                             Require(VisibleTitle().StartsWith($"{position:00} /"), $"Wrong ship page for {action}.");
                         }
+                        window.Navigate(TabAction.Tab3);
+                        var art = canvas.Children.OfType<System.Windows.Controls.Image>().Single();
+                        var snapshot = TelemetrySnapshot.From(shipFrame);
+                        foreach (var shipClass in new[] { "AEGS_Gladius", "DRAK_Cutlass_Black", "DRAK_Vulture", "MISC_Prospector", "RSI_Constellation_Andromeda" })
+                        {
+                            var previous = art.Source;
+                            window.ApplySnapshot(snapshot with { ShipClass = shipClass });
+                            Require(art.Source is System.Windows.Media.Imaging.BitmapSource && art.Source != previous,
+                                $"Systems must display matching embedded artwork for {shipClass}.");
+                        }
+                        window.ApplySnapshot(snapshot with { ShipClass = "unknown" });
+                        Require(art.Source == null, "An unknown hull must clear the previous ship image.");
                         Require(window.Topmost == fullscreen && window.ShowInTaskbar != fullscreen, "Wrong panel window mode.");
                         Require(window.ResizeMode == (fullscreen ? System.Windows.ResizeMode.NoResize : System.Windows.ResizeMode.CanResize),
                             "Floating panels should support resizing.");

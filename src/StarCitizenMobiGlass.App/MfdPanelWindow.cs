@@ -17,6 +17,7 @@ public sealed class MfdPanelWindow : Window
     private readonly DisplayInfo _display;
     private readonly int _rotation;
     private readonly Canvas _canvas;
+    private readonly List<ShipTopView> _shipViews = [];
     private readonly System.Windows.Controls.Primitives.UniformGrid _pageButtons;
     private readonly List<(TextBlock Text, string Binding)> _boundText = [];
     private PanelState? _state;
@@ -166,6 +167,7 @@ public sealed class MfdPanelWindow : Window
     {
         _canvas.Children.Clear();
         _boundText.Clear();
+        _shipViews.Clear();
         if (_state is null || _page is null) return;
 
         var title = MakeText(_state.Title, 19, "#FF55DCEC", true);
@@ -175,6 +177,17 @@ public sealed class MfdPanelWindow : Window
 
         foreach (var item in _page.Elements)
         {
+            if (item.Type == "shipTopView")
+            {
+                var view = new ShipTopView { Width = item.Width, Height = item.Height, Stretch = Stretch.Uniform };
+                Canvas.SetLeft(view, item.X);
+                Canvas.SetTop(view, item.Y);
+                view.SetShip(_snapshot?.ShipClass);
+                _shipViews.Add(view);
+                _canvas.Children.Add(view);
+                continue;
+            }
+
             if (item.Type == "rule")
             {
                 var rule = new Border
@@ -234,6 +247,7 @@ public sealed class MfdPanelWindow : Window
 
     private void UpdateBindings()
     {
+        foreach (var view in _shipViews) view.SetShip(_snapshot?.ShipClass);
         foreach (var (text, binding) in _boundText)
             text.Text = _snapshot?.GetValue(binding) ?? "—";
     }

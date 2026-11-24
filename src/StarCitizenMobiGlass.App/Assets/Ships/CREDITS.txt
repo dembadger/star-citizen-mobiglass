@@ -1,0 +1,5 @@
+Star Citizen ship top views from the supplied ship-top-views export (2026-11-24).
+Renders: FleetYards.net (fleetyards.net).
+Ship designs and names: Cloud Imperium Games / Star Citizen.
+Unofficial fan material. Not affiliated with Cloud Imperium Games.
+App copies cropped to the visible bounds, rotated nose-up and resized for the MFD.

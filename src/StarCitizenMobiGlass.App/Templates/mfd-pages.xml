@@ -23,10 +23,11 @@
       <text value="03 / VEHICLE SYSTEMS" x="48" y="84" fontSize="22" color="#FF55DCEC" bold="true" />
       <text bind="ship.name" x="48" y="122" width="670" fontSize="24" color="#FFE5F1F2" bold="true" />
       <rule x="48" y="170" width="672" color="#FF31505C" />
+      <shipTopView x="204" y="206" width="360" height="356" />
       <metric label="SHIELDS" bind="ship.shields" x="60" y="214" fontSize="40" color="#FF55F5B0" />
-      <metric label="HYDROGEN" bind="ship.hydrogenFuel" x="402" y="214" fontSize="34" color="#FF55DCEC" />
+      <metric label="HYDROGEN" bind="ship.hydrogenFuel" x="580" y="214" fontSize="34" color="#FF55DCEC" />
       <metric label="QUANTUM FUEL" bind="ship.quantumFuel" x="60" y="400" fontSize="34" color="#FF55DCEC" />
-      <metric label="MASTER MODE" bind="ship.masterMode" x="402" y="400" fontSize="30" color="#FFE5F1F2" />
+      <metric label="MASTER MODE" bind="ship.masterMode" x="580" y="400" fontSize="30" color="#FFE5F1F2" />
     </page>
     <page id="fuel" title="FUEL">
       <text value="04 / FUEL" x="48" y="84" fontSize="22" color="#FF55DCEC" bold="true" />
