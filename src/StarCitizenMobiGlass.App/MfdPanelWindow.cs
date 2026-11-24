@@ -16,7 +16,6 @@ public sealed class MfdPanelWindow : Window
     private readonly PanelTemplate _template;
     private readonly DisplayInfo _display;
     private readonly int _rotation;
-    private readonly Viewbox _viewbox;
     private readonly Canvas _canvas;
     private readonly StackPanel _pageButtons;
     private readonly List<(TextBlock Text, string Binding)> _boundText = [];
@@ -47,10 +46,8 @@ public sealed class MfdPanelWindow : Window
         {
             Width = template.DesignWidth,
             Height = template.DesignHeight,
-            Background = BrushFrom(template.Background),
-            LayoutTransform = new RotateTransform(_rotation)
+            Background = BrushFrom(template.Background)
         };
-        _viewbox = new Viewbox { Stretch = Stretch.Uniform, Child = _canvas };
         _pageButtons = new StackPanel
         {
             Orientation = System.Windows.Controls.Orientation.Horizontal,
@@ -58,19 +55,29 @@ public sealed class MfdPanelWindow : Window
             VerticalAlignment = System.Windows.VerticalAlignment.Center
         };
 
-        var root = new Grid { Background = BrushFrom(template.Background) };
-        root.RowDefinitions.Add(new RowDefinition { Height = new GridLength(1, GridUnitType.Star) });
-        root.RowDefinitions.Add(new RowDefinition { Height = new GridLength(48) });
-        Grid.SetRow(_viewbox, 0);
-        root.Children.Add(_viewbox);
-        var nav = new Border
+        // The Winwing bezel exposes the bottom square of the portrait LCD.
+        var aperture = new Grid
         {
-            Background = new SolidColorBrush(System.Windows.Media.Color.FromRgb(14, 31, 42)),
-            Child = _pageButtons
+            Width = 768,
+            Height = 768,
+            ClipToBounds = true,
+            LayoutTransform = new RotateTransform(_rotation)
         };
-        Grid.SetRow(nav, 1);
-        root.Children.Add(nav);
-        Content = root;
+        aperture.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto });
+        aperture.RowDefinitions.Add(new RowDefinition { Height = new GridLength(1, GridUnitType.Star) });
+        _pageButtons.Margin = new Thickness(12, 24, 12, 0);
+        aperture.Children.Add(_pageButtons);
+
+        var pageView = new Viewbox { Stretch = Stretch.Uniform, Child = _canvas };
+        Grid.SetRow(pageView, 1);
+        aperture.Children.Add(pageView);
+        Content = new Viewbox
+        {
+            Stretch = Stretch.Uniform,
+            VerticalAlignment = System.Windows.VerticalAlignment.Bottom,
+            HorizontalAlignment = System.Windows.HorizontalAlignment.Center,
+            Child = aperture
+        };
 
         SourceInitialized += (_, _) => PositionOnDisplay();
         Loaded += (_, _) => SelectState(_snapshot?.ViewState ?? "on-foot");
@@ -134,7 +141,7 @@ public sealed class MfdPanelWindow : Window
                 Foreground = System.Windows.Media.Brushes.White,
                 BorderThickness = new Thickness(0),
                 FontWeight = FontWeights.SemiBold,
-                FontSize = 12,
+                FontSize = 16,
                 Cursor = System.Windows.Input.Cursors.Hand
             };
             button.Click += (_, _) => SelectPage(page);

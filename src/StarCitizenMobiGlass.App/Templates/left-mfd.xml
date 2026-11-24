@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
-<panel id="left-mfd" designWidth="768" designHeight="1024" background="#FF07131D">
+<panel id="left-mfd" designWidth="768" designHeight="768" background="#FF07131D">
   <state id="ship" when="ship" title="SHIP / FLIGHT">
     <page id="flight" title="FLIGHT">
       <text value="01 / FLIGHT" x="48" y="84" fontSize="22" color="#FF55DCEC" bold="true" />

@@ -5,7 +5,7 @@ The MFD windows load templates from the app's `Templates` directory. The first t
 ## Structure
 
 ```xml
-<panel id="left-mfd" designWidth="768" designHeight="1024" background="#FF07131D">
+<panel id="left-mfd" designWidth="768" designHeight="768" background="#FF07131D">
   <state id="ship" when="ship" title="SHIP / FLIGHT">
     <page id="flight" title="FLIGHT">
       <text value="01 / FLIGHT" x="48" y="84" fontSize="22" color="#FF55DCEC" bold="true" />
@@ -18,7 +18,7 @@ The MFD windows load templates from the app's `Templates` directory. The first t
 
 - `panel` sets the template ID, reference canvas size and background.
 - `state` selects the relevant view automatically. Supported state keys are `ship`, `on-foot` and `eva`; an optional `when="*"` state is a fallback.
-- `page` defines a selectable page. Page buttons are generated from the XML.
+- `page` defines a selectable page. The first page opens when entering the state. Page buttons appear above the canvas inside the bottom-aligned square aperture.
 - `text`, `metric` and `rule` are the first supported elements. Coordinates and dimensions use the reference canvas.
 - Text and metrics can use `bind` to read a telemetry field. A text element can use `value` for static text.
 

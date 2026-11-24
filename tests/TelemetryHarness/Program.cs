@@ -102,6 +102,10 @@ internal static class SelfTest
         foreach (var name in new[] { "left-mfd.xml", "right-mfd.xml" })
         {
             var template = PanelTemplate.Load(Path.Combine(directory, name));
+            var defaultPage = template.States.Single(state => state.When == "on-foot").Pages[0];
+            Require(defaultPage.Id == (name == "left-mfd.xml" ? "vitals" : "environment"),
+                $"{name} must restore its assigned on-foot page.");
+            Require(template.DesignWidth == 768 && template.DesignHeight == 768, $"{name} must use a square canvas.");
             Require(template.States.Any(state => state.When == "ship"), $"{name} must define a ship state.");
             Require(template.States.Any(state => state.When == "on-foot"), $"{name} must define an on-foot state.");
             Require(template.States.Any(state => state.When == "eva"), $"{name} must define an EVA state.");
