@@ -192,6 +192,27 @@ internal static class SelfTest
                         for (int i = 1; i < template.States.Single(state => state.When == "on-foot").Pages.Count; i++)
                             window.Navigate(TabAction.Next);
                         Require(VisibleTitle() == initialTitle, "Page cycling must wrap.");
+                        var strip = aperture.Children.OfType<PlayerAlertStrip>().Single();
+                        string[] ActiveAlerts() => strip.Children.OfType<System.Windows.Controls.TextBlock>()
+                            .Where(item => item.Visibility == System.Windows.Visibility.Visible).Select(item => item.Text).ToArray();
+                        var alertFrame = SyntheticScenarios.Frames()[0];
+                        foreach (var preset in new[] { AlertPreset.Recover, AlertPreset.LowHunger, AlertPreset.LowThirst,
+                            AlertPreset.LowOxygen, AlertPreset.Unbreathable })
+                            alertFrame = PresetFrames.Apply(alertFrame, preset);
+                        window.ApplySnapshot(TelemetrySnapshot.From(alertFrame));
+                        window.Navigate(TabAction.Tab2);
+                        Require(ActiveAlerts().SequenceEqual(new[] { "LOW OXYGEN", "ATMO NOT BREATHABLE", "EAT", "DRINK" }),
+                            "Alerts must persist across tabs with oxygen first.");
+                        var alertPage = VisibleTitle();
+                        alertFrame.Actor.Vitals.Oxygen.Current = 21;
+                        window.ApplySnapshot(TelemetrySnapshot.From(alertFrame));
+                        Require(ActiveAlerts().Contains("LOW OXYGEN"), "Hold the oxygen warning near its threshold.");
+                        window.ApplySnapshot(TelemetrySnapshot.From(PresetFrames.Apply(alertFrame, AlertPreset.Recover)));
+                        Require(ActiveAlerts().Length == 0 && VisibleTitle() == alertPage, "Recovery should clear alerts on the selected tab.");
+                        window.ApplySnapshot(TelemetrySnapshot.From(PresetFrames.Apply(SyntheticScenarios.Frames()[1], AlertPreset.Recover)));
+                        Require(ActiveAlerts().SequenceEqual(new[] { "ATMO NOT BREATHABLE" }), "EVA recovery should retain the atmosphere indicator.");
+                        window.ClearAlerts();
+                        Require(ActiveAlerts().Length == 0, "Disconnect should clear stale alerts.");
                         var shipFrame = SyntheticScenarios.Frames().Single(frame => frame.Vehicle != null);
                         window.ApplySnapshot(TelemetrySnapshot.From(shipFrame));
                         foreach (var action in new[] { TabAction.Tab1, TabAction.Tab2, TabAction.Tab3, TabAction.Tab4, TabAction.Tab5 })

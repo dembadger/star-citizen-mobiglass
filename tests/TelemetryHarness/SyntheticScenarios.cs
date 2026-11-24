@@ -95,3 +95,29 @@ public static class SyntheticScenarios
         }
     ];
 }
+
+public enum AlertPreset { LowHunger, LowThirst, LowOxygen, Unbreathable, Recover }
+
+public static class PresetFrames
+{
+    public static TelemetryStreamResponse Apply(TelemetryStreamResponse current, AlertPreset preset)
+    {
+        var frame = current.Clone();
+        var actor = frame.Actor;
+        var vitals = actor.Vitals;
+        switch (preset)
+        {
+            case AlertPreset.LowHunger: vitals.Hunger.Current = 5; break;
+            case AlertPreset.LowThirst: vitals.Thirst.Current = 5; break;
+            case AlertPreset.LowOxygen: vitals.Oxygen.Current = 5; break;
+            case AlertPreset.Unbreathable: actor.Environment.BreathableAtmosphere = false; break;
+            case AlertPreset.Recover:
+                vitals.Hunger.Current = vitals.Hunger.Max;
+                vitals.Thirst.Current = vitals.Thirst.Max;
+                vitals.Oxygen.Current = vitals.Oxygen.Max;
+                actor.Environment.BreathableAtmosphere = actor.State.Locomotion != ActorLocomotionState.Eva;
+                break;
+        }
+        return frame;
+    }
+}

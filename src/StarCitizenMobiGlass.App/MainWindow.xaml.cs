@@ -30,7 +30,13 @@ public partial class MainWindow : Window
         };
 
         _telemetry.StatusChanged += status =>
-            Dispatcher.InvokeAsync(() => ConnectionText.Text = status, DispatcherPriority.DataBind);
+            Dispatcher.InvokeAsync(() =>
+            {
+                ConnectionText.Text = status;
+                if (status == "Streaming telemetry") return;
+                _latestSnapshot = null;
+                foreach (var window in _mfdWindows.Values) window.ClearAlerts();
+            }, DispatcherPriority.DataBind);
         _telemetry.SnapshotReceived += snapshot =>
             Dispatcher.InvokeAsync(() => ApplySnapshot(snapshot), DispatcherPriority.DataBind);
 
@@ -64,7 +70,7 @@ public partial class MainWindow : Window
             foreach (var (index, bounds, fullscreen) in assignments)
             {
                 var template = PanelTemplate.Load(Path.Combine(directory, index == 1 ? "right-mfd.xml" : "left-mfd.xml"));
-                var window = new MfdPanelWindow(template, bounds, _settings.Slots[index].Rotation, fullscreen, _settings.Slots[index].SelectedPages)
+                var window = new MfdPanelWindow(template, bounds, _settings.Slots[index].Rotation, fullscreen, _settings.Slots[index].SelectedPages, _settings.Alerts)
                 {
                     Title = $"mobiGlas · MFD {index + 1}"
                 };

@@ -5,6 +5,14 @@
         WindowStartupLocation="CenterOwner" Background="{StaticResource PanelBackground}" Foreground="{StaticResource MainText}">
     <DockPanel Margin="20">
         <TextBlock DockPanel.Dock="Top" Text="MFD setup" FontSize="24" FontWeight="SemiBold" Margin="0,0,0,12"/>
+        <StackPanel DockPanel.Dock="Top" Margin="0,0,0,12">
+            <TextBlock Text="Player alert thresholds (%)" Margin="0,0,0,4"/>
+            <WrapPanel>
+                <TextBlock Text="Hunger" VerticalAlignment="Center"/><TextBox x:Name="HungerLimit" Width="42" Margin="5,0,16,0"/>
+                <TextBlock Text="Thirst" VerticalAlignment="Center"/><TextBox x:Name="ThirstLimit" Width="42" Margin="5,0,16,0"/>
+                <TextBlock Text="Oxygen" VerticalAlignment="Center"/><TextBox x:Name="OxygenLimit" Width="42" Margin="5,0,16,0"/>
+            </WrapPanel>
+        </StackPanel>
         <StackPanel DockPanel.Dock="Bottom">
             <TextBlock x:Name="ErrorText" Foreground="#FFFF8796" TextWrapping="Wrap" Margin="0,8"/>
             <StackPanel Orientation="Horizontal" HorizontalAlignment="Right">

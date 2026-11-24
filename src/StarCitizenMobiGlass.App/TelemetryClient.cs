@@ -88,7 +88,11 @@ public sealed record TelemetrySnapshot(
     string MasterMode,
     string ExternalTemperature = "—",
     string LandingGear = "—",
-    string VerticalSpeed = "—")
+    string VerticalSpeed = "—",
+    float? HungerPercent = null,
+    float? ThirstPercent = null,
+    float? OxygenPercent = null,
+    bool? Breathable = null)
 {
     public string ViewState
     {
@@ -143,7 +147,7 @@ public sealed record TelemetrySnapshot(
             GaugeText(vitals?.Oxygen),
             GaugeText(vitals?.Hunger),
             GaugeText(vitals?.Thirst),
-            vitals is null ? "—" : $"{vitals.BodyTemperature.Current:0.#} °C",
+            vitals?.BodyTemperature is null ? "—" : $"{vitals.BodyTemperature.Current:0.#} °C",
             vitals is null ? "—" : $"{vitals.HeartRate:0} bpm",
             environment is null ? "—" : environment.BreathableAtmosphere ? "BREATHABLE" : "NOT BREATHABLE",
             vehicle?.Name ?? "No ship detected",
@@ -160,14 +164,18 @@ public sealed record TelemetrySnapshot(
                 ? $"{environment.ExternalTemperature:0.#} °C" : "—",
             flightState?.HasGear == true ? flightState.Gear.ToString().ToUpperInvariant() : "—",
             instruments?.HasVerticalSpeedIndicator == true && float.IsFinite(instruments.VerticalSpeedIndicator)
-                ? $"{instruments.VerticalSpeedIndicator:0.#} m/s" : "—");
+                ? $"{instruments.VerticalSpeedIndicator:0.#} m/s" : "—",
+            GaugePercent(vitals?.Hunger), GaugePercent(vitals?.Thirst), GaugePercent(vitals?.Oxygen),
+            environment?.BreathableAtmosphere);
     }
 
-    private static string GaugeText(Gauge? gauge)
+    private static string GaugeText(Gauge? gauge) => GaugePercent(gauge) is float value ? $"{value:0}%" : "—";
+
+    private static float? GaugePercent(Gauge? gauge)
     {
-        if (gauge is null) return "—";
+        if (gauge is null) return null;
         var value = gauge.Max > 0 ? gauge.Current / gauge.Max * 100 : gauge.Current;
-        return $"{value:0}%";
+        return float.IsFinite(value) && value is >= 0 and <= 100 ? value : null;
     }
 
     private static string AltitudeText(float? value)

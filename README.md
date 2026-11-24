@@ -30,6 +30,12 @@ Choose **Next**, **Previous** or **Tab1–Tab5** in the panel's binding menu, th
 
 Download the separate `StarCitizenTelemetrySimulator-win-x64` artifact from the same build. With the game closed, extract the ZIP and run `StarCitizenTelemetrySimulator.exe` alongside the companion app. The simulator listens on the game's usual loopback port (2942). Choose **On foot**, **EVA** or **Ship**, or select **Randomise readings** to keep the current state and generate new values. Use **Test ship** to pick from six hulls before boarding or switch ships while seated. Close the simulator before starting the game.
 
+## Player alerts
+
+Every enabled panel shows the same alert strip under its tabs. Set the hunger, thirst and oxygen thresholds in **Set Up** (default 20% each). Warnings trigger at or below the threshold and clear three percentage points above it, capped at 100%. Low oxygen takes the first position. Unbreathable atmosphere stays visible in EVA in a steady blue indicator.
+
+For a bezel check, run the simulator on foot and select **Recover**. Open Vitals on one MFD and Environment on another. Press **Low oxygen**, switch tabs, then press **Recover**. Check that the warning is readable from your seat and clears while each panel keeps its selected tab. Low hunger, low thirst and unbreathable presets can be combined. Recover in EVA restores vitals and keeps the vacuum indicator.
+
 ## Synthetic telemetry harness
 
 The Windows build pipeline starts a local gRPC server, streams synthetic on-foot, EVA and ship scenarios through the app's actual telemetry client, and checks state selection, template loading, bindings and invalid altitude handling.

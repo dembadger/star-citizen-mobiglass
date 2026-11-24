@@ -79,6 +79,8 @@ public sealed class SimulatorState
 
     public SimulatorState() => _current = _examples[0];
 
+    public void ApplyPreset(AlertPreset preset) => Volatile.Write(ref _current, PresetFrames.Apply(Current, preset));
+
     public void Select(ActorLocomotionState mode, SimulatorShip ship)
     {
         var frame = _examples.Single(example => example.Actor.State.Locomotion == mode).Clone();
@@ -155,6 +157,15 @@ internal sealed class SimulatorWindow : Form
         var randomise = new Button { Text = "Randomise readings", AutoSize = true };
         randomise.Click += (_, _) => SetState(_state.Current.Actor.State.Locomotion);
         buttons.Controls.Add(randomise);
+        var presets = new FlowLayoutPanel { AutoSize = true, WrapContents = false };
+        foreach (var (label, preset) in new[] { ("Low hunger", AlertPreset.LowHunger), ("Low thirst", AlertPreset.LowThirst),
+            ("Low oxygen", AlertPreset.LowOxygen), ("Unbreathable", AlertPreset.Unbreathable), ("Recover", AlertPreset.Recover) })
+        {
+            var button = new Button { Text = label, AutoSize = true };
+            button.Click += (_, _) => { _state.ApplyPreset(preset); ShowReadings(); };
+            presets.Controls.Add(button);
+        }
+        layout.Controls.Add(presets);
         layout.Controls.Add(_readings);
         SetState(ActorLocomotionState.OnFoot);
     }
@@ -163,11 +174,17 @@ internal sealed class SimulatorWindow : Form
     {
         var ship = _ships.SelectedItem as SimulatorShip ?? SimulatorShip.Fleet[0];
         _state.Select(mode, ship);
+        ShowReadings();
+    }
+
+    private void ShowReadings()
+    {
         var frame = _state.Current;
         var vitals = frame.Actor.Vitals;
-        _readings.Text = $"{mode}    Health {vitals.Health.Current}%    Oxygen {vitals.Oxygen.Current}%\n" +
-            $"Hunger {vitals.Hunger.Current}%    Thirst {vitals.Thirst.Current}%    Heart rate {vitals.HeartRate} bpm";
+        _readings.Text = $"{frame.Actor.State.Locomotion}    Health {vitals.Health.Current}%    Oxygen {vitals.Oxygen.Current}%\n" +
+            $"Hunger {vitals.Hunger.Current}%    Thirst {vitals.Thirst.Current}%    Heart rate {vitals.HeartRate} bpm" +
+            $"\nAtmosphere: {(frame.Actor.Environment.BreathableAtmosphere ? "breathable" : "not breathable")}";
         if (frame.Vehicle is { } vehicle)
-            _readings.Text += $"\n{ship.Name}    Speed {vehicle.State.Flight.Instruments.Speed} m/s    Heading {vehicle.State.Flight.Instruments.Heading}°";
+            _readings.Text += $"\n{(_ships.SelectedItem as SimulatorShip)?.Name}    Speed {vehicle.State.Flight.Instruments.Speed} m/s    Heading {vehicle.State.Flight.Instruments.Heading}°";
     }
 }

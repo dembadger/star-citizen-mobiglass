@@ -17,6 +17,7 @@ public sealed class MfdPanelWindow : Window
     private readonly DisplayInfo _display;
     private readonly int _rotation;
     private readonly Canvas _canvas;
+    private readonly PlayerAlertStrip _alerts;
     private readonly List<ShipTopView> _shipViews = [];
     private readonly System.Windows.Controls.Primitives.UniformGrid _pageButtons;
     private readonly List<(TextBlock Text, string Binding)> _boundText = [];
@@ -27,8 +28,9 @@ public sealed class MfdPanelWindow : Window
     private PanelPage? _page;
     private TelemetrySnapshot? _snapshot;
 
-    public MfdPanelWindow(PanelTemplate template, DisplayInfo display, int rotation, bool fullscreen, Dictionary<string, string>? selectedPages = null)
+    public MfdPanelWindow(PanelTemplate template, DisplayInfo display, int rotation, bool fullscreen, Dictionary<string, string>? selectedPages = null, AlertThresholds? thresholds = null)
     {
+        _alerts = new PlayerAlertStrip(thresholds ?? new());
         _selectedPages = selectedPages ?? new();
         _template = template;
         _display = display;
@@ -64,13 +66,16 @@ public sealed class MfdPanelWindow : Window
             LayoutTransform = new RotateTransform(_rotation)
         };
         aperture.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto });
+        aperture.RowDefinitions.Add(new RowDefinition { Height = new GridLength(42) });
         aperture.RowDefinitions.Add(new RowDefinition { Height = new GridLength(1, GridUnitType.Star) });
         _pageButtons.Margin = new Thickness(12, 24, 12, 0);
         aperture.Children.Add(_pageButtons);
 
         var pageView = new Viewbox { Stretch = Stretch.Uniform, Child = _canvas };
-        Grid.SetRow(pageView, 1);
+        Grid.SetRow(pageView, 2);
         aperture.Children.Add(pageView);
+        Grid.SetRow(_alerts, 1);
+        aperture.Children.Add(_alerts);
         Content = new Viewbox
         {
             Stretch = Stretch.Uniform,
@@ -83,8 +88,11 @@ public sealed class MfdPanelWindow : Window
         Loaded += (_, _) => RefreshState();
     }
 
+    public void ClearAlerts() => _alerts.Update(null);
+
     public void ApplySnapshot(TelemetrySnapshot snapshot)
     {
+        _alerts.Update(snapshot);
         _snapshot = snapshot;
         RefreshState();
     }
