@@ -35,6 +35,7 @@ public partial class MainWindow : Window
                 ConnectionText.Text = status;
                 if (status == "Streaming telemetry") return;
                 _latestSnapshot = null;
+                PowerText.Text = "—";
                 foreach (var window in _mfdWindows.Values) window.ClearAlerts();
             }, DispatcherPriority.DataBind);
         _telemetry.SnapshotReceived += snapshot =>
@@ -156,6 +157,7 @@ public partial class MainWindow : Window
         EnvironmentText.Text = snapshot.Environment;
         AtmoAlert.Visibility = snapshot.Environment == "NOT BREATHABLE" ? Visibility.Visible : Visibility.Collapsed;
 
+        PowerText.Text = snapshot.SubsystemPower;
         ShipNameText.Text = snapshot.ShipName;
         ShipClassText.Text = snapshot.ShipClass;
         SpeedMetric.Value = snapshot.Speed;

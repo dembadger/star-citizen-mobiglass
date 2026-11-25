@@ -85,6 +85,14 @@ message VehicleMasterModeState {
   bool spooled = 2;
 }
 
+// Primary subsystem switches, not quantities of allocated power.
+message VehiclePowerState {
+  bool engines = 2;
+  bool weapons = 3;
+  bool shield_generators = 8;
+  bool shield_emitters = 9;
+}
+
 message VehicleState {
   string name = 1;
   string class_name = 2;
@@ -92,6 +100,7 @@ message VehicleState {
   int32 type = 4;
   bool lights_enabled = 5;
   VehicleFlight flight = 8;
+  VehiclePowerState power = 9;
   VehicleShields shields = 10;
   optional float health = 11;
   VehicleMasterModeState master_mode = 12;
