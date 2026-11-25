@@ -12,3 +12,7 @@ Star Citizen LIVE, 25 November 2026. The exact game build was unrecorded. The ca
 Weapons power stayed on. The WPN wire values 4 and 1 encode annunciator states. Only the cockpit observations establish the exact pip counts. This capture yielded no identified numeric allocation field or separate THR annunciator transition for the unmarked engine pip changes.
 
 [Standalone simulator scenario](https://github.com/dembadger/star-citizen-telemetry-simulator/issues/5)
+
+## Lower weapons allocations
+
+In `weapons32123.jsonl.gz` the pilot reported 3 → 2 → 1 → 2 → 3 weapons pips. Across all 660 frames (38.0 seconds), weapons stayed powered and WPN remained MINOR_ON (wire value 4). Only speed, vertical speed and heart rate varied among the decoded fields. The file contains three generic markers for four reported changes, so individual transition times cannot be assigned reliably. Combined with the earlier capture, the observed indicator distinguishes 4 pips from 1–3 for this Gladius configuration.
