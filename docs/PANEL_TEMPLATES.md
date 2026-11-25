@@ -42,3 +42,7 @@ Unknown bindings render as an em dash. Add new elements or binding names in the 
 ## Cockpit colours and shields
 
 Add a `palette` to the catalog with a pipe-separated `makers` list and an `accent` colour. Telemetry manufacturer names take priority, with the ship class prefix as a fallback. Use `color="accent"` on ship page elements. The default accent is cyan. The `shieldRing` element draws total shield charge clockwise from the top, around the ship artwork. Missing shield data hides the ring.
+
+## Suit wireframe
+
+Place `<suitWireframe x="274" y="166" width="220" height="454" color="#FF6599A6" />` on a page to draw the front of the suit at that position and size. It scales uniformly and uses a single neutral colour. Pair it with `player.health` for live overall health. The diagram does not indicate individual injuries.

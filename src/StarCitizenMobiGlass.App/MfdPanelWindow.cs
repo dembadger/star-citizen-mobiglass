@@ -200,6 +200,23 @@ public sealed class MfdPanelWindow : Window
 
         foreach (var item in _page.Elements)
         {
+            if (item.Type == "suitWireframe")
+            {
+                var diagram = new System.Windows.Shapes.Path
+                {
+                    Data = SuitWireframe.Outline,
+                    Stretch = Stretch.Uniform,
+                    Width = item.Width,
+                    Height = item.Height,
+                    Stroke = BrushFrom(item.Color),
+                    StrokeThickness = 2,
+                    IsHitTestVisible = false
+                };
+                Canvas.SetLeft(diagram, item.X);
+                Canvas.SetTop(diagram, item.Y);
+                _canvas.Children.Add(diagram);
+                continue;
+            }
             if (item.Type == "shieldRing")
             {
                 var ring = new ShieldRing(BrushFrom(_accent)) { Width = item.Width, Height = item.Height };

@@ -300,6 +300,14 @@ internal static class SelfTest
             Require(ship.DefaultPageId == (name == "left-mfd.xml" ? "flight" : "systems"), "Incorrect ship default.");
             var eva = template.States.Single(state => state.When == "eva");
             Require(eva.DefaultPageId == defaultPage, $"{name} should retain its on-foot default in EVA.");
+            foreach (var state in template.States.Where(state => state.When is "on-foot" or "eva"))
+            {
+                var page = state.Pages.Single(page => page.Id == "vitals");
+                var suit = page.Elements.Single(element => element.Type == "suitWireframe");
+                Require(suit.Width > 0 && suit.Height > 0 && suit.X >= 0 && suit.Y >= 0
+                    && suit.X + suit.Width <= template.DesignWidth && suit.Y + suit.Height <= template.DesignHeight,
+                    $"{name} needs a visible suit diagram inside its {state.Id} canvas.");
+            }
             var vitals = eva.Pages.Single(page => page.Id == "vitals");
             foreach (var binding in new[] { "player.health", "player.oxygen", "player.hunger", "player.thirst", "player.bodyTemperature", "player.heartRate" })
                 Require(vitals.Elements.Any(element => element.Binding == binding), $"Missing EVA vital {binding}.");
