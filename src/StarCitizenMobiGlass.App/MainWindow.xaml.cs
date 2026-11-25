@@ -10,6 +10,9 @@ public partial class MainWindow : Window
     private readonly CancellationTokenSource _cancellation = new();
     private readonly DispatcherTimer _displayTimer = new() { Interval = TimeSpan.FromSeconds(3) };
     private readonly Dictionary<int, MfdPanelWindow> _mfdWindows = [];
+    private readonly TelemetryRecorder _recorder = new();
+    private string? _capturePath;
+    private int _markerCount;
     private PanelControls? _controls;
     private AppSettings _settings = AppSettingsStore.Load();
     private TelemetrySnapshot? _latestSnapshot;
@@ -41,7 +44,66 @@ public partial class MainWindow : Window
         _telemetry.SnapshotReceived += snapshot =>
             Dispatcher.InvokeAsync(() => ApplySnapshot(snapshot), DispatcherPriority.DataBind);
 
+        _telemetry.FrameReceived += _recorder.Frame;
+        _recorder.Failed += error => Dispatcher.InvokeAsync(() => SetRecording(false, $"Capture interrupted: {error}"));
+
         _ = _telemetry.RunAsync(_cancellation.Token);
+    }
+
+    private void Record_Click(object sender, RoutedEventArgs e)
+    {
+        var dialog = new Microsoft.Win32.SaveFileDialog
+        {
+            Title = "Save telemetry capture to a new file",
+            Filter = "Compressed telemetry capture (*.jsonl.gz)|*.jsonl.gz",
+            FileName = $"SC-telemetry-{DateTime.Now:yyyyMMdd-HHmmss}.jsonl.gz"
+        };
+        if (dialog.ShowDialog(this) != true) return;
+        try
+        {
+            _recorder.Start(dialog.FileName);
+            _capturePath = dialog.FileName;
+            _markerCount = 0;
+            SetRecording(true, "Recording");
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+        {
+            SetRecording(false, $"Could not start capture: {ex.Message}");
+        }
+    }
+
+    private void Marker_Click(object sender, RoutedEventArgs e)
+    {
+        _markerCount++;
+        var label = MarkerLabel.Text.Trim();
+        if (label.Length == 0) label = $"Event {_markerCount}";
+        _recorder.Mark(label);
+        CaptureStatus.Text = $"Recording · marked {label}";
+        MarkerLabel.Clear();
+    }
+
+    private void Stop_Click(object sender, RoutedEventArgs e) => FinishCapture();
+
+    private void FinishCapture()
+    {
+        try
+        {
+            _recorder.Stop();
+            SetRecording(false, $"Saved {Path.GetFileName(_capturePath)}");
+        }
+        catch (IOException ex)
+        {
+            SetRecording(false, $"Could not finish capture: {ex.Message}");
+            System.Windows.MessageBox.Show(this, ex.Message, "Telemetry capture");
+        }
+    }
+
+    private void SetRecording(bool recording, string status)
+    {
+        RecordButton.IsEnabled = !recording;
+        MarkerButton.IsEnabled = StopButton.IsEnabled = MarkerLabel.IsEnabled = recording;
+        CaptureStatus.Text = status;
+        CaptureStatus.ToolTip = _capturePath;
     }
 
     private async void ListActions_Click(object sender, RoutedEventArgs e)
@@ -176,6 +238,8 @@ public partial class MainWindow : Window
         _displayTimer.Stop();
         CloseMfds();
         _cancellation.Cancel();
+        _telemetry.FrameReceived -= _recorder.Frame;
+        if (StopButton.IsEnabled) FinishCapture();
         _telemetry.Dispose();
         _cancellation.Dispose();
         base.OnClosed(e);
