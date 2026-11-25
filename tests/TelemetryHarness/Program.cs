@@ -85,8 +85,13 @@ internal static class SelfTest
         var received = new ConcurrentDictionary<string, TelemetrySnapshot>(StringComparer.OrdinalIgnoreCase);
         var allStates = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
 
+        var capture = Path.Combine(Path.GetTempPath(), $"{Guid.NewGuid():N}.jsonl.gz");
+        var recorder = new TelemetryRecorder();
+        recorder.Start(capture);
+        client.FrameReceived += recorder.Frame;
         client.SnapshotReceived += snapshot =>
         {
+            if (received.IsEmpty) recorder.Mark("baseline");
             received[snapshot.ViewState] = snapshot;
             if (received.ContainsKey("on-foot") && received.ContainsKey("eva") && received.ContainsKey("ship"))
                 allStates.TrySetResult();
@@ -102,6 +107,33 @@ internal static class SelfTest
             cancellation.Cancel();
             await streaming;
         }
+
+        try
+        {
+            recorder.Stop();
+            using var file = File.OpenRead(capture);
+            using var gzip = new System.IO.Compression.GZipStream(file, System.IO.Compression.CompressionMode.Decompress);
+            using var reader = new StreamReader(gzip);
+            var states = new List<string>();
+            var marked = false;
+            while (reader.ReadLine() is string line)
+            {
+                using var record = System.Text.Json.JsonDocument.Parse(line);
+                var entry = record.RootElement;
+                Require(entry.GetProperty("utc").TryGetDateTimeOffset(out _), "Missing capture timestamp.");
+                if (entry.GetProperty("kind").GetString() == "marker")
+                {
+                    Require(states.Count == 1 && entry.GetProperty("label").GetString() == "baseline", "Marker out of order.");
+                    marked = true;
+                    continue;
+                }
+                var bytes = entry.GetProperty("payload").GetBytesFromBase64();
+                var frame = StarCitizenMobiGlass.Telemetry.Generated.TelemetryStreamResponse.Parser.ParseFrom(bytes);
+                states.Add(TelemetrySnapshot.From(frame).ViewState);
+            }
+            Require(marked && states.ToHashSet().SetEquals(received.Keys), "Capture lost a state or marker.");
+        }
+        finally { File.Delete(capture); }
 
         var onFoot = received["on-foot"];
         Require(onFoot.Health == "100%", "On-foot health should be normalized.");
