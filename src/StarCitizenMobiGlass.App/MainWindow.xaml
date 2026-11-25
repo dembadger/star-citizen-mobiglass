@@ -139,11 +139,20 @@
             </StackPanel>
         </Grid>
         </ScrollViewer>
-        <DockPanel Grid.Row="3">
+        <StackPanel Grid.Row="3">
+        <WrapPanel Margin="0,8,0,0" VerticalAlignment="Center">
+            <Button x:Name="RecordButton" Content="Record" Click="Record_Click" Padding="12,4"/>
+            <TextBox x:Name="MarkerLabel" Width="160" MaxLength="200" Margin="8,0,4,0" ToolTip="Optional event label" IsEnabled="False"/>
+            <Button x:Name="MarkerButton" Content="Mark event" Click="Marker_Click" IsEnabled="False" Padding="10,4"/>
+            <Button x:Name="StopButton" Content="Stop &amp; export" Click="Stop_Click" IsEnabled="False" Padding="10,4" Margin="4,0,8,0"/>
+            <TextBlock x:Name="CaptureStatus" VerticalAlignment="Center"/>
+        </WrapPanel>
+        <DockPanel>
             <Button DockPanel.Dock="Right" x:Name="ListActionsButton" Content="List available actions" Click="ListActions_Click"
                     Padding="12,6" Margin="8,0,0,0" Background="#FF1B3442" Foreground="{StaticResource MainText}" BorderThickness="0"/>
             <TextBlock Text="Read-only local telemetry · no game files changed · display inventory is read-only"
                    Foreground="{StaticResource MutedText}" FontSize="11" Margin="2,14,0,0"/>
         </DockPanel>
+        </StackPanel>
     </Grid>
 </Window>
