@@ -33,6 +33,17 @@ if (args.Contains("--self-test", StringComparer.OrdinalIgnoreCase))
     return;
 }
 
+if (args.Length is 2 or 3 && args[0] == "--replay")
+{
+    var capture = new CapturePlayback(Path.GetFullPath(args[1]));
+    if (!File.Exists(capture.Path)) throw new FileNotFoundException("Capture not found.", capture.Path);
+    var port = args.Length == 3 ? int.Parse(args[2]) : 2943;
+    await using var server = await ServerHost.StartAsync(port, capture);
+    Console.WriteLine($"Capture playback on http://127.0.0.1:{port}. Each connection starts from the first frame.");
+    await server.WaitForShutdownAsync();
+    return;
+}
+
 if (args.Contains("--serve", StringComparer.OrdinalIgnoreCase))
 {
     var port = args.Length > 1 && int.TryParse(args[1], out var requestedPort) ? requestedPort : 2943;
@@ -46,17 +57,20 @@ if (args.Contains("--serve", StringComparer.OrdinalIgnoreCase))
 Console.WriteLine("Usage:");
 Console.WriteLine("  TelemetryHarness --self-test");
 Console.WriteLine("  TelemetryHarness --serve [port]");
+Console.WriteLine("  TelemetryHarness --replay file.jsonl.gz [port]");
 
 internal static class ServerHost
 {
-    public static async Task<WebApplication> StartAsync(int port)
+    public static async Task<WebApplication> StartAsync(int port, CapturePlayback? capture = null)
     {
         var builder = WebApplication.CreateBuilder();
         builder.Logging.ClearProviders();
         builder.WebHost.ConfigureKestrel(options => options.Listen(IPAddress.Loopback, port, listen => listen.Protocols = HttpProtocols.Http2));
         builder.Services.AddGrpc();
+        if (capture != null) builder.Services.AddSingleton(capture);
         var app = builder.Build();
-        app.MapGrpcService<SyntheticTelemetryService>();
+        if (capture == null) app.MapGrpcService<SyntheticTelemetryService>();
+        else app.MapGrpcService<CapturePlaybackService>();
         await app.StartAsync();
         return app;
     }
@@ -239,6 +253,41 @@ internal static class SelfTest
                         Require(template.Accent("Drake Interplanetary", null) == "#FFFFAB64" &&
                             template.Accent("", "ANVL_C8R_Pisces") == "#FF82E697" &&
                             template.Accent("other", "other") == "#FF55DCEC", "Manufacturer palettes must resolve with fallback.");
+                        // Wire excerpts from the two Gladius LIVE captures retain only annunciators and power.
+                        const string enginesOff = "GigSJjoUCAEQBBgCIAEoAjACOAFAAUgBUAFKDggBGAEgASgBOAFAAUgB";
+                        const string starting = "GigSJjoUCAEQBBgGIAEoAjACOAFAAUgBUAFKDggBGAEgASgBOAFAAUgB";
+                        const string lowerPips = "GioSKDoUCAEQBBgBIAEoAjACOAFAAUgBUAFKEAgBEAEYASABKAE4AUABSAE=";
+                        const string fourPips = "GioSKDoUCAEQARgBIAEoAjACOAFAAUgBUAFKEAgBEAEYASABKAE4AUABSAE=";
+                        string ReadMetric(string label)
+                        {
+                            var fields = canvas.Children.OfType<System.Windows.Controls.TextBlock>().ToList();
+                            var index = fields.FindIndex(field => field.Text == label);
+                            Require(index >= 0, $"Self Status missing {label}.");
+                            return fields[index + 1].Text;
+                        }
+                        void CheckFrame(string encoded, string wpn, string thr, string engines)
+                        {
+                            var frame = StarCitizenMobiGlass.Telemetry.Generated.TelemetryStreamResponse.Parser
+                                .ParseFrom(Convert.FromBase64String(encoded));
+                            frame.Vehicle.State.ClassName = "AEGS_Gladius";
+                            frame.Vehicle.State.Name = "Gladius";
+                            window.ApplySnapshot(TelemetrySnapshot.From(frame));
+                            window.Navigate(TabAction.Tab3);
+                            Require(ReadMetric("WPN") == wpn && ReadMetric("THR") == thr &&
+                                ReadMetric("WEAPONS") == "ON" && ReadMetric("ENGINES") == engines &&
+                                ReadMetric("SHIELD GENERATORS") == "ON" && ReadMetric("SHIELD EMITTERS") == "ON",
+                                "Gladius telemetry must update the visible lamps and independent switches.");
+                        }
+                        CheckFrame(enginesOff, "MINOR", "OFF", "OFF");
+                        CheckFrame(starting, "MINOR", "MAJOR", "OFF");
+                        CheckFrame(lowerPips, "MINOR", "NOMINAL", "ON");
+                        CheckFrame(fourPips, "NOMINAL", "NOMINAL", "ON");
+                        CheckFrame(lowerPips, "MINOR", "NOMINAL", "ON");
+                        // The lower sweep had identical annunciator and power bytes at every setting.
+                        foreach (var pips in new[] { 3, 2, 1, 2, 3 })
+                            CheckFrame(lowerPips, "MINOR", "NOMINAL", "ON");
+                        window.ApplySnapshot(snapshot);
+                        window.Navigate(TabAction.Tab3);
                         var indicatorFrame = shipFrame.Clone();
                         foreach (int percent in new[] { 0, 25, 75, 100 })
                         {

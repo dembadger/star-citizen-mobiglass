@@ -103,7 +103,10 @@ public sealed record TelemetrySnapshot(
     bool? Breathable = null,
     string Manufacturer = "",
     float? ShieldPercent = null,
-    string SubsystemPower = "—")
+    string SubsystemPower = "—",
+    AnnunciatorState Wpn = AnnunciatorState.Unspecified,
+    AnnunciatorState Thr = AnnunciatorState.Unspecified,
+    bool? WeaponsOn = null, bool? EnginesOn = null, bool? GeneratorsOn = null, bool? EmittersOn = null)
 {
     public string ViewState
     {
@@ -137,6 +140,12 @@ public sealed record TelemetrySnapshot(
         "ship.radarAltitude" => RadarAltitude,
         "ship.quantumFuel" => QuantumFuel,
         "ship.hydrogenFuel" => HydrogenFuel,
+        "ship.wpn" => Lamp(Wpn),
+        "ship.thr" => Lamp(Thr),
+        "ship.power.weapons" => SwitchText(WeaponsOn),
+        "ship.power.engines" => SwitchText(EnginesOn),
+        "ship.power.generators" => SwitchText(GeneratorsOn),
+        "ship.power.emitters" => SwitchText(EmittersOn),
         "ship.shields" => Shields,
         "ship.masterMode" => MasterMode,
         _ => "—"
@@ -179,8 +188,24 @@ public sealed record TelemetrySnapshot(
             instruments?.HasVerticalSpeedIndicator == true && float.IsFinite(instruments.VerticalSpeedIndicator)
                 ? $"{instruments.VerticalSpeedIndicator:0.#} m/s" : "—",
             GaugePercent(vitals?.Hunger), GaugePercent(vitals?.Thirst), GaugePercent(vitals?.Oxygen),
-            environment?.BreathableAtmosphere, vehicle?.Manufacturer ?? "", shield, DescribePower(vehicle?.Power));
+            environment?.BreathableAtmosphere, vehicle?.Manufacturer ?? "", shield, DescribePower(vehicle?.Power),
+            vehicle?.Annunciators?.Wpn ?? AnnunciatorState.Unspecified,
+            vehicle?.Annunciators?.Thr ?? AnnunciatorState.Unspecified,
+            vehicle?.Power?.Weapons, vehicle?.Power?.Engines, vehicle?.Power?.ShieldGenerators, vehicle?.Power?.ShieldEmitters);
     }
+
+    private static string Lamp(AnnunciatorState state) => state switch
+    {
+        AnnunciatorState.Nominal => "NOMINAL",
+        AnnunciatorState.Off => "OFF",
+        AnnunciatorState.MinorOn => "MINOR",
+        AnnunciatorState.MinorFlashing => "MINOR FLASH",
+        AnnunciatorState.MajorOn => "MAJOR",
+        AnnunciatorState.MajorFlashing => "MAJOR FLASH",
+        _ => "—"
+    };
+
+    private static string SwitchText(bool? value) => value switch { true => "ON", false => "OFF", null => "—" };
 
     private static string DescribePower(VehiclePowerState? power)
     {

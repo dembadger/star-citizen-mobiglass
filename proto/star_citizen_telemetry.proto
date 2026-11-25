@@ -93,12 +93,28 @@ message VehiclePowerState {
   bool shield_emitters = 9;
 }
 
+enum AnnunciatorState {
+  ANNUNCIATOR_STATE_UNSPECIFIED = 0;
+  ANNUNCIATOR_STATE_NOMINAL = 1;
+  ANNUNCIATOR_STATE_OFF = 2;
+  ANNUNCIATOR_STATE_MINOR_FLASHING = 3;
+  ANNUNCIATOR_STATE_MINOR_ON = 4;
+  ANNUNCIATOR_STATE_MAJOR_FLASHING = 5;
+  ANNUNCIATOR_STATE_MAJOR_ON = 6;
+}
+
+message VehicleAnnunciator {
+  AnnunciatorState wpn = 2;
+  AnnunciatorState thr = 3;
+}
+
 message VehicleState {
   string name = 1;
   string class_name = 2;
   string manufacturer = 3;
   int32 type = 4;
   bool lights_enabled = 5;
+  VehicleAnnunciator annunciators = 7;
   VehicleFlight flight = 8;
   VehiclePowerState power = 9;
   VehicleShields shields = 10;
