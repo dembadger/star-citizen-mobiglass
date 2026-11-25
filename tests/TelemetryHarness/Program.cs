@@ -115,6 +115,15 @@ internal static class SelfTest
         var ship = received["ship"];
         Require(ship.ShipName.StartsWith("ANVL_C8R_Pisces", StringComparison.Ordinal), "Ship name should be present.");
         Require(ship.Altitude == "—", "Invalid float.MaxValue altitude should be hidden.");
+        Require(ship.SubsystemPower == "Weapons ON · Engines OFF\nShield generators OFF · Emitters ON",
+            "The stream should preserve each primary subsystem switch independently.");
+        Require(onFoot.SubsystemPower == "—", "On-foot frames have no vehicle power report.");
+        var powerFrame = SyntheticScenarios.Frames().Single(frame => frame.Vehicle != null);
+        powerFrame.Vehicle.State.Power = new();
+        Require(TelemetrySnapshot.From(powerFrame).SubsystemPower == "Weapons OFF · Engines OFF\nShield generators OFF · Emitters OFF",
+            "An empty power message reports all primary switches off.");
+        powerFrame.Vehicle.State.Power = null;
+        Require(TelemetrySnapshot.From(powerFrame).SubsystemPower == "—", "An omitted power message is unavailable.");
         Require(ship.RadarAltitude == "42 m", "Radar altitude should be retained as a separate value.");
         Require(ship.ViewState == "ship", "Seated player with vehicle should select the ship state.");
 

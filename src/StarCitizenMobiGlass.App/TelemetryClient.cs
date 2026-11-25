@@ -102,7 +102,8 @@ public sealed record TelemetrySnapshot(
     float? OxygenPercent = null,
     bool? Breathable = null,
     string Manufacturer = "",
-    float? ShieldPercent = null)
+    float? ShieldPercent = null,
+    string SubsystemPower = "—")
 {
     public string ViewState
     {
@@ -178,7 +179,15 @@ public sealed record TelemetrySnapshot(
             instruments?.HasVerticalSpeedIndicator == true && float.IsFinite(instruments.VerticalSpeedIndicator)
                 ? $"{instruments.VerticalSpeedIndicator:0.#} m/s" : "—",
             GaugePercent(vitals?.Hunger), GaugePercent(vitals?.Thirst), GaugePercent(vitals?.Oxygen),
-            environment?.BreathableAtmosphere, vehicle?.Manufacturer ?? "", shield);
+            environment?.BreathableAtmosphere, vehicle?.Manufacturer ?? "", shield, DescribePower(vehicle?.Power));
+    }
+
+    private static string DescribePower(VehiclePowerState? power)
+    {
+        if (power is null) return "—";
+        static string State(bool on) => on ? "ON" : "OFF";
+        return $"Weapons {State(power.Weapons)} · Engines {State(power.Engines)}\n" +
+               $"Shield generators {State(power.ShieldGenerators)} · Emitters {State(power.ShieldEmitters)}";
     }
 
     private static string GaugeText(Gauge? gauge) => GaugePercent(gauge) is float value ? $"{value:0}%" : "—";

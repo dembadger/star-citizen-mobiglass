@@ -70,6 +70,7 @@ public static class SyntheticScenarios
                             QuantumFuel = 0.67f
                         }
                     },
+                    Power = new VehiclePowerState { Weapons = true, ShieldEmitters = true },
                     Shields = new VehicleShields { Level = 0.96f },
                     MasterMode = new VehicleMasterModeState { Mode = VehicleMasterMode.Scm }
                 }
