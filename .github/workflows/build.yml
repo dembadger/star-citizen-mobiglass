@@ -1,21 +1,40 @@
 name: Build
 
 on:
-  push:
-    branches: [ main ]
   pull_request:
-  workflow_dispatch:
+    branches: [ main ]
+    types: [opened, reopened, synchronize, ready_for_review]
+  pull_request_review:
+    types: [submitted]
+
+permissions:
+  contents: read
 
 jobs:
-  build:
+  test:
+    if: github.event_name == 'pull_request' || (github.event.review.state == 'approved' && github.event.pull_request.base.ref == 'main' && github.event.review.commit_id == github.event.pull_request.head.sha && !github.event.pull_request.draft && github.event.pull_request.head.repo.full_name == github.repository && contains(fromJSON('["OWNER","MEMBER","COLLABORATOR"]'), github.event.review.author_association))
     runs-on: windows-latest
     steps:
       - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
       - uses: actions/setup-dotnet@v4
         with:
           dotnet-version: 10.0.x
       - name: Run synthetic telemetry integration harness
         run: dotnet run --project tests/TelemetryHarness/TelemetryHarness.csproj --configuration Release -- --self-test
+
+  build:
+    needs: test
+    if: github.event_name == 'pull_request_review'
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: 10.0.x
       - name: Publish self-contained app
         run: dotnet publish src/StarCitizenMobiGlass.App/StarCitizenMobiGlass.App.csproj --configuration Release --runtime win-x64 --self-contained true -p:PublishSingleFile=true -p:IncludeNativeLibrariesForSelfExtract=true -o artifacts/StarCitizenMobiGlass-win-x64
       - uses: actions/upload-artifact@v4
@@ -31,7 +50,7 @@ jobs:
         run: |
           $simulator = Start-Process ./artifacts/StarCitizenTelemetrySimulator-win-x64/StarCitizenTelemetrySimulator.exe -PassThru
           try {
-            dotnet run --no-build --project tests/TelemetryHarness/TelemetryHarness.csproj -c Release -- --probe-simulator
+            dotnet run --project tests/TelemetryHarness/TelemetryHarness.csproj -c Release -- --probe-simulator
             if ($LASTEXITCODE -ne 0) { throw "Simulator failed to stream telemetry" }
           } finally {
             if (!$simulator.HasExited) { Stop-Process -Id $simulator.Id }
@@ -42,3 +61,60 @@ jobs:
           path: artifacts/StarCitizenTelemetrySimulator-win-x64/
           if-no-files-found: error
           retention-days: 14
+
+  merge:
+    needs: build
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+      pull-requests: write
+    steps:
+      - name: Verify the current review and squash merge
+        id: merge
+        uses: actions/github-script@v7
+        with:
+          script: |
+            const { owner, repo } = context.repo;
+            const pull_number = context.payload.pull_request.number;
+            const params = { owner, repo, pull_number };
+            const { data: pr } = await github.rest.pulls.get(params);
+            const head = context.payload.review.commit_id;
+            if (pr.merged) return;
+            if (pr.state !== 'open' || pr.draft || pr.base.ref !== 'main' ||
+                pr.head.repo?.full_name !== context.payload.repository.full_name ||
+                pr.head.sha !== head || pr.base.sha !== context.payload.pull_request.base.sha) {
+              throw new Error('The PR changed during the build. Review the current merge candidate.');
+            }
+            const reviews = await github.paginate(github.rest.pulls.listReviews, params);
+            const latest = new Map();
+            for (const review of reviews) {
+              if (['APPROVED', 'CHANGES_REQUESTED', 'DISMISSED'].includes(review.state))
+                latest.set(review.user.id, review);
+            }
+            const approval = latest.get(context.payload.review.user.id);
+            if (approval?.state !== 'APPROVED' || approval.commit_id !== head ||
+                [...latest.values()].some(r => r.state === 'CHANGES_REQUESTED')) {
+              throw new Error('Approval is no longer current or changes are outstanding.');
+            }
+            const { data: reviewer } = await github.rest.repos.getCollaboratorPermissionLevel({
+              owner, repo, username: approval.user.login
+            });
+            if (!['admin', 'write', 'maintain'].includes(reviewer.permission)) throw new Error('A reviewer with write access must approve.');
+            const { data: result } = await github.rest.pulls.merge({ ...params, sha: head, merge_method: 'squash' });
+            if (!result.merged) throw new Error(result.message);
+            core.setOutput('merged', 'true');
+      - name: Delete the merged feature branch if it still points at the reviewed commit
+        if: steps.merge.outputs.merged == 'true'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          HEAD_BRANCH: ${{ github.event.pull_request.head.ref }}
+          HEAD_SHA: ${{ github.event.review.commit_id }}
+        run: |
+          ref="refs/heads/$HEAD_BRANCH"
+          url="https://github.com/$GITHUB_REPOSITORY.git"
+          gh auth setup-git
+          git init --quiet
+          actual=$(git ls-remote --refs "$url" "$ref")
+          if [[ -n "$actual" && "${actual%%[[:space:]]*}" == "$HEAD_SHA" ]]; then
+            git push --force-with-lease="$ref:$HEAD_SHA" "$url" ":$ref"
+          fi
