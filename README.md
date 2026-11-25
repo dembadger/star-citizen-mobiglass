@@ -8,7 +8,7 @@ The app is separate from InfoPanel; InfoPanel may remain useful for PC hardware 
 
 ## Download the Windows build
 
-Open the repository's **Actions** tab, select the latest successful **Build** run triggered by an approved pull request review, and download the `StarCitizenMobiGlass-win-x64` artifact. Extract the ZIP and run `StarCitizenMobiGlass.exe`. The artifact is self-contained and does not require installing the .NET runtime. Workflow artifacts are retained for 14 days.
+Open the repository's **Actions** tab, choose **Build → Run workflow**, and select `main` or the feature branch you want to test. When the run succeeds, download the `StarCitizenMobiGlass-win-x64` artifact. Extract the ZIP and run `StarCitizenMobiGlass.exe`. The artifact is self-contained and does not require installing the .NET runtime. Workflow artifacts are retained for 14 days.
 
 ## Run from source
 
