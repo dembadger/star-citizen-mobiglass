@@ -28,7 +28,7 @@ Choose **Next**, **Previous** or **Tab1–Tab5** in the panel's binding menu, th
 
 ## Local telemetry simulator
 
-Download the separate `StarCitizenTelemetrySimulator-win-x64` artifact from the same build. With the game closed, extract the ZIP and run `StarCitizenTelemetrySimulator.exe` alongside the companion app. The simulator listens on the game's usual loopback port (2942). Choose **On foot**, **EVA** or **Ship**, or select **Randomise readings** to keep the current state and generate new values. Use **Test ship** to pick from six hulls before boarding or switch ships while seated. Close the simulator before starting the game.
+Download the standalone simulator from [Star Citizen Telemetry Simulator releases](https://github.com/dembadger/star-citizen-telemetry-simulator/releases). With the game closed, extract the ZIP and run `StarCitizenTelemetrySimulator.exe` alongside the companion app. The simulator listens on the game's usual loopback port (2942). Choose **On foot**, **EVA** or **Ship**, or select **Randomise readings** to keep the current state and generate new values. Use **Test ship** to pick from six hulls before boarding or switch ships while seated. Close the simulator before starting the game.
 
 ## Player alerts
 
