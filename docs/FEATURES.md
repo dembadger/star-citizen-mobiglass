@@ -74,6 +74,9 @@ InfoPanel can continue to handle PC hardware monitoring. The new app owns Star C
 
 ## Development and test harness
 
+- Planned formatting coverage: exercise every displayed numeric telemetry binding at its meaningful minimum and maximum, including the widest formatted value with its sign, precision and unit. Check rounding boundaries, missing readings and sentinel values where applicable. For text and enums, exercise the longest supported label and the unknown-value fallback.
+- Render these deterministic cases through the real panel templates. Check for clipping, overlap and unintended truncation inside the 768×768 aperture and at supported floating-window sizes. Use synthetic boundary cases independently of the standalone simulator’s in-game scenarios.
+
 - Provide a synthetic local gRPC telemetry server that streams deterministic on-foot, EVA and ship scenarios.
 - Include representative values, missing readings and invalid sentinel values so rendering and state changes can be checked without launching the game.
 - Run the app's real telemetry client against the harness during CI, checking state selection, XML template loading, telemetry bindings, and invalid-altitude handling before publishing the Windows build.
