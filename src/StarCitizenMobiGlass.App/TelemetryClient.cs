@@ -1,3 +1,4 @@
+using Google.Protobuf;
 using Grpc.Core;
 using Grpc.Net.Client;
 using StarCitizenMobiGlass.Telemetry.Generated;
@@ -6,6 +7,13 @@ namespace StarCitizenMobiGlass.App;
 
 public sealed class TelemetryClient : IDisposable
 {
+    // Capture each decompressed protobuf payload before the partial client schema parses it.
+    private static readonly Method<TelemetryStreamRequest, byte[]> RawStream = new(
+        MethodType.ServerStreaming, GameTelemetryService.Descriptor.FullName, "TelemetryStream",
+        Marshallers.Create<TelemetryStreamRequest>(request => request.ToByteArray(), bytes => TelemetryStreamRequest.Parser.ParseFrom(bytes)),
+        Marshallers.Create<byte[]>(bytes => bytes, bytes => bytes));
+
+    public event Action<byte[]>? FrameReceived;
     private readonly string _address;
     private readonly GrpcChannel _channel;
     private readonly GameTelemetryService.GameTelemetryServiceClient _client;
@@ -37,7 +45,8 @@ public sealed class TelemetryClient : IDisposable
             try
             {
                 StatusChanged?.Invoke($"Connecting to telemetry at {new Uri(_address).Authority}…");
-                using var call = _client.TelemetryStream(new TelemetryStreamRequest(), cancellationToken: cancellationToken);
+                using var call = _channel.CreateCallInvoker().AsyncServerStreamingCall(RawStream, null,
+                    new CallOptions(cancellationToken: cancellationToken), new TelemetryStreamRequest());
                 StatusChanged?.Invoke("Connected · waiting for game data");
                 delay = TimeSpan.FromSeconds(2);
 
@@ -50,7 +59,8 @@ public sealed class TelemetryClient : IDisposable
                         StatusChanged?.Invoke("Streaming telemetry");
                     }
 
-                    SnapshotReceived?.Invoke(TelemetrySnapshot.From(message));
+                    FrameReceived?.Invoke(message);
+                    SnapshotReceived?.Invoke(TelemetrySnapshot.From(TelemetryStreamResponse.Parser.ParseFrom(message)));
                 }
             }
             catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)
