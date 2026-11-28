@@ -46,6 +46,10 @@ InfoPanel can continue to handle PC hardware monitoring. The new app owns Star C
 - Include adjustable safe-area margins and offsets so content fits inside the physical bezel/aperture.
 - Keep layouts and display assignments configurable. If Windows cannot uniquely identify a screen, offer a one-time selection and remember it rather than requiring coordinate setup every launch.
 
+## Future remote MFD screens
+
+- Let a device on the same local network, such as an older iPad or Android tablet, display one of the five MFD slots alongside the PC’s other panels. Explore a browser-based view hosted by the companion, with touch controls for switching that slot’s pages independently.
+
 ## Interaction
 
 - All MFDs offer the same tabs in the same order for a given state. Each MFD selects its page independently, including when several show the same page.
