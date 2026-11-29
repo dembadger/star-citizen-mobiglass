@@ -1,5 +1,20 @@
 <?xml version="1.0" encoding="utf-8"?>
 <palettes>
+  <palette makers="Argo Astronautics|ARGO"
+    accent="#FFEF782E"
+    background="#FF151716"
+    surface="#FF292C27"
+    text="#FFE8E9D9"
+    muted="#FFB5B7A1"
+    line="#FF936037"
+    positive="#FFCCB844"
+    warning="#FFFFCF52"
+    danger="#FFFF6755"
+    criticalBackground="#FFAF2923"
+    onCritical="#FFFFF3DE"
+    onAccent="#FF23180D"
+    info="#FFE9C788"
+    art="#FFE3CC34" />
   <default
     accent="#FF55DCEC"
     background="#FF07131D"
