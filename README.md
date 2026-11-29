@@ -68,3 +68,5 @@ In the extracted app's `Assets/Ships` folder, create a JSON file named after the
 ```
 
 Restart the app to load the definition. Class matching ignores case. Variants can reference the same image. A name-only entry can omit `image`. An unlisted class displays its telemetry name. Keep your custom files when moving to a fresh installation.
+
+Use the optional `shieldLayout` property for confirmed hull layouts (`"bubble"` or `"quadrant"`). XML templates can read `ship.shieldLayout`. Missing or unrecognised values resolve to `unknown`. Layout describes the hull. The `ship.shields` binding still reports the total charge supplied by telemetry.

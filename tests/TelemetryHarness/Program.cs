@@ -34,7 +34,7 @@ if (args.Contains("--self-test", StringComparer.OrdinalIgnoreCase))
     var stockImage = Path.GetFileName(Directory.EnumerateFiles(ShipCatalog.DirectoryPath, "*.png").First());
     try
     {
-        File.WriteAllText(fixture, System.Text.Json.JsonSerializer.Serialize(new { name = "After-build ship", image = stockImage }));
+        File.WriteAllText(fixture, System.Text.Json.JsonSerializer.Serialize(new { name = "After-build ship", image = stockImage, shieldLayout = "quadrant" }));
         await SelfTest.RunAsync(fixtureClass);
     }
     finally
@@ -343,6 +343,9 @@ internal static class SelfTest
                         indicatorFrame.Vehicle.State.Shields = null;
                         Require(TelemetrySnapshot.From(indicatorFrame).ShieldPercent == null, "Missing shields must remain unknown.");
                         Require(ShipCatalog.Find(fixtureClass.ToUpperInvariant())?.Name == "After-build ship", "External catalog entry missing.");
+                        Require((snapshot with { ShipClass = fixtureClass }).GetValue("ship.shieldLayout") == "quadrant" &&
+                            (snapshot with { ShipClass = "unknown" }).GetValue("ship.shieldLayout") == "unknown",
+                            "Shield layout must resolve from metadata and support unclassified ships.");
                         foreach (var (shipClass, definition) in ShipCatalog.Ships)
                         {
                             window.ApplySnapshot(snapshot with { ShipClass = shipClass });

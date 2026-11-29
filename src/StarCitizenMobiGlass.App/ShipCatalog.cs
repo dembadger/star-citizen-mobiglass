@@ -4,7 +4,15 @@ using System.Text.Json;
 
 namespace StarCitizenMobiGlass.App;
 
-public sealed record ShipDefinition(string Name, string? Image);
+public sealed record ShipDefinition(string Name, string? Image, string? ShieldLayout = null)
+{
+    public string ResolvedShieldLayout => ShieldLayout?.ToLowerInvariant() switch
+    {
+        "bubble" => "bubble",
+        "quadrant" => "quadrant",
+        _ => "unknown"
+    };
+}
 
 public static class ShipCatalog
 {

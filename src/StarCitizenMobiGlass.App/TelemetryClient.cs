@@ -144,6 +144,7 @@ public sealed record TelemetrySnapshot(
         "environment.atmosphere" => Environment,
         "ship.name" => DisplayShipName,
         "ship.class" => ShipClass,
+        "ship.shieldLayout" => ShipCatalog.Find(ShipClass)?.ResolvedShieldLayout ?? "unknown",
         "ship.gear" => LandingGear,
         "ship.verticalSpeed" => VerticalSpeed,
         "ship.speed" => Speed,
