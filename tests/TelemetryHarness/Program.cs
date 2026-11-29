@@ -30,16 +30,19 @@ if (args.Contains("--probe-simulator", StringComparer.OrdinalIgnoreCase))
 if (args.Contains("--self-test", StringComparer.OrdinalIgnoreCase))
 {
     string fixtureClass = $"Harness_{Guid.NewGuid():N}";
-    string fixture = Path.Combine(ShipCatalog.DirectoryPath, fixtureClass + ".json");
+    string fixture = Path.Combine(ShipCatalog.DirectoryPath, "ships.json");
+    var original = File.ReadAllBytes(fixture);
+    var catalog = System.Text.Json.Nodes.JsonNode.Parse(original)!.AsObject();
     var stockImage = Path.GetFileName(Directory.EnumerateFiles(ShipCatalog.DirectoryPath, "*.png").First());
     try
     {
-        File.WriteAllText(fixture, System.Text.Json.JsonSerializer.Serialize(new { name = "After-build ship", image = stockImage, shieldLayout = "quadrant" }));
+        catalog[fixtureClass] = new System.Text.Json.Nodes.JsonObject { ["name"] = "After-build ship", ["image"] = stockImage, ["shieldType"] = "quadrant" };
+        File.WriteAllText(fixture, catalog.ToJsonString());
         await SelfTest.RunAsync(fixtureClass);
     }
     finally
     {
-        File.Delete(fixture);
+        File.WriteAllBytes(fixture, original);
     }
     return;
 }
