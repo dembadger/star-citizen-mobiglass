@@ -220,7 +220,7 @@ public partial class MainWindow : Window
         AtmoAlert.Visibility = snapshot.Environment == "NOT BREATHABLE" ? Visibility.Visible : Visibility.Collapsed;
 
         PowerText.Text = snapshot.SubsystemPower;
-        ShipNameText.Text = snapshot.ShipName;
+        ShipNameText.Text = snapshot.DisplayShipName;
         ShipClassText.Text = snapshot.ShipClass;
         SpeedMetric.Value = snapshot.Speed;
         HeadingMetric.Value = snapshot.Heading;

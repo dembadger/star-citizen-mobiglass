@@ -1,4 +1,4 @@
-using System.Windows.Controls;
+using System.IO;
 using System.Windows.Media.Imaging;
 
 namespace StarCitizenMobiGlass.App;
@@ -11,21 +11,23 @@ internal sealed class ShipTopView : System.Windows.Controls.Image
     {
         if (string.Equals(_classId, classId, StringComparison.OrdinalIgnoreCase)) return;
         _classId = classId;
-        var key = classId?.ToLowerInvariant();
-        if (key == "rsi_constellation_andromeda") key = "rsi_constellation_andromeda_gs";
-        using var stream = typeof(ShipTopView).Assembly.GetManifestResourceStream($"ShipArt.{key}.png");
-        if (stream is null)
-        {
-            Source = null;
-            return;
-        }
+        Source = null;
+        if (ShipCatalog.Find(classId)?.Image is not string image) return;
 
-        var bitmap = new BitmapImage();
-        bitmap.BeginInit();
-        bitmap.CacheOption = BitmapCacheOption.OnLoad;
-        bitmap.StreamSource = stream;
-        bitmap.EndInit();
-        bitmap.Freeze();
-        Source = bitmap;
+        try
+        {
+            using var stream = File.OpenRead(Path.Combine(ShipCatalog.DirectoryPath, image));
+            var bitmap = new BitmapImage();
+            bitmap.BeginInit();
+            bitmap.CacheOption = BitmapCacheOption.OnLoad;
+            bitmap.StreamSource = stream;
+            bitmap.EndInit();
+            bitmap.Freeze();
+            Source = bitmap;
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or NotSupportedException or FormatException)
+        {
+            System.Diagnostics.Trace.TraceWarning("Cannot load ship image {0}: {1}", image, ex.Message);
+        }
     }
 }

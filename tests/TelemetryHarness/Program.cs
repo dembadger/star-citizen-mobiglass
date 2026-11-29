@@ -29,7 +29,18 @@ if (args.Contains("--probe-simulator", StringComparer.OrdinalIgnoreCase))
 
 if (args.Contains("--self-test", StringComparer.OrdinalIgnoreCase))
 {
-    await SelfTest.RunAsync();
+    string fixtureClass = $"Harness_{Guid.NewGuid():N}";
+    string fixture = Path.Combine(ShipCatalog.DirectoryPath, fixtureClass + ".json");
+    var stockImage = Path.GetFileName(Directory.EnumerateFiles(ShipCatalog.DirectoryPath, "*.png").First());
+    try
+    {
+        File.WriteAllText(fixture, System.Text.Json.JsonSerializer.Serialize(new { name = "After-build ship", image = stockImage, shieldLayout = "quadrant" }));
+        await SelfTest.RunAsync(fixtureClass);
+    }
+    finally
+    {
+        File.Delete(fixture);
+    }
     return;
 }
 
@@ -85,10 +96,10 @@ internal static class ServerHost
 
 internal static class SelfTest
 {
-    public static async Task RunAsync()
+    public static async Task RunAsync(string fixtureClass)
     {
         VerifyTemplates();
-        VerifyPanelWindows();
+        VerifyPanelWindows(fixtureClass);
         var port = ServerHost.FindFreePort();
         await using var server = await ServerHost.StartAsync(port);
         using var client = new TelemetryClient($"http://127.0.0.1:{port}");
@@ -178,7 +189,7 @@ internal static class SelfTest
         Console.WriteLine("PASS: invalid altitude sentinel is filtered and radar altitude remains available.");
     }
 
-    private static void VerifyPanelWindows()
+    private static void VerifyPanelWindows(string fixtureClass)
     {
         Exception? failure = null;
         var thread = new Thread(() =>
@@ -331,13 +342,18 @@ internal static class SelfTest
                         }
                         indicatorFrame.Vehicle.State.Shields = null;
                         Require(TelemetrySnapshot.From(indicatorFrame).ShieldPercent == null, "Missing shields must remain unknown.");
-                        foreach (var shipClass in new[] { "ANVL_C8_Pisces", "ANVL_C8R_Pisces", "ANVL_C8X_Pisces_Expedition", "AEGS_Gladius", "DRAK_Cutlass_Black", "DRAK_Vulture", "MISC_Prospector", "RSI_Constellation_Andromeda" })
+                        Require(ShipCatalog.Find(fixtureClass.ToUpperInvariant())?.Name == "After-build ship", "External catalog entry missing.");
+                        Require((snapshot with { ShipClass = fixtureClass }).GetValue("ship.shieldLayout") == "quadrant" &&
+                            (snapshot with { ShipClass = "unknown" }).GetValue("ship.shieldLayout") == "unknown",
+                            "Shield layout must resolve from metadata and support unclassified ships.");
+                        foreach (var (shipClass, definition) in ShipCatalog.Ships)
                         {
-                            var previous = Art().Source;
                             window.ApplySnapshot(snapshot with { ShipClass = shipClass });
                             window.Navigate(TabAction.Tab3);
-                            Require(Art().Source is System.Windows.Media.Imaging.BitmapSource && Art().Source != previous,
-                                $"Systems must display matching embedded artwork for {shipClass}.");
+                            Require((snapshot with { ShipClass = shipClass }).GetValue("ship.name") == definition.Name,
+                                $"Catalog display name missing for {shipClass}.");
+                            Require(definition.Image == null ? Art().Source == null : Art().Source is System.Windows.Media.Imaging.BitmapSource,
+                                $"Systems must load the configured artwork for {shipClass}.");
                         }
                         window.ApplySnapshot(snapshot with { ShipClass = "unknown" });
                         window.Navigate(TabAction.Tab3);

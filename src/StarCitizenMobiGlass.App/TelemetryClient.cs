@@ -118,6 +118,8 @@ public sealed record TelemetrySnapshot(
     AnnunciatorState Thr = AnnunciatorState.Unspecified,
     bool? WeaponsOn = null, bool? EnginesOn = null, bool? GeneratorsOn = null, bool? EmittersOn = null)
 {
+    public string DisplayShipName => ShipCatalog.Find(ShipClass)?.Name ?? ShipName;
+
     public string ViewState
     {
         get
@@ -140,8 +142,9 @@ public sealed record TelemetrySnapshot(
         "player.heartRate" => HeartRate,
         "environment.externalTemperature" => ExternalTemperature,
         "environment.atmosphere" => Environment,
-        "ship.name" => ShipName,
+        "ship.name" => DisplayShipName,
         "ship.class" => ShipClass,
+        "ship.shieldLayout" => ShipCatalog.Find(ShipClass)?.ResolvedShieldLayout ?? "unknown",
         "ship.gear" => LandingGear,
         "ship.verticalSpeed" => VerticalSpeed,
         "ship.speed" => Speed,
