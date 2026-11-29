@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="utf-8"?>
+<page id="systems" title="SELF STATUS">
+  <text value="03 / SELF STATUS" x="48" y="84" fontSize="22" color="accent" bold="true" />
+  <text bind="ship.class" x="48" y="119" width="672" fontSize="21" color="text" />
+  <rule x="48" y="157" width="672" color="line" />
+  <metric label="WPN" bind="ship.wpn" x="60" y="181" fontSize="28" color="accent" bold="true" />
+  <metric label="THR" bind="ship.thr" x="404" y="181" fontSize="28" color="accent" bold="true" />
+  <rule x="48" y="253" width="672" color="line" />
+  <shieldRing x="234" y="264" width="300" height="300" />
+  <shipTopView x="270" y="300" width="228" height="228" />
+  <metric label="WEAPONS" bind="ship.power.weapons" x="60" y="303" fontSize="24" color="text" />
+  <metric label="ENGINES" bind="ship.power.engines" x="564" y="303" fontSize="24" color="text" />
+  <metric label="SHIELD GENERATORS" bind="ship.power.generators" x="60" y="456" fontSize="24" color="text" />
+  <metric label="SHIELD EMITTERS" bind="ship.power.emitters" x="564" y="456" fontSize="24" color="text" />
+  <metric label="SHIELDS" bind="ship.shields" x="60" y="600" fontSize="24" color="text" />
+  <metric label="HYDROGEN" bind="ship.hydrogenFuel" x="215" y="600" fontSize="24" color="text" />
+  <metric label="QUANTUM FUEL" bind="ship.quantumFuel" x="371" y="600" fontSize="24" color="text" />
+  <metric label="MASTER MODE" bind="ship.masterMode" x="545" y="600" fontSize="24" color="text" />
+</page>

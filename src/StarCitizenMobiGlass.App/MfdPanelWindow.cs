@@ -18,7 +18,7 @@ public sealed class MfdPanelWindow : Window
     private readonly int _rotation;
     private readonly Canvas _canvas;
     private readonly PlayerAlertStrip _alerts;
-    private string _accent = "#FF55DCEC";
+    private Dictionary<string, string> _colors;
     private readonly List<ShieldRing> _shieldRings = [];
     private readonly List<ShipTopView> _shipViews = [];
     private readonly System.Windows.Controls.Primitives.UniformGrid _pageButtons;
@@ -35,6 +35,8 @@ public sealed class MfdPanelWindow : Window
         _alerts = new PlayerAlertStrip(thresholds ?? new());
         _selectedPages = selectedPages ?? new();
         _template = template;
+        _colors = template.DefaultPalette;
+        _alerts.SetPalette(BrushFrom);
         _display = display;
         _rotation = rotation is 0 or 90 or 180 or 270 ? rotation : 0;
 
@@ -49,13 +51,13 @@ public sealed class MfdPanelWindow : Window
         Height = display.Height;
         Left = display.X;
         Top = display.Y;
-        Background = BrushFrom(template.Background);
+        Background = BrushFrom("background");
 
         _canvas = new Canvas
         {
             Width = template.DesignWidth,
             Height = template.DesignHeight,
-            Background = BrushFrom(template.Background)
+            Background = BrushFrom("background")
         };
         _pageButtons = new System.Windows.Controls.Primitives.UniformGrid { Columns = 5 };
 
@@ -94,9 +96,9 @@ public sealed class MfdPanelWindow : Window
 
     public void ApplySnapshot(TelemetrySnapshot snapshot)
     {
-        _alerts.Update(snapshot);
         _snapshot = snapshot;
         RefreshState();
+        _alerts.Update(snapshot);
     }
 
     private PanelState ResolveState(string stateKey) =>
@@ -109,9 +111,14 @@ public sealed class MfdPanelWindow : Window
         var mode = _snapshot?.ViewState ?? "on-foot";
         var state = ResolveState(mode);
         var context = mode == "ship" ? $"ship/{_snapshot!.ShipClass.ToUpperInvariant()}" : mode;
-        var accent = mode == "ship" ? _template.Accent(_snapshot?.Manufacturer, _snapshot?.ShipClass) : "#FF55DCEC";
-        bool recolour = accent != _accent;
-        _accent = accent;
+        var colors = mode == "ship" ? _template.Palette(_snapshot?.Manufacturer, _snapshot?.ShipClass) : _template.DefaultPalette;
+        bool recolour = colors != _colors;
+        _colors = colors;
+        if (recolour)
+        {
+            Background = _canvas.Background = BrushFrom("background");
+            _alerts.SetPalette(BrushFrom);
+        }
         if (_context == context && _state == state && recolour)
         {
             BuildPageButtons();
@@ -173,8 +180,8 @@ public sealed class MfdPanelWindow : Window
                 Content = page.Title,
                 Padding = new Thickness(4, 7, 4, 7),
                 Margin = new Thickness(5, 4, 5, 4),
-                Background = BrushFrom(active ? _accent : "#FF1A3340"),
-                Foreground = active ? System.Windows.Media.Brushes.Black : System.Windows.Media.Brushes.White,
+                Background = BrushFrom(active ? "accent" : "surface"),
+                Foreground = BrushFrom(active ? "onAccent" : "text"),
                 BorderThickness = new Thickness(0),
                 FontWeight = FontWeights.SemiBold,
                 FontSize = 16,
@@ -193,7 +200,7 @@ public sealed class MfdPanelWindow : Window
         _shieldRings.Clear();
         if (_state is null || _page is null) return;
 
-        var title = MakeText(_state.Title, 19, _accent, true);
+        var title = MakeText(_state.Title, 19, "accent", true);
         Canvas.SetLeft(title, 44);
         Canvas.SetTop(title, 34);
         _canvas.Children.Add(title);
@@ -219,7 +226,7 @@ public sealed class MfdPanelWindow : Window
             }
             if (item.Type == "shieldRing")
             {
-                var ring = new ShieldRing(BrushFrom(_accent)) { Width = item.Width, Height = item.Height };
+                var ring = new ShieldRing(BrushFrom("accent"), BrushFrom("line")) { Width = item.Width, Height = item.Height };
                 Canvas.SetLeft(ring, item.X);
                 Canvas.SetTop(ring, item.Y);
                 ring.SetLevel(_snapshot?.ShieldPercent);
@@ -229,7 +236,7 @@ public sealed class MfdPanelWindow : Window
             }
             if (item.Type == "shipTopView")
             {
-                var view = new ShipTopView { Width = item.Width, Height = item.Height, Stretch = Stretch.Uniform };
+                var view = new ShipTopView(((SolidColorBrush)BrushFrom("art")).Color) { Width = item.Width, Height = item.Height, Stretch = Stretch.Uniform };
                 Canvas.SetLeft(view, item.X);
                 Canvas.SetTop(view, item.Y);
                 view.SetShip(_snapshot?.ShipClass);
@@ -254,7 +261,7 @@ public sealed class MfdPanelWindow : Window
 
             if (item.Type == "metric")
             {
-                var label = MakeText(item.Label, 13, "#FF86AAB5", true);
+                var label = MakeText(item.Label, 13, "muted", true);
                 var value = MakeText(Resolve(item.Binding, item.Value), item.FontSize, item.Color, item.Bold);
                 Canvas.SetLeft(label, item.X);
                 Canvas.SetTop(label, item.Y);
@@ -312,7 +319,7 @@ public sealed class MfdPanelWindow : Window
 
     private System.Windows.Media.Brush BrushFrom(string value)
     {
-        try { return (System.Windows.Media.Brush)new System.Windows.Media.BrushConverter().ConvertFromString(value == "accent" ? _accent : value)!; }
+        try { return (System.Windows.Media.Brush)new System.Windows.Media.BrushConverter().ConvertFromString(_colors.GetValueOrDefault(value, value))!; }
         catch { return System.Windows.Media.Brushes.White; }
     }
 

@@ -11,14 +11,16 @@ public sealed record PanelTemplate(
     string Background,
     IReadOnlyList<PanelState> States)
 {
-    public Dictionary<string, string> Accents { get; init; } = new(StringComparer.OrdinalIgnoreCase);
+    public Dictionary<string, string> DefaultPalette { get; init; } = new();
+    private Dictionary<string, Dictionary<string, string>> ManufacturerPalettes { get; init; } = new(StringComparer.OrdinalIgnoreCase);
 
-    public string Accent(string? maker, string? shipClass)
+    public Dictionary<string, string> Palette(string? maker, string? shipClass)
     {
-        if (maker != null && Accents.TryGetValue(maker.Trim(), out var accent)) return accent;
-        var prefix = shipClass?.Split('_', 2)[0] ?? "";
-        return Accents.GetValueOrDefault(prefix, "#FF55DCEC");
+        if (maker != null && ManufacturerPalettes.TryGetValue(maker.Trim(), out var palette)) return palette;
+        return ManufacturerPalettes.GetValueOrDefault(shipClass?.Split('_', 2)[0] ?? "") ?? DefaultPalette;
     }
+
+    public string Accent(string? maker, string? shipClass) => Palette(maker, shipClass)["accent"];
 
     public static PanelTemplate Load(string path)
     {
@@ -27,20 +29,33 @@ public sealed record PanelTemplate(
         var root = XDocument.Load(reader).Root ?? throw new InvalidDataException("Panel template has no root element.");
         if (root.Name != "panel") throw new InvalidDataException("Panel template root must be <panel>.");
 
+        var directory = Path.GetDirectoryName(Path.GetFullPath(path))!;
+        XElement ReadReference(string relative, string expectedRoot)
+        {
+            var parts = relative.Replace('\\', '/').Split('/');
+            if (parts.Any(part => part is "" or "." or ".." || part.IndexOfAny(Path.GetInvalidFileNameChars()) >= 0))
+                throw new InvalidDataException($"Expected a relative template filename: '{relative}'.");
+            using var input = XmlReader.Create(Path.Combine(directory, relative), settings);
+            var element = XDocument.Load(input).Root;
+            return element?.Name == expectedRoot ? element :
+                throw new InvalidDataException($"Expected <{expectedRoot}> in '{relative}'.");
+        }
+
         var source = root;
         if ((string?)root.Attribute("catalog") is { } catalog)
         {
             if (catalog.Length == 0 || catalog != Path.GetFileName(catalog) || catalog.Contains(':'))
                 throw new InvalidDataException("Catalog must name a file in the panel template directory.");
-            using var catalogReader = XmlReader.Create(Path.Combine(Path.GetDirectoryName(Path.GetFullPath(path))!, catalog), settings);
-            source = XDocument.Load(catalogReader).Root ?? throw new InvalidDataException("Panel catalog is empty.");
-            if (source.Name != "catalog") throw new InvalidDataException("Expected a <catalog> root.");
+            source = ReadReference(catalog, "catalog");
         }
+        var palettes = (string?)source.Attribute("palettes") is { } palettePath
+            ? ReadReference(palettePath, "palettes") : source;
         var defaults = root.Elements("default").ToDictionary(item => Required(item, "state"), item => Required(item, "page"));
         var states = source.Elements("state").Select(state =>
         {
-            var pages = state.Elements("page").Select(page =>
+            var pages = state.Elements("page").Select(reference =>
             {
+                var page = (string?)reference.Attribute("src") is { } file ? ReadReference(file, "page") : reference;
                 var elements = page.Elements().Select(element =>
                 {
                     var type = element.Name.LocalName;
@@ -57,7 +72,7 @@ public sealed record PanelTemplate(
                         Int(element, "width", 0),
                         Int(element, "height", 0),
                         Double(element, "fontSize", type == "metric" ? 20 : 16),
-                        (string?)element.Attribute("color") ?? "#FFE5F1F2",
+                        (string?)element.Attribute("color") ?? "text",
                         Bool(element, "bold", false));
                 }).ToArray();
 
@@ -73,6 +88,39 @@ public sealed record PanelTemplate(
         }).ToArray();
 
         if (states.Length == 0) throw new InvalidDataException("Panel template must define at least one <state>.");
+        // Defaults also support older standalone panels that only declare an accent.
+        var defaultsByRole = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase)
+        {
+            ["accent"] = (string?)palettes.Attribute("defaultAccent") ?? "#FF55DCEC",
+            ["background"] = (string?)root.Attribute("background") ?? "#FF07131D",
+            ["surface"] = "#FF1A3340",
+            ["text"] = "#FFE5F1F2",
+            ["muted"] = "#FF86AAB5",
+            ["line"] = "#FF31505C",
+            ["positive"] = "#FF55F5B0",
+            ["warning"] = "#FFFFD700",
+            ["danger"] = "#FFFF8796",
+            ["criticalBackground"] = "#FF8B0000",
+            ["onCritical"] = "#FFFFFFFF",
+            ["onAccent"] = "#FF000000",
+            ["info"] = "#FFADD8E6",
+            ["art"] = "#FFE5F1F2",
+        };
+        static void ApplyColors(Dictionary<string, string> colors, XElement? palette)
+        {
+            if (palette == null) return;
+            foreach (var attr in palette.Attributes().Where(attr => attr.Name != "makers"))
+                colors[attr.Name.LocalName] = attr.Value;
+        }
+        ApplyColors(defaultsByRole, palettes.Element("default"));
+        var manufacturers = new Dictionary<string, Dictionary<string, string>>(StringComparer.OrdinalIgnoreCase);
+        foreach (var palette in palettes.Elements("palette"))
+        {
+            var colors = new Dictionary<string, string>(defaultsByRole, StringComparer.OrdinalIgnoreCase);
+            ApplyColors(colors, palette);
+            foreach (var alias in Required(palette, "makers").Split('|'))
+                manufacturers.Add(alias.Trim(), colors);
+        }
         return new PanelTemplate(
             Required(root, "id"),
             Int(root, "designWidth", 768),
@@ -80,9 +128,8 @@ public sealed record PanelTemplate(
             (string?)root.Attribute("background") ?? "#FF07131D",
             states)
         {
-            Accents = source.Elements("palette").SelectMany(palette => Required(palette, "makers").Split('|')
-                .Select(key => new KeyValuePair<string, string>(key.Trim(), Required(palette, "accent"))))
-                .ToDictionary(pair => pair.Key, pair => pair.Value, StringComparer.OrdinalIgnoreCase)
+            DefaultPalette = defaultsByRole,
+            ManufacturerPalettes = manufacturers
         };
     }
 
