@@ -61,12 +61,16 @@ See [the feature brief](docs/FEATURES.md) for the product scope and open questio
 
 ## Adding ships to an installed build
 
-In the extracted app's `Assets/Ships` folder, create a JSON file named after the telemetry class shown in Discovery (for example, `ANVL_Liberator.json`). Put the ship's nose-up transparent PNG in the same folder.
+Open `Assets/Ships/ships.json` beside the executable. Add an entry keyed by the telemetry class from Discovery, and put its nose-up PNG in the same folder. For example:
 
 ```json
-{ "name": "Liberator", "image": "anvl_liberator.png" }
+{
+  "RSI_Polaris": {
+    "name": "Polaris",
+    "image": "rsi_polaris.png",
+    "shieldType": "quadrant"
+  }
+}
 ```
 
-Restart the app to load the definition. Class matching ignores case. Variants can reference the same image. A name-only entry can omit `image`. An unlisted class displays its telemetry name. Keep your custom files when moving to a fresh installation.
-
-Use the optional `shieldLayout` property for confirmed hull layouts (`"bubble"` or `"quadrant"`). XML templates can read `ship.shieldLayout`. Missing or unrecognised values resolve to `unknown`. Layout describes the hull. The `ship.shields` binding still reports the total charge supplied by telemetry.
+Restart the app to load your changes. Only the display name is required. Shield types are `bubble`, `quadrant`, and `unknown` (the default). XML panels can read the type through `ship.shieldLayout` and total charge through `ship.shields`. Unlisted ships use their telemetry names. Older per-ship JSON files still load; the central entry takes precedence for a matching class. Back up your edited catalog when upgrading.

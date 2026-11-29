@@ -1,0 +1,52 @@
+{
+  "AEGS_Gladius": {
+    "name": "Gladius",
+    "image": "aegs_gladius.png",
+    "shieldType": "unknown"
+  },
+  "ANVL_C8_Pisces": {
+    "name": "C8 Pisces",
+    "image": "anvl_c8_pisces.png",
+    "shieldType": "unknown"
+  },
+  "ANVL_C8R_Pisces": {
+    "name": "C8R Pisces Rescue",
+    "image": "anvl_c8r_pisces.png",
+    "shieldType": "unknown"
+  },
+  "ANVL_C8X_Pisces_Expedition": {
+    "name": "C8X Pisces Expedition",
+    "image": "anvl_c8x_pisces_expedition.png",
+    "shieldType": "unknown"
+  },
+  "ANVL_Liberator": {
+    "name": "Liberator",
+    "image": "anvl_liberator.png",
+    "shieldType": "quadrant"
+  },
+  "DRAK_Cutlass_Black": {
+    "name": "Cutlass Black",
+    "image": "drak_cutlass_black.png",
+    "shieldType": "unknown"
+  },
+  "DRAK_Vulture": {
+    "name": "Vulture",
+    "image": "drak_vulture.png",
+    "shieldType": "unknown"
+  },
+  "MISC_Prospector": {
+    "name": "Prospector",
+    "image": "misc_prospector.png",
+    "shieldType": "unknown"
+  },
+  "RSI_Constellation_Andromeda": {
+    "name": "Constellation Andromeda",
+    "image": "rsi_constellation_andromeda_gs.png",
+    "shieldType": "unknown"
+  },
+  "RSI_Polaris": {
+    "name": "Polaris",
+    "image": "rsi_polaris.png",
+    "shieldType": "quadrant"
+  }
+}
