@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<page id="flight" title="FLIGHT">
+  <text value="01 / FLIGHT" x="48" y="84" fontSize="22" color="accent" bold="true" />
+  <text bind="ship.name" x="48" y="122" width="670" fontSize="24" color="#FFE5F1F2" bold="true" />
+  <rule x="48" y="170" width="672" color="#FF31505C" />
+  <metric label="SPEED" bind="ship.speed" x="60" y="214" fontSize="44" color="accent" />
+  <metric label="HEADING" bind="ship.heading" x="402" y="214" fontSize="44" color="accent" />
+  <metric label="ALTITUDE" bind="ship.altitude" x="60" y="388" fontSize="34" color="#FFE5F1F2" />
+  <metric label="RADAR ALT" bind="ship.radarAltitude" x="402" y="388" fontSize="34" color="#FFE5F1F2" />
+</page>

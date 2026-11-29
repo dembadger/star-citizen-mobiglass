@@ -109,7 +109,7 @@ public sealed class MfdPanelWindow : Window
         var mode = _snapshot?.ViewState ?? "on-foot";
         var state = ResolveState(mode);
         var context = mode == "ship" ? $"ship/{_snapshot!.ShipClass.ToUpperInvariant()}" : mode;
-        var accent = mode == "ship" ? _template.Accent(_snapshot?.Manufacturer, _snapshot?.ShipClass) : "#FF55DCEC";
+        var accent = mode == "ship" ? _template.Accent(_snapshot?.Manufacturer, _snapshot?.ShipClass) : _template.DefaultAccent;
         bool recolour = accent != _accent;
         _accent = accent;
         if (_context == context && _state == state && recolour)

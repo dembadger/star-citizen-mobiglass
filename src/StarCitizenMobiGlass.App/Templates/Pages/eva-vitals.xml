@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<page id="vitals" title="VITALS">
+  <text value="01 / VITALS" x="48" y="84" fontSize="22" color="#FF55DCEC" bold="true" />
+  <rule x="48" y="132" width="672" color="#FF31505C" />
+  <suitWireframe x="274" y="166" width="220" height="454" color="#FF6599A6" />
+  <metric label="HEALTH" bind="player.health" x="60" y="184" fontSize="40" color="#FF55F5B0" />
+  <metric label="OXYGEN" bind="player.oxygen" x="535" y="184" fontSize="40" color="#FF55DCEC" />
+  <metric label="HUNGER" bind="player.hunger" x="60" y="370" fontSize="36" color="#FFE5F1F2" />
+  <metric label="THIRST" bind="player.thirst" x="535" y="370" fontSize="36" color="#FFE5F1F2" />
+  <metric label="BODY TEMP" bind="player.bodyTemperature" x="60" y="556" fontSize="30" color="#FFE5F1F2" />
+  <metric label="HEART RATE" bind="player.heartRate" x="535" y="556" fontSize="30" color="#FFE5F1F2" />
+</page>

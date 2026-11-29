@@ -13,11 +13,13 @@ public sealed record PanelTemplate(
 {
     public Dictionary<string, string> Accents { get; init; } = new(StringComparer.OrdinalIgnoreCase);
 
+    public string DefaultAccent { get; init; } = "#FF55DCEC";
+
     public string Accent(string? maker, string? shipClass)
     {
         if (maker != null && Accents.TryGetValue(maker.Trim(), out var accent)) return accent;
         var prefix = shipClass?.Split('_', 2)[0] ?? "";
-        return Accents.GetValueOrDefault(prefix, "#FF55DCEC");
+        return Accents.GetValueOrDefault(prefix, DefaultAccent);
     }
 
     public static PanelTemplate Load(string path)
@@ -27,20 +29,33 @@ public sealed record PanelTemplate(
         var root = XDocument.Load(reader).Root ?? throw new InvalidDataException("Panel template has no root element.");
         if (root.Name != "panel") throw new InvalidDataException("Panel template root must be <panel>.");
 
+        var directory = Path.GetDirectoryName(Path.GetFullPath(path))!;
+        XElement ReadReference(string relative, string expectedRoot)
+        {
+            var parts = relative.Replace('\\', '/').Split('/');
+            if (parts.Any(part => part is "" or "." or ".." || part.IndexOfAny(Path.GetInvalidFileNameChars()) >= 0))
+                throw new InvalidDataException($"Expected a relative template filename: '{relative}'.");
+            using var input = XmlReader.Create(Path.Combine(directory, relative), settings);
+            var element = XDocument.Load(input).Root;
+            return element?.Name == expectedRoot ? element :
+                throw new InvalidDataException($"Expected <{expectedRoot}> in '{relative}'.");
+        }
+
         var source = root;
         if ((string?)root.Attribute("catalog") is { } catalog)
         {
             if (catalog.Length == 0 || catalog != Path.GetFileName(catalog) || catalog.Contains(':'))
                 throw new InvalidDataException("Catalog must name a file in the panel template directory.");
-            using var catalogReader = XmlReader.Create(Path.Combine(Path.GetDirectoryName(Path.GetFullPath(path))!, catalog), settings);
-            source = XDocument.Load(catalogReader).Root ?? throw new InvalidDataException("Panel catalog is empty.");
-            if (source.Name != "catalog") throw new InvalidDataException("Expected a <catalog> root.");
+            source = ReadReference(catalog, "catalog");
         }
+        var palettes = (string?)source.Attribute("palettes") is { } palettePath
+            ? ReadReference(palettePath, "palettes") : source;
         var defaults = root.Elements("default").ToDictionary(item => Required(item, "state"), item => Required(item, "page"));
         var states = source.Elements("state").Select(state =>
         {
-            var pages = state.Elements("page").Select(page =>
+            var pages = state.Elements("page").Select(reference =>
             {
+                var page = (string?)reference.Attribute("src") is { } file ? ReadReference(file, "page") : reference;
                 var elements = page.Elements().Select(element =>
                 {
                     var type = element.Name.LocalName;
@@ -80,7 +95,8 @@ public sealed record PanelTemplate(
             (string?)root.Attribute("background") ?? "#FF07131D",
             states)
         {
-            Accents = source.Elements("palette").SelectMany(palette => Required(palette, "makers").Split('|')
+            DefaultAccent = (string?)palettes.Attribute("defaultAccent") ?? "#FF55DCEC",
+            Accents = palettes.Elements("palette").SelectMany(palette => Required(palette, "makers").Split('|')
                 .Select(key => new KeyValuePair<string, string>(key.Trim(), Required(palette, "accent"))))
                 .ToDictionary(pair => pair.Key, pair => pair.Value, StringComparer.OrdinalIgnoreCase)
         };

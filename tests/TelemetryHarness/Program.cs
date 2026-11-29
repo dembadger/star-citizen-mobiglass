@@ -393,6 +393,26 @@ internal static class SelfTest
 
     private static void VerifyTemplates()
     {
+        var custom = Directory.CreateTempSubdirectory();
+        try
+        {
+            File.WriteAllText(Path.Combine(custom.FullName, "custom.xml"), """
+                <panel id="custom" palettes="colours.xml"><state id="ship" when="ship" title="Ship">
+                  <page src="cargo.xml" />
+                </state></panel>
+                """);
+            File.WriteAllText(Path.Combine(custom.FullName, "cargo.xml"), """<page id="cargo" title="Cargo" />""");
+            File.WriteAllText(Path.Combine(custom.FullName, "colours.xml"), """<palettes defaultAccent="#FFFF00FF" />""");
+            var customPanel = PanelTemplate.Load(Path.Combine(custom.FullName, "custom.xml"));
+            Require(customPanel.States.Single().Pages.Single().Id == "cargo" &&
+                customPanel.Accent("unknown", "unknown") == "#FFFF00FF",
+                "A standalone MFD must resolve page references and its configured palette fallback.");
+        }
+        finally
+        {
+            custom.Delete(true);
+        }
+
         var directory = Path.Combine(AppContext.BaseDirectory, "Templates");
         foreach (var name in new[] { "left-mfd.xml", "right-mfd.xml" })
         {

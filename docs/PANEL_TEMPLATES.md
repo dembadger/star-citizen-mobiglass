@@ -1,6 +1,6 @@
 # XML panel templates
 
-The MFD windows load templates from the app's `Templates` directory. The first templates are `left-mfd.xml` and `right-mfd.xml`. Both reference `mfd-pages.xml`, which defines the states, pages and tab order for every stock MFD. Add new tabs there once. Each panel sets its own initial page with `<default state="ship" page="flight" />` and keeps its own current selection. Standalone templates can still define states inline.
+The MFD windows load templates from the app's `Templates` directory. The first templates are `left-mfd.xml` and `right-mfd.xml`. Both reference `mfd-pages.xml`, which defines the states, pages and tab order for every stock MFD. Each layout lives in its own XML file under `Templates/Pages`. To add a tab, create a file with a `<page id="cargo" title="CARGO">` root and its display elements, then insert `<page src="Pages/cargo.xml" />` in the desired state. You can use the same reference in several states or directly inside a state in a standalone MFD file. Paths resolve from the panel template directory. Reference order is bezel tab order. Restart the app after editing. Each panel sets its own initial page with `<default state="ship" page="flight" />` and keeps its own current selection. Standalone templates can still define states inline.
 
 ## Structure
 
@@ -41,7 +41,7 @@ Unknown bindings render as an em dash. Add new elements or binding names in the 
 
 ## Cockpit colours and shields
 
-Add a `palette` to the catalog with a pipe-separated `makers` list and an `accent` colour. Telemetry manufacturer names take priority, with the ship class prefix as a fallback. Use `color="accent"` on ship page elements. The default accent is cyan. The `shieldRing` element draws total shield charge clockwise from the top, around the ship artwork. Missing shield data hides the ring.
+Edit the shared `Templates/palettes.xml` file referenced by the catalog. Set `defaultAccent` on its `<palettes>` root for unknown manufacturers. Add a `palette` with a pipe-separated `makers` list and an `accent` colour. Telemetry manufacturer names take priority, with the ship class prefix as a fallback. Use `color="accent"` on ship page elements. The default accent is cyan. The `shieldRing` element draws total shield charge clockwise from the top, around the ship artwork. Missing shield data hides the ring.
 
 ## Suit wireframe
 

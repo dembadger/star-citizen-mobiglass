@@ -12,8 +12,8 @@
   </ItemGroup>
 
   <ItemGroup>
-    <None Include="..\..\src\StarCitizenMobiGlass.App\Templates\*.xml"
-          Link="Templates\%(Filename)%(Extension)"
+    <None Include="..\..\src\StarCitizenMobiGlass.App\Templates\**\*.xml"
+          Link="Templates\%(RecursiveDir)%(Filename)%(Extension)"
           CopyToOutputDirectory="PreserveNewest" />
   </ItemGroup>
 </Project>

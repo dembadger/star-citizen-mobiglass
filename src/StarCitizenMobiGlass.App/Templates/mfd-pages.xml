@@ -1,107 +1,19 @@
 <?xml version="1.0" encoding="utf-8"?>
-<catalog>
-  <palette makers="Drake|Drake Interplanetary|DRAK" accent="#FFFFAB64" />
-  <palette makers="Anvil|Anvil Aerospace|ANVL" accent="#FF82E697" />
-  <palette makers="Aegis|Aegis Dynamics|AEGS" accent="#FF9FCBFF" />
-  <palette makers="MISC|Musashi Industrial and Starflight Concern" accent="#FFFFD787" />
-  <palette makers="RSI|Roberts Space Industries" accent="#FFA8AAF8" />
+<catalog palettes="palettes.xml">
   <state id="ship" when="ship" title="SHIP / MFD">
-    <page id="flight" title="FLIGHT">
-      <text value="01 / FLIGHT" x="48" y="84" fontSize="22" color="accent" bold="true" />
-      <text bind="ship.name" x="48" y="122" width="670" fontSize="24" color="#FFE5F1F2" bold="true" />
-      <rule x="48" y="170" width="672" color="#FF31505C" />
-      <metric label="SPEED" bind="ship.speed" x="60" y="214" fontSize="44" color="accent" />
-      <metric label="HEADING" bind="ship.heading" x="402" y="214" fontSize="44" color="accent" />
-      <metric label="ALTITUDE" bind="ship.altitude" x="60" y="388" fontSize="34" color="#FFE5F1F2" />
-      <metric label="RADAR ALT" bind="ship.radarAltitude" x="402" y="388" fontSize="34" color="#FFE5F1F2" />
-    </page>
-    <page id="navigation" title="NAV">
-      <text value="02 / NAVIGATION" x="48" y="84" fontSize="22" color="accent" bold="true" />
-      <text bind="ship.class" x="48" y="122" width="670" fontSize="20" color="#FF91AAB4" />
-      <rule x="48" y="170" width="672" color="#FF31505C" />
-      <metric label="HEADING" bind="ship.heading" x="60" y="220" fontSize="42" color="accent" />
-      <metric label="RADAR ALT" bind="ship.radarAltitude" x="402" y="220" fontSize="36" color="accent" />
-      <metric label="SPEED" bind="ship.speed" x="60" y="422" fontSize="36" color="#FFE5F1F2" />
-      <metric label="ALTITUDE" bind="ship.altitude" x="402" y="422" fontSize="32" color="#FFE5F1F2" />
-    </page>
-    <page id="systems" title="SELF STATUS">
-      <text value="03 / SELF STATUS" x="48" y="84" fontSize="22" color="accent" bold="true" />
-      <text bind="ship.class" x="48" y="119" width="672" fontSize="21" color="#FFE5F1F2" />
-      <rule x="48" y="157" width="672" color="#FF31505C" />
-      <metric label="WPN" bind="ship.wpn" x="60" y="181" fontSize="28" color="accent" bold="true" />
-      <metric label="THR" bind="ship.thr" x="404" y="181" fontSize="28" color="accent" bold="true" />
-      <rule x="48" y="253" width="672" color="#FF31505C" />
-      <shieldRing x="234" y="264" width="300" height="300" />
-      <shipTopView x="270" y="300" width="228" height="228" />
-      <metric label="WEAPONS" bind="ship.power.weapons" x="60" y="303" fontSize="24" color="#FFE5F1F2" />
-      <metric label="ENGINES" bind="ship.power.engines" x="564" y="303" fontSize="24" color="#FFE5F1F2" />
-      <metric label="SHIELD GENERATORS" bind="ship.power.generators" x="60" y="456" fontSize="24" color="#FFE5F1F2" />
-      <metric label="SHIELD EMITTERS" bind="ship.power.emitters" x="564" y="456" fontSize="24" color="#FFE5F1F2" />
-      <metric label="SHIELDS" bind="ship.shields" x="60" y="600" fontSize="24" color="#FFE5F1F2" />
-      <metric label="HYDROGEN" bind="ship.hydrogenFuel" x="215" y="600" fontSize="24" color="#FFE5F1F2" />
-      <metric label="QUANTUM FUEL" bind="ship.quantumFuel" x="371" y="600" fontSize="24" color="#FFE5F1F2" />
-      <metric label="MASTER MODE" bind="ship.masterMode" x="545" y="600" fontSize="24" color="#FFE5F1F2" />
-    </page>
-    <page id="fuel" title="FUEL">
-      <text value="04 / FUEL" x="48" y="84" fontSize="22" color="accent" bold="true" />
-      <rule x="48" y="132" width="672" color="#FF31505C" />
-      <metric label="HYDROGEN" bind="ship.hydrogenFuel" x="60" y="184" fontSize="34" color="#FFE5F1F2" />
-      <metric label="QUANTUM FUEL" bind="ship.quantumFuel" x="402" y="184" fontSize="34" color="#FFE5F1F2" />
-    </page>
-    <page id="landing" title="LANDING">
-      <text value="05 / LANDING" x="48" y="84" fontSize="22" color="accent" bold="true" />
-      <rule x="48" y="132" width="672" color="#FF31505C" />
-      <metric label="RADAR ALT" bind="ship.radarAltitude" x="60" y="184" fontSize="34" color="#FFE5F1F2" />
-      <metric label="VERTICAL SPEED" bind="ship.verticalSpeed" x="402" y="184" fontSize="34" color="#FFE5F1F2" />
-      <metric label="LANDING GEAR" bind="ship.gear" x="60" y="370" fontSize="34" color="#FFE5F1F2" />
-      <metric label="SPEED" bind="ship.speed" x="402" y="370" fontSize="34" color="#FFE5F1F2" />
-    </page>
+    <page src="Pages/ship-flight.xml" />
+    <page src="Pages/ship-navigation.xml" />
+    <page src="Pages/ship-systems.xml" />
+    <page src="Pages/ship-fuel.xml" />
+    <page src="Pages/ship-landing.xml" />
   </state>
   <state id="on-foot" when="on-foot" title="PLAYER / STATUS">
-    <page id="vitals" title="VITALS">
-      <text value="01 / PLAYER STATUS" x="48" y="84" fontSize="22" color="#FF55DCEC" bold="true" />
-      <rule x="48" y="132" width="672" color="#FF31505C" />
-      <suitWireframe x="274" y="166" width="220" height="454" color="#FF6599A6" />
-      <metric label="HEALTH" bind="player.health" x="60" y="184" fontSize="40" color="#FF55F5B0" />
-      <metric label="OXYGEN" bind="player.oxygen" x="535" y="184" fontSize="40" color="#FF55DCEC" />
-      <metric label="HUNGER" bind="player.hunger" x="60" y="370" fontSize="36" color="#FFE5F1F2" />
-      <metric label="THIRST" bind="player.thirst" x="535" y="370" fontSize="36" color="#FFE5F1F2" />
-      <metric label="BODY TEMP" bind="player.bodyTemperature" x="60" y="556" fontSize="30" color="#FFE5F1F2" />
-      <metric label="HEART RATE" bind="player.heartRate" x="535" y="556" fontSize="30" color="#FFE5F1F2" />
-    </page>
-    <page id="environment" title="ENVIRONMENT">
-      <text value="02 / ENVIRONMENT" x="48" y="84" fontSize="22" color="#FF55DCEC" bold="true" />
-      <rule x="48" y="132" width="672" color="#FF31505C" />
-      <metric label="ATMOSPHERE" bind="environment.atmosphere" x="60" y="184" width="660" fontSize="32" color="#FF55F5B0" />
-      <metric label="BODY TEMP" bind="player.bodyTemperature" x="60" y="370" fontSize="34" color="#FFE5F1F2" />
-      <metric label="OXYGEN" bind="player.oxygen" x="402" y="370" fontSize="34" color="#FF55DCEC" />
-    </page>
+    <page src="Pages/on-foot-vitals.xml" />
+    <page src="Pages/on-foot-environment.xml" />
   </state>
   <state id="eva" when="eva" title="PLAYER / EVA">
-    <page id="vitals" title="VITALS">
-      <text value="01 / VITALS" x="48" y="84" fontSize="22" color="#FF55DCEC" bold="true" />
-      <rule x="48" y="132" width="672" color="#FF31505C" />
-      <suitWireframe x="274" y="166" width="220" height="454" color="#FF6599A6" />
-      <metric label="HEALTH" bind="player.health" x="60" y="184" fontSize="40" color="#FF55F5B0" />
-      <metric label="OXYGEN" bind="player.oxygen" x="535" y="184" fontSize="40" color="#FF55DCEC" />
-      <metric label="HUNGER" bind="player.hunger" x="60" y="370" fontSize="36" color="#FFE5F1F2" />
-      <metric label="THIRST" bind="player.thirst" x="535" y="370" fontSize="36" color="#FFE5F1F2" />
-      <metric label="BODY TEMP" bind="player.bodyTemperature" x="60" y="556" fontSize="30" color="#FFE5F1F2" />
-      <metric label="HEART RATE" bind="player.heartRate" x="535" y="556" fontSize="30" color="#FFE5F1F2" />
-    </page>
-    <page id="environment" title="ENVIRONMENT">
-      <text value="02 / ENVIRONMENT" x="48" y="84" fontSize="22" color="#FF55DCEC" bold="true" />
-      <rule x="48" y="132" width="672" color="#FF31505C" />
-      <metric label="ATMOSPHERE" bind="environment.atmosphere" x="60" y="184" width="660" fontSize="32" color="#FF55F5B0" />
-      <metric label="EXTERNAL TEMP" bind="environment.externalTemperature" x="60" y="370" fontSize="34" color="#FFE5F1F2" />
-      <metric label="OXYGEN" bind="player.oxygen" x="402" y="370" fontSize="34" color="#FF55DCEC" />
-    </page>
-    <page id="eva-status" title="EVA STATUS">
-      <text value="03 / EVA" x="48" y="84" fontSize="22" color="#FF55DCEC" bold="true" />
-      <rule x="48" y="132" width="672" color="#FF31505C" />
-      <metric label="HEALTH" bind="player.health" x="60" y="184" fontSize="40" color="#FF55F5B0" />
-      <metric label="OXYGEN" bind="player.oxygen" x="402" y="184" fontSize="40" color="#FFFF8796" />
-      <metric label="ATMOSPHERE" bind="environment.atmosphere" x="60" y="390" width="660" fontSize="30" color="#FFFF8796" />
-    </page>
+    <page src="Pages/eva-vitals.xml" />
+    <page src="Pages/eva-environment.xml" />
+    <page src="Pages/eva-status.xml" />
   </state>
 </catalog>

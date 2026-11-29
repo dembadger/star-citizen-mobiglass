@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<palettes defaultAccent="#FF55DCEC">
+  <palette makers="Drake|Drake Interplanetary|DRAK" accent="#FFFFAB64" />
+  <palette makers="Anvil|Anvil Aerospace|ANVL" accent="#FF82E697" />
+  <palette makers="Aegis|Aegis Dynamics|AEGS" accent="#FF9FCBFF" />
+  <palette makers="MISC|Musashi Industrial and Starflight Concern" accent="#FFFFD787" />
+  <palette makers="RSI|Roberts Space Industries" accent="#FFA8AAF8" />
+</palettes>
