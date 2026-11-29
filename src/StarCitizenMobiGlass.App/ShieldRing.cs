@@ -6,9 +6,9 @@ using Pen = System.Windows.Media.Pen;
 
 namespace StarCitizenMobiGlass.App;
 
-internal sealed class ShieldRing(System.Windows.Media.Brush accent) : FrameworkElement
+internal sealed class ShieldRing(System.Windows.Media.Brush accent, System.Windows.Media.Brush track) : FrameworkElement
 {
-    private readonly Pen _track = new(new SolidColorBrush(System.Windows.Media.Color.FromRgb(43, 64, 74)), 6);
+    private readonly Pen _track = new(track, 6);
     private readonly Pen _charge = new(accent, 6);
     private float? _level;
 

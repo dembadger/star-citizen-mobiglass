@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <page id="fuel" title="FUEL">
   <text value="04 / FUEL" x="48" y="84" fontSize="22" color="accent" bold="true" />
-  <rule x="48" y="132" width="672" color="#FF31505C" />
-  <metric label="HYDROGEN" bind="ship.hydrogenFuel" x="60" y="184" fontSize="34" color="#FFE5F1F2" />
-  <metric label="QUANTUM FUEL" bind="ship.quantumFuel" x="402" y="184" fontSize="34" color="#FFE5F1F2" />
+  <rule x="48" y="132" width="672" color="line" />
+  <metric label="HYDROGEN" bind="ship.hydrogenFuel" x="60" y="184" fontSize="34" color="text" />
+  <metric label="QUANTUM FUEL" bind="ship.quantumFuel" x="402" y="184" fontSize="34" color="text" />
 </page>

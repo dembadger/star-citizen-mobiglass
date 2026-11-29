@@ -1,8 +1,8 @@
 <?xml version="1.0" encoding="utf-8"?>
 <page id="eva-status" title="EVA STATUS">
-  <text value="03 / EVA" x="48" y="84" fontSize="22" color="#FF55DCEC" bold="true" />
-  <rule x="48" y="132" width="672" color="#FF31505C" />
-  <metric label="HEALTH" bind="player.health" x="60" y="184" fontSize="40" color="#FF55F5B0" />
-  <metric label="OXYGEN" bind="player.oxygen" x="402" y="184" fontSize="40" color="#FFFF8796" />
-  <metric label="ATMOSPHERE" bind="environment.atmosphere" x="60" y="390" width="660" fontSize="30" color="#FFFF8796" />
+  <text value="03 / EVA" x="48" y="84" fontSize="22" color="accent" bold="true" />
+  <rule x="48" y="132" width="672" color="line" />
+  <metric label="HEALTH" bind="player.health" x="60" y="184" fontSize="40" color="positive" />
+  <metric label="OXYGEN" bind="player.oxygen" x="402" y="184" fontSize="40" color="danger" />
+  <metric label="ATMOSPHERE" bind="environment.atmosphere" x="60" y="390" width="660" fontSize="30" color="danger" />
 </page>

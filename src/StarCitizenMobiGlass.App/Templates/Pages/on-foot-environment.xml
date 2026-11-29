@@ -1,8 +1,8 @@
 <?xml version="1.0" encoding="utf-8"?>
 <page id="environment" title="ENVIRONMENT">
-  <text value="02 / ENVIRONMENT" x="48" y="84" fontSize="22" color="#FF55DCEC" bold="true" />
-  <rule x="48" y="132" width="672" color="#FF31505C" />
-  <metric label="ATMOSPHERE" bind="environment.atmosphere" x="60" y="184" width="660" fontSize="32" color="#FF55F5B0" />
-  <metric label="BODY TEMP" bind="player.bodyTemperature" x="60" y="370" fontSize="34" color="#FFE5F1F2" />
-  <metric label="OXYGEN" bind="player.oxygen" x="402" y="370" fontSize="34" color="#FF55DCEC" />
+  <text value="02 / ENVIRONMENT" x="48" y="84" fontSize="22" color="accent" bold="true" />
+  <rule x="48" y="132" width="672" color="line" />
+  <metric label="ATMOSPHERE" bind="environment.atmosphere" x="60" y="184" width="660" fontSize="32" color="positive" />
+  <metric label="BODY TEMP" bind="player.bodyTemperature" x="60" y="370" fontSize="34" color="text" />
+  <metric label="OXYGEN" bind="player.oxygen" x="402" y="370" fontSize="34" color="accent" />
 </page>

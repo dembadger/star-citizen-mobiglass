@@ -294,8 +294,10 @@ internal static class SelfTest
                         System.Windows.Controls.Image Art() => canvas.Children.OfType<System.Windows.Controls.Image>().Single();
                         var snapshot = TelemetrySnapshot.From(shipFrame);
                         Require(template.Accent("Drake Interplanetary", null) == "#FFFFAB64" &&
-                            template.Accent("", "ANVL_C8R_Pisces") == "#FF82E697" &&
-                            template.Accent("other", "other") == "#FF55DCEC", "Manufacturer palettes must resolve with fallback.");
+                            template.Accent("", "ANVL_C8R_Pisces") == "#FF30D8AE" &&
+                            template.Accent("other", "other") == "#FF55DCEC" &&
+                            template.Palette("Drake", null)["background"] == "#FF170F08" &&
+                            template.Palette(null, "ANVL_Liberator")["art"] == "#FF4AFFC3", "Manufacturer palettes must resolve with fallback.");
                         // Wire excerpts from the two Gladius LIVE captures retain only annunciators and power.
                         const string enginesOff = "GigSJjoUCAEQBBgCIAEoAjACOAFAAUgBUAFKDggBGAEgASgBOAFAAUgB";
                         const string starting = "GigSJjoUCAEQBBgGIAEoAjACOAFAAUgBUAFKDggBGAEgASgBOAFAAUgB";

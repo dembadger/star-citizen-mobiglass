@@ -42,13 +42,25 @@ public sealed class PlayerAlertStrip : StackPanel
         return text;
     }
 
+    private Brush _evaAtmosphere = Brushes.LightBlue;
+    private Brush _unsafeAtmosphere = Brushes.Orange;
+
+    public void SetPalette(Func<string, Brush> brush)
+    {
+        _oxygen.Foreground = brush("onCritical");
+        _oxygen.Background = brush("criticalBackground");
+        _eat.Foreground = _drink.Foreground = brush("warning");
+        _evaAtmosphere = brush("info");
+        _unsafeAtmosphere = brush("danger");
+    }
+
     public void Update(TelemetrySnapshot? frame)
     {
         UpdateLow(_oxygen, frame?.OxygenPercent, _thresholds.Oxygen);
         UpdateLow(_eat, frame?.HungerPercent, _thresholds.Hunger);
         UpdateLow(_drink, frame?.ThirstPercent, _thresholds.Thirst);
         _air.Visibility = frame?.Breathable == false ? Visibility.Visible : Visibility.Collapsed;
-        _air.Foreground = frame?.ViewState == "eva" ? Brushes.LightBlue : Brushes.Orange;
+        _air.Foreground = frame?.ViewState == "eva" ? _evaAtmosphere : _unsafeAtmosphere;
     }
 
     private static void UpdateLow(TextBlock indicator, float? value, int threshold)
