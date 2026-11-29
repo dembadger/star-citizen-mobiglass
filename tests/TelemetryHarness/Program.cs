@@ -331,7 +331,7 @@ internal static class SelfTest
                         }
                         indicatorFrame.Vehicle.State.Shields = null;
                         Require(TelemetrySnapshot.From(indicatorFrame).ShieldPercent == null, "Missing shields must remain unknown.");
-                        foreach (var shipClass in new[] { "ANVL_C8_Pisces", "ANVL_C8R_Pisces", "ANVL_C8X_Pisces_Expedition", "AEGS_Gladius", "DRAK_Cutlass_Black", "DRAK_Vulture", "MISC_Prospector", "RSI_Constellation_Andromeda" })
+                        foreach (var shipClass in new[] { "ANVL_Liberator", "ANVL_C8_Pisces", "ANVL_C8R_Pisces", "ANVL_C8X_Pisces_Expedition", "AEGS_Gladius", "DRAK_Cutlass_Black", "DRAK_Vulture", "MISC_Prospector", "RSI_Constellation_Andromeda" })
                         {
                             var previous = Art().Source;
                             window.ApplySnapshot(snapshot with { ShipClass = shipClass });
