@@ -58,3 +58,13 @@ $env:SCMOBIGLAS_TELEMETRY_ADDRESS = "http://127.0.0.1:2943"
 Edit the XML files in `src/StarCitizenMobiGlass.App/Templates`. The format supports states, pages, telemetry bindings, text, metric and rule elements. See [the template guide](docs/PANEL_TEMPLATES.md).
 
 See [the feature brief](docs/FEATURES.md) for the product scope and open questions.
+
+## Adding ships to an installed build
+
+In the extracted app's `Assets/Ships` folder, create a JSON file named after the telemetry class shown in Discovery (for example, `ANVL_Liberator.json`). Put the ship's nose-up transparent PNG in the same folder.
+
+```json
+{ "name": "Liberator", "image": "anvl_liberator.png" }
+```
+
+Restart the app to load the definition. Class matching ignores case. Variants can reference the same image. A name-only entry can omit `image`. An unlisted class displays its telemetry name. Keep your custom files when moving to a fresh installation.
