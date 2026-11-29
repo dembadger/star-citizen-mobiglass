@@ -1,4 +1,5 @@
 {
   "name": "Liberator",
-  "image": "anvl_liberator.png"
+  "image": "anvl_liberator.png",
+  "shieldLayout": "quadrant"
 }
