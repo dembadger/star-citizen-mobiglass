@@ -90,4 +90,19 @@
     onAccent="#FF19182B"
     info="#FFC9CDF5"
     art="#FFC3C4FF" />
+  <palette makers="Origin|Origin Jumpworks|Origin Jumpworks GmbH|ORIG"
+    accent="#FF519BC1"
+    background="#FF071216"
+    surface="#FF142A35"
+    text="#FFC4DBE5"
+    muted="#FF83A6B8"
+    line="#FF30576B"
+    positive="#FF79B6D0"
+    warning="#FFF1B970"
+    danger="#FFF36C93"
+    criticalBackground="#FF831636"
+    onCritical="#FFFFF0F4"
+    onAccent="#FF081820"
+    info="#FF94CAE0"
+    art="#FF8DBFD5" />
 </palettes>
