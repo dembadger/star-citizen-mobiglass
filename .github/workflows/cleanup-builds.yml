@@ -1,0 +1,41 @@
+name: Clean up old Windows builds
+on:
+  schedule:
+    - cron: '23 4 * * *'
+  workflow_dispatch:
+
+permissions:
+  actions: write
+  contents: read
+
+jobs:
+  cleanup:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Remove completed builds older than three days
+        env:
+          GH_TOKEN: ${{ github.token }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          repo="repos/$GITHUB_REPOSITORY"
+          gh api --paginate "$repo/actions/workflows/build.yml/runs?per_page=100" |
+            jq -s '[.[].workflow_runs[]]' > runs.json
+          gh api --paginate "$repo/tags?per_page=100" |
+            jq -s '[.[][] | .commit.sha]' > tagged.json
+
+          jq -r --slurpfile tags tagged.json '
+            (map(select(.head_branch == "main" and .conclusion == "success"))
+              | max_by(.run_number) | .id) as $keep
+            | .[]
+            | select(.status == "completed" and .id != $keep)
+            | select(.event == "workflow_dispatch" or .event == "push" or .event == "pull_request")
+            | select((.updated_at | fromdateiso8601) < (now - 3 * 86400))
+            | select(.head_sha as $sha | $tags[0] | index($sha) == null)
+            | .id
+          ' runs.json > expired.txt
+
+          while read -r id; do
+            echo "Deleting build run $id and its artifacts"
+            gh api --method DELETE "$repo/actions/runs/$id"
+          done < expired.txt
