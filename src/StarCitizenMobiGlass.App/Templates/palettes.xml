@@ -210,4 +210,19 @@
     onAccent="#FF081820"
     info="#FF94CAE0"
     art="#FF8DBFD5" />
+  <palette makers="Grey's|Grey’s|GLSN"
+    accent="#FFC7FD67"
+    background="#FF010801"
+    surface="#FF192810"
+    text="#FFE2F4C4"
+    muted="#FFA2BE82"
+    line="#FF577B36"
+    positive="#FFC0EE65"
+    warning="#FFFFE767"
+    danger="#FFFF6752"
+    criticalBackground="#FF9C3027"
+    onCritical="#FFFFF4DD"
+    onAccent="#FF112008"
+    info="#FFC3DDA6"
+    art="#FFE7E5D9" />
 </palettes>
