@@ -4,7 +4,7 @@ using System.Text.Json;
 
 namespace StarCitizenMobiGlass.App;
 
-public sealed record ShipDefinition(string Name, string? Image, string? ShieldLayout = null, string? ShieldType = null)
+public sealed record ShipDefinition(string Name, string? Image, string? ShieldLayout = null, string? ShieldType = null, string? Kind = null)
 {
     public string ResolvedShieldLayout => (ShieldType ?? ShieldLayout)?.ToLowerInvariant() switch
     {

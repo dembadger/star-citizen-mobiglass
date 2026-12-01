@@ -125,7 +125,8 @@ public sealed record TelemetrySnapshot(
         get
         {
             if (PlayerMode.Contains("EVA", StringComparison.OrdinalIgnoreCase)) return "eva";
-            if (PlayerMode.Contains("ON_FOOT", StringComparison.OrdinalIgnoreCase)) return "on-foot";
+            if ((PlayerMode.Equals("OnFoot", StringComparison.OrdinalIgnoreCase) || PlayerMode.Contains("ON_FOOT", StringComparison.OrdinalIgnoreCase))) return "on-foot";
+            if (ShipCatalog.Find(ShipClass)?.Kind == "ground") return "ground";
             if (ShipName != "No ship detected") return "ship";
             return "on-foot";
         }
