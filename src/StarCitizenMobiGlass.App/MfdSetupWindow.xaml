@@ -6,6 +6,11 @@
     <DockPanel Margin="20">
         <TextBlock DockPanel.Dock="Top" Text="MFD setup" FontSize="24" FontWeight="SemiBold" Margin="0,0,0,12"/>
         <StackPanel DockPanel.Dock="Top" Margin="0,0,0,12">
+            <TextBlock Text="Control window" Margin="0,0,0,4"/>
+            <WrapPanel Margin="0,0,0,10">
+                <CheckBox x:Name="MinimiseOnClose" Content="Minimise on close" Foreground="{StaticResource MainText}" Margin="0,0,18,0"/>
+                <CheckBox x:Name="MinimiseToTray" Content="Minimise to system tray" Foreground="{StaticResource MainText}"/>
+            </WrapPanel>
             <TextBlock Text="Player alert thresholds (%)" Margin="0,0,0,4"/>
             <WrapPanel>
                 <TextBlock Text="Hunger" VerticalAlignment="Center"/><TextBox x:Name="HungerLimit" Width="42" Margin="5,0,16,0"/>

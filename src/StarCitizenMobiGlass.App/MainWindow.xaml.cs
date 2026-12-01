@@ -1,4 +1,6 @@
+using System.ComponentModel;
 using System.IO;
+using Forms = System.Windows.Forms;
 using System.Windows;
 using System.Windows.Threading;
 
@@ -10,6 +12,9 @@ public partial class MainWindow : Window
     private readonly CancellationTokenSource _cancellation = new();
     private readonly DispatcherTimer _displayTimer = new() { Interval = TimeSpan.FromSeconds(3) };
     private readonly Dictionary<int, MfdPanelWindow> _mfdWindows = [];
+    private Forms.NotifyIcon? _trayIcon;
+    private WindowState _restoreState = WindowState.Normal;
+    private bool _quitting;
     private readonly TelemetryRecorder _recorder = new();
     private string? _capturePath;
     private int _markerCount;
@@ -25,6 +30,7 @@ public partial class MainWindow : Window
         _displayTimer.Start();
         Loaded += (_, _) =>
         {
+            if (_controls != null) return;
             _controls = new PanelControls(new System.Windows.Interop.WindowInteropHelper(this).Handle);
             _controls.SetBindings(_settings.Slots);
             _controls.PageRequested += (index, action) => _mfdWindows.GetValueOrDefault(index)?.Navigate(action);
@@ -232,8 +238,69 @@ public partial class MainWindow : Window
         ShieldsMetric.Value = snapshot.Shields;
     }
 
+    protected override void OnStateChanged(EventArgs e)
+    {
+        base.OnStateChanged(e);
+        if (WindowState != WindowState.Minimized)
+        {
+            _restoreState = WindowState;
+            return;
+        }
+        if (!_settings.MinimiseToTray || _quitting) return;
+
+        if (_trayIcon == null)
+        {
+            var menu = new Forms.ContextMenuStrip();
+            menu.Items.Add("Open control window", null, (_, _) => RestoreControlWindow());
+            menu.Items.Add("Quit", null, (_, _) => Quit());
+            _trayIcon = new Forms.NotifyIcon
+            {
+                Text = "Star Citizen mobiGlas",
+                Icon = System.Drawing.SystemIcons.Application,
+                ContextMenuStrip = menu
+            };
+            _trayIcon.DoubleClick += (_, _) => RestoreControlWindow();
+        }
+        _trayIcon.Visible = true;
+        Hide();
+    }
+
+    private void RestoreControlWindow()
+    {
+        Show();
+        WindowState = _restoreState;
+        Activate();
+        if (_trayIcon != null) _trayIcon.Visible = false;
+    }
+
+    private void Quit_Click(object sender, RoutedEventArgs e) => Quit();
+
+    private void Quit()
+    {
+        _quitting = true;
+        Close();
+    }
+
+    protected override void OnClosing(CancelEventArgs e)
+    {
+        base.OnClosing(e);
+        if (_quitting || !_settings.MinimiseOnClose || e.Cancel) return;
+        e.Cancel = true;
+        Dispatcher.InvokeAsync(() =>
+        {
+            if (!_quitting) WindowState = WindowState.Minimized;
+        });
+    }
+
     protected override void OnClosed(EventArgs e)
     {
+        _quitting = true;
+        if (_trayIcon != null)
+        {
+            _trayIcon.Visible = false;
+            _trayIcon.ContextMenuStrip?.Dispose();
+            _trayIcon.Dispose();
+        }
         _controls?.Dispose();
         _displayTimer.Stop();
         CloseMfds();
