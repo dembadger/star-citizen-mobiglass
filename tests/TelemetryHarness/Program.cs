@@ -185,6 +185,9 @@ internal static class SelfTest
         powerFrame.Vehicle.State.Power = null;
         Require(TelemetrySnapshot.From(powerFrame).SubsystemPower == "—", "An omitted power message is unavailable.");
         Require(ship.RadarAltitude == "42 m", "Radar altitude should be retained as a separate value.");
+        var spartan = ship with { ShipClass = "ANVL_Spartan" };
+        Require(spartan.ViewState == "ground", "The seated Spartan driver needs ground panels.");
+        Require((spartan with { PlayerMode = "OnFoot" }).ViewState == "on-foot", "Leaving the Spartan restores player panels.");
         Require(ship.ViewState == "ship", "Seated player with vehicle should select the ship state.");
 
         Console.WriteLine("PASS: XML templates load with pages and ship/on-foot/EVA states.");

@@ -63,7 +63,8 @@
     "name": "HM6 Spartan",
     "manufacturer": "Anvil",
     "image": "anvl_spartan.png",
-    "shieldType": "unknown"
+    "shieldType": "unknown",
+    "kind": "ground"
   },
   "ANVL_Terrapin_Medic": {
     "name": "Terrapin Medic",
@@ -75,19 +76,22 @@
     "name": "ATLS",
     "manufacturer": "Argo",
     "image": "argo_atls.png",
-    "shieldType": "unknown"
+    "shieldType": "unknown",
+    "kind": "ground"
   },
   "ARGO_ATLS_GEO": {
     "name": "ATLS GEO",
     "manufacturer": "Argo",
     "image": "argo_atls_geo.png",
-    "shieldType": "unknown"
+    "shieldType": "unknown",
+    "kind": "ground"
   },
   "ARGO_ATLS_GEO_IKTI_NTLS": {
     "name": "ATLS IKTI Akuma",
     "manufacturer": "Argo",
     "image": "argo_atls_geo_ikti_ntls.png",
-    "shieldType": "unknown"
+    "shieldType": "unknown",
+    "kind": "ground"
   },
   "ARGO_MOLE": {
     "name": "MOLE",
@@ -152,13 +156,15 @@
     "name": "Dragonfly Black",
     "manufacturer": "Drake",
     "image": "drak_dragonfly.png",
-    "shieldType": "unknown"
+    "shieldType": "unknown",
+    "kind": "ground"
   },
   "DRAK_Dragonfly_Pink": {
     "name": "Dragonfly Starkitten Edition",
     "manufacturer": "Drake",
     "image": "drak_dragonfly_pink.png",
-    "shieldType": "unknown"
+    "shieldType": "unknown",
+    "kind": "ground"
   },
   "DRAK_Golem": {
     "name": "Golem",
@@ -218,19 +224,22 @@
     "name": "MTC",
     "manufacturer": "Greycat",
     "image": "grin_mtc.png",
-    "shieldType": "unknown"
+    "shieldType": "unknown",
+    "kind": "ground"
   },
   "GRIN_PTV": {
     "name": "PTV",
     "manufacturer": "Greycat",
     "image": "grin_ptv.png",
-    "shieldType": "unknown"
+    "shieldType": "unknown",
+    "kind": "ground"
   },
   "GRIN_UTV": {
     "name": "UTV",
     "manufacturer": "Greycat",
     "image": "grin_utv.png",
-    "shieldType": "unknown"
+    "shieldType": "unknown",
+    "kind": "ground"
   },
   "MISC_Hull_B": {
     "name": "Hull B",
@@ -260,7 +269,8 @@
     "name": "Pulse",
     "manufacturer": "Mirai",
     "image": "mrai_pulse.png",
-    "shieldType": "unknown"
+    "shieldType": "unknown",
+    "kind": "ground"
   },
   "ORIG_M80": {
     "name": "M80",
@@ -296,19 +306,22 @@
     "name": "Ursa Medivac",
     "manufacturer": "RSI",
     "image": "rsi_ursa_medivac.png",
-    "shieldType": "unknown"
+    "shieldType": "unknown",
+    "kind": "ground"
   },
   "RSI_Ursa_Rover": {
     "name": "Ursa",
     "manufacturer": "RSI",
     "image": "rsi_ursa_rover.png",
-    "shieldType": "unknown"
+    "shieldType": "unknown",
+    "kind": "ground"
   },
   "TMBL_Cyclone": {
     "name": "Cyclone",
     "manufacturer": "Tumbril",
     "image": "tmbl_cyclone.png",
-    "shieldType": "unknown"
+    "shieldType": "unknown",
+    "kind": "ground"
   },
   "VNCL_Scythe": {
     "name": "Scythe",
@@ -320,7 +333,8 @@
     "name": "Nox",
     "manufacturer": "Aopoa",
     "image": "xian_nox.png",
-    "shieldType": "unknown"
+    "shieldType": "unknown",
+    "kind": "ground"
   },
   "XIAN_Scout": {
     "name": "Khartu-al",

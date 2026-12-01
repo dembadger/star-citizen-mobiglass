@@ -209,7 +209,7 @@ public partial class MainWindow : Window
         foreach (var window in _mfdWindows.Values.ToArray())
             window.ApplySnapshot(snapshot);
 
-        PlayerModeText.Text = snapshot.PlayerMode;
+        PlayerModeText.Text = snapshot.ViewState == "ground" ? "Ground vehicle" : snapshot.PlayerMode;
         HealthMetric.Value = snapshot.Health;
         OxygenMetric.Value = snapshot.Oxygen;
         HungerMetric.Value = snapshot.Hunger;
