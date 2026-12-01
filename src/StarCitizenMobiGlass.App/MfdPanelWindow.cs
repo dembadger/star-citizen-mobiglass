@@ -30,7 +30,7 @@ public sealed class MfdPanelWindow : Window
     private PanelPage? _page;
     private TelemetrySnapshot? _snapshot;
 
-    public MfdPanelWindow(PanelTemplate template, DisplayInfo display, int rotation, bool fullscreen, Dictionary<string, string>? selectedPages = null, AlertThresholds? thresholds = null)
+    public MfdPanelWindow(PanelTemplate template, DisplayInfo display, int rotation, bool fullscreen, Dictionary<string, string>? selectedPages = null, AlertThresholds? thresholds = null, bool alwaysOnTop = false)
     {
         _alerts = new PlayerAlertStrip(thresholds ?? new());
         _selectedPages = selectedPages ?? new();
@@ -44,7 +44,7 @@ public sealed class MfdPanelWindow : Window
         WindowStyle = fullscreen ? WindowStyle.None : WindowStyle.SingleBorderWindow;
         ResizeMode = fullscreen ? ResizeMode.NoResize : ResizeMode.CanResize;
         ShowInTaskbar = !fullscreen;
-        Topmost = fullscreen;
+        Topmost = fullscreen || alwaysOnTop;
         ShowActivated = false;
         WindowStartupLocation = WindowStartupLocation.Manual;
         Width = display.Width;

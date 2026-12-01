@@ -214,15 +214,19 @@ internal static class SelfTest
                 var settings = new AppSettings();
                 Require(settings.Resolve([]).Count == 0, "All MFDs can be disabled.");
                 Array.Fill(settings.Slots, new MfdSlot(true, monitor.DeviceName, false));
+                settings.Slots[1] = settings.Slots[1] with { AlwaysOnTop = true };
+                settings = AppSettingsStore.Parse(System.Text.Json.JsonSerializer.Serialize(settings));
                 var windows = new List<MfdPanelWindow>();
                 try
                 {
                     foreach (var assignment in settings.Resolve([monitor]))
                     {
                         var panel = PanelTemplate.Load(Path.Combine(AppContext.BaseDirectory, "Templates", "left-mfd.xml"));
-                        var window = new MfdPanelWindow(panel, assignment.Bounds, 0, false);
+                        var window = new MfdPanelWindow(panel, assignment.Bounds, 0, false,
+                            alwaysOnTop: settings.Slots[assignment.Index].AlwaysOnTop);
                         windows.Add(window);
                         window.Show();
+                        Require(window.Topmost == (assignment.Index == 1), "Only the pinned floating slot should reopen on top.");
                     }
                     Require(windows.Count == 5 && windows.All(w => w.IsVisible), "Five floating MFDs should open together.");
                 }

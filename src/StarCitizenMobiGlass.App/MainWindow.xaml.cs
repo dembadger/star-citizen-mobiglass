@@ -166,7 +166,7 @@ public partial class MainWindow : Window
             foreach (var (index, bounds, fullscreen) in assignments)
             {
                 var template = PanelTemplate.Load(Path.Combine(directory, index == 1 ? "right-mfd.xml" : "left-mfd.xml"));
-                var window = new MfdPanelWindow(template, bounds, _settings.Slots[index].Rotation, fullscreen, _settings.Slots[index].SelectedPages, _settings.Alerts)
+                var window = new MfdPanelWindow(template, bounds, _settings.Slots[index].Rotation, fullscreen, _settings.Slots[index].SelectedPages, _settings.Alerts, _settings.Slots[index].AlwaysOnTop)
                 {
                     Title = $"mobiGlas · MFD {index + 1}"
                 };
