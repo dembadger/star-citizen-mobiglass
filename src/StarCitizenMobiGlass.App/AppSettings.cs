@@ -18,6 +18,8 @@ public sealed record MfdSlot(bool Enabled = false, string? Display = null, bool?
 
 public sealed class AppSettings
 {
+    public bool MinimiseOnClose { get; set; }
+    public bool MinimiseToTray { get; set; }
     public AlertThresholds Alerts { get; set; } = new();
     public const int SlotCount = 5;
     public MfdSlot[] Slots { get; set; } = Enumerable.Range(0, SlotCount).Select(_ => new MfdSlot()).ToArray();
@@ -109,6 +111,8 @@ public static class AppSettingsStore
         using var document = JsonDocument.Parse(json);
         var root = document.RootElement;
         var settings = new AppSettings();
+        settings.MinimiseOnClose = root.TryGetProperty(nameof(AppSettings.MinimiseOnClose), out var close) && close.ValueKind == JsonValueKind.True;
+        settings.MinimiseToTray = root.TryGetProperty(nameof(AppSettings.MinimiseToTray), out var tray) && tray.ValueKind == JsonValueKind.True;
         if (root.TryGetProperty("Alerts", out var alerts) && alerts.Deserialize<AlertThresholds>() is { Valid: true } thresholds)
             settings.Alerts = thresholds;
         if (root.TryGetProperty("Slots", out var slots))

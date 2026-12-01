@@ -13,6 +13,8 @@ public partial class MfdSetupWindow : Window
     public MfdSetupWindow(AppSettings settings, PanelControls controls)
     {
         InitializeComponent();
+        MinimiseOnClose.IsChecked = settings.MinimiseOnClose;
+        MinimiseToTray.IsChecked = settings.MinimiseToTray;
         HungerLimit.Text = settings.Alerts.Hunger.ToString();
         ThirstLimit.Text = settings.Alerts.Thirst.ToString();
         OxygenLimit.Text = settings.Alerts.Oxygen.ToString();
@@ -80,7 +82,13 @@ public partial class MfdSetupWindow : Window
             if (!int.TryParse(HungerLimit.Text, out var hunger) || !int.TryParse(ThirstLimit.Text, out var thirst) ||
                 !int.TryParse(OxygenLimit.Text, out var oxygen) || !new AlertThresholds(hunger, thirst, oxygen).Valid)
                 throw new ArgumentException("Alert thresholds must be whole percentages from 1 to 99.");
-            var settings = new AppSettings { Alerts = new(hunger, thirst, oxygen), Slots = _slots.Select(slot => slot.Save()).ToArray() };
+            var settings = new AppSettings
+            {
+                MinimiseOnClose = MinimiseOnClose.IsChecked == true,
+                MinimiseToTray = MinimiseToTray.IsChecked == true,
+                Alerts = new(hunger, thirst, oxygen),
+                Slots = _slots.Select(slot => slot.Save()).ToArray()
+            };
             settings.Resolve(DisplayDiscovery.GetDisplays());
             AppSettingsStore.Save(settings);
             SavedSettings = settings;
