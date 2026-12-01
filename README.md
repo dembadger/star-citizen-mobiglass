@@ -6,6 +6,12 @@ The current discovery build reads the local telemetry stream at `127.0.0.1:2942`
 
 The app is separate from InfoPanel; InfoPanel may remain useful for PC hardware telemetry. Telemetry access is read-only.
 
+## Org testing on Windows x64
+
+Open [Releases](https://github.com/dembadger/star-citizen-mobiglass/releases), select the newest org prerelease, and download its Setup.exe. Close any portable copy before launching the installed app. Configure your panels with **Set Up**. Installed candidates check for updates at startup and apply downloaded updates on a later launch. An offline machine continues using its installed build. Keep custom XML and artwork backed up outside the install directory. The portable Actions download is also available for testing a specific revision.
+
+For a first test, start the simulator with the game closed. Check the on-foot Environment page, board the Anvil Spartan, then switch to the Polaris. Check each MFD changes state and remembers its page when you return. Close the simulator before starting LIVE or PTU. Include the RC version, game build, vehicle class, expected reading and actual reading in a bug report. Review recordings for player information before sharing them publicly.
+
 ## Download the Windows build
 
 Open the repository's **Actions** tab, choose **Build → Run workflow**, and select `main` or the feature branch you want to test. When the run succeeds, download the `StarCitizenMobiGlass-win-x64` artifact. Extract the ZIP and run `StarCitizenMobiGlass.exe`. The artifact is self-contained and does not require installing the .NET runtime. Workflow artifacts are retained for 14 days.

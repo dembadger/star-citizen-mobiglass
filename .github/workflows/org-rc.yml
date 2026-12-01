@@ -1,0 +1,65 @@
+name: Publish org release candidate
+on:
+  workflow_dispatch:
+    inputs:
+      version:
+        description: 'Release candidate version (for example 0.1.0-rc.1)'
+        required: true
+        type: string
+permissions:
+  contents: read
+concurrency:
+  group: publish-org-rc
+  cancel-in-progress: false
+jobs:
+  package:
+    if: github.ref == 'refs/heads/main'
+    runs-on: windows-latest
+    env:
+      RC_VERSION: ${{ inputs.version }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: 10.0.x
+      - name: Validate release candidate version
+        shell: pwsh
+        run: |
+          if ($env:RC_VERSION -cnotmatch '^(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)-rc\.[1-9][0-9]*$') { throw "Invalid RC version" }
+      - run: dotnet run --project tests/TelemetryHarness/TelemetryHarness.csproj -c Release -- --self-test
+      - run: dotnet publish src/StarCitizenMobiGlass.App/StarCitizenMobiGlass.App.csproj -c Release -r win-x64 --self-contained true -o publish -p:Version=$env:RC_VERSION
+      - run: dotnet tool install --global vpk --version 1.2.161
+      - run: vpk pack --packId StarCitizenMobiGlass --packVersion $env:RC_VERSION --packDir publish --mainExe StarCitizenMobiGlass.exe --channel org-rc
+      - uses: actions/upload-artifact@v4
+        with:
+          name: org-rc
+          path: |
+            Releases/*-Setup.exe
+            Releases/*-full.nupkg
+            Releases/releases.org-rc.json
+          if-no-files-found: error
+          retention-days: 3
+  release:
+    needs: package
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: org-rc
+          path: release
+      - name: Publish complete prerelease
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          RC_VERSION: ${{ inputs.version }}
+        run: |
+          set -eu
+          test -s release/releases.org-rc.json
+          test -s release/*-Setup.exe
+          test -s release/*-full.nupkg
+          gh release create "v$RC_VERSION" release/* --target "$GITHUB_SHA" --title "Org test $RC_VERSION" --notes "Install the Windows x64 Setup.exe. Existing org RC installs update on the next launch after download." --prerelease --draft
+          gh release edit "v$RC_VERSION" --draft=false --prerelease
