@@ -40,6 +40,7 @@
                                     <TextBlock Text="Display"/>
                                     <ComboBox ItemsSource="{Binding Displays}" SelectedValue="{Binding Display}" SelectedValuePath="DeviceName" DisplayMemberPath="DisplayLabel"/>
                                     <CheckBox Content="Fullscreen MFD" IsChecked="{Binding Fullscreen}" Foreground="{StaticResource MainText}" Margin="0,8"/>
+                                    <CheckBox Content="Always on top" IsChecked="{Binding AlwaysOnTop}" IsEnabled="{Binding Floating}" Foreground="{StaticResource MainText}" Margin="0,0,0,8"/>
                                     <UniformGrid Columns="4">
                                         <StackPanel><TextBlock Text="Rotation"/><ComboBox ItemsSource="{Binding Rotations}" SelectedItem="{Binding Rotation}"/></StackPanel>
                                         <StackPanel IsEnabled="{Binding Floating}"><TextBlock Text="X (px)"/><TextBox Text="{Binding X, UpdateSourceTrigger=PropertyChanged}"/></StackPanel>

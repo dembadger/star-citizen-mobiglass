@@ -142,6 +142,7 @@ public sealed class SlotEditor : INotifyPropertyChanged
         set { _fullscreen = value; Notify(nameof(Fullscreen)); Notify(nameof(Floating)); }
     }
     public bool Floating => !Fullscreen;
+    public bool AlwaysOnTop { get; set; }
 
     public SlotEditor(int index, MfdSlot slot, IReadOnlyList<DisplayInfo> displays)
     {
@@ -153,6 +154,7 @@ public sealed class SlotEditor : INotifyPropertyChanged
         var display = displays.FirstOrDefault(d => d.DeviceName == slot.Display);
         _fullscreen = slot.Fullscreen ?? (display != null && PanelPlacement.DefaultFullscreen(display, slot.Placement));
         Rotation = slot.Rotation;
+        AlwaysOnTop = slot.AlwaysOnTop;
         foreach (var action in Actions)
             if (slot.BindingFor(action) is { } binding) Bindings[action] = binding;
         X = slot.Placement?.X.ToString() ?? "";
@@ -179,7 +181,7 @@ public sealed class SlotEditor : INotifyPropertyChanged
                 throw new ArgumentException($"{Label}: enter whole pixels for placement or leave all three fields blank.");
             else placement = _original.Placement;
         }
-        return new MfdSlot(Enabled, Display ?? _original.Display, Fullscreen, Rotation, placement, Bindings: new(Bindings)) { SelectedPages = _original.SelectedPages };
+        return new MfdSlot(Enabled, Display ?? _original.Display, Fullscreen, Rotation, placement, Bindings: new(Bindings)) { AlwaysOnTop = AlwaysOnTop, SelectedPages = _original.SelectedPages };
     }
 
     public event PropertyChangedEventHandler? PropertyChanged;
