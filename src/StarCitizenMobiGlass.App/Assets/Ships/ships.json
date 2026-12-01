@@ -1,52 +1,331 @@
 {
+  "AEGS_Avenger_Titan": {
+    "name": "Avenger Titan",
+    "manufacturer": "Aegis",
+    "image": "aegs_avenger_titan.png",
+    "shieldType": "unknown"
+  },
   "AEGS_Gladius": {
     "name": "Gladius",
+    "manufacturer": "Aegis",
     "image": "aegs_gladius.png",
     "shieldType": "unknown"
   },
-  "ANVL_C8_Pisces": {
-    "name": "C8 Pisces",
-    "image": "anvl_c8_pisces.png",
+  "AEGS_Reclaimer": {
+    "name": "Reclaimer",
+    "manufacturer": "Aegis",
+    "image": "aegs_reclaimer.png",
+    "shieldType": "unknown"
+  },
+  "ANVL_Asgard": {
+    "name": "Asgard",
+    "manufacturer": "Anvil",
+    "image": "anvl_asgard.png",
     "shieldType": "unknown"
   },
   "ANVL_C8R_Pisces": {
     "name": "C8R Pisces Rescue",
+    "manufacturer": "Anvil",
     "image": "anvl_c8r_pisces.png",
     "shieldType": "unknown"
   },
   "ANVL_C8X_Pisces_Expedition": {
     "name": "C8X Pisces Expedition",
+    "manufacturer": "Anvil",
     "image": "anvl_c8x_pisces_expedition.png",
+    "shieldType": "unknown"
+  },
+  "ANVL_C8_Pisces": {
+    "name": "C8 Pisces",
+    "manufacturer": "Anvil",
+    "image": "anvl_c8_pisces.png",
+    "shieldType": "unknown"
+  },
+  "ANVL_Hornet_F7CM_Mk2": {
+    "name": "F7C-M Super Hornet Mk II",
+    "manufacturer": "Anvil",
+    "image": "anvl_hornet_f7cm_mk2.png",
     "shieldType": "unknown"
   },
   "ANVL_Liberator": {
     "name": "Liberator",
+    "manufacturer": "Anvil",
     "image": "anvl_liberator.png",
     "shieldType": "quadrant"
   },
+  "ANVL_Paladin": {
+    "name": "Paladin",
+    "manufacturer": "Anvil",
+    "image": "anvl_paladin.png",
+    "shieldType": "unknown"
+  },
+  "ANVL_Spartan": {
+    "name": "HM6 Spartan",
+    "manufacturer": "Anvil",
+    "image": "anvl_spartan.png",
+    "shieldType": "unknown"
+  },
+  "ANVL_Terrapin_Medic": {
+    "name": "Terrapin Medic",
+    "manufacturer": "Anvil",
+    "image": "anvl_terrapin_medic.png",
+    "shieldType": "unknown"
+  },
+  "ARGO_ATLS": {
+    "name": "ATLS",
+    "manufacturer": "Argo",
+    "image": "argo_atls.png",
+    "shieldType": "unknown"
+  },
+  "ARGO_ATLS_GEO": {
+    "name": "ATLS GEO",
+    "manufacturer": "Argo",
+    "image": "argo_atls_geo.png",
+    "shieldType": "unknown"
+  },
+  "ARGO_ATLS_GEO_IKTI_NTLS": {
+    "name": "ATLS IKTI Akuma",
+    "manufacturer": "Argo",
+    "image": "argo_atls_geo_ikti_ntls.png",
+    "shieldType": "unknown"
+  },
+  "ARGO_MOLE": {
+    "name": "MOLE",
+    "manufacturer": "Argo",
+    "image": "argo_mole.png",
+    "shieldType": "unknown"
+  },
+  "ARGO_MOLE_BTALA": {
+    "name": "MOLE Alliance",
+    "manufacturer": "Argo",
+    "image": "argo_mole.png",
+    "shieldType": "unknown"
+  },
+  "ARGO_MOLE_Teach": {
+    "name": "MOLE Teach's Special",
+    "manufacturer": "Argo",
+    "image": "argo_mole.png",
+    "shieldType": "unknown"
+  },
+  "ARGO_MPUV_1T": {
+    "name": "MPUV Tractor",
+    "manufacturer": "Argo",
+    "image": "argo_mpuv_1t.png",
+    "shieldType": "unknown"
+  },
+  "ARGO_MPUV_Transport": {
+    "name": "MPUV Personnel",
+    "manufacturer": "Argo",
+    "image": "argo_mpuv_transport.png",
+    "shieldType": "unknown"
+  },
+  "CNOU_Mustang_Alpha": {
+    "name": "Mustang Alpha",
+    "manufacturer": "Consolidated Outland",
+    "image": "cnou_mustang_alpha.png",
+    "shieldType": "unknown"
+  },
+  "DRAK_Clipper": {
+    "name": "Clipper",
+    "manufacturer": "Drake",
+    "image": "drak_clipper.png",
+    "shieldType": "unknown"
+  },
+  "DRAK_Command_Module": {
+    "name": "Command Module",
+    "manufacturer": "Drake",
+    "shieldType": "unknown"
+  },
   "DRAK_Cutlass_Black": {
     "name": "Cutlass Black",
+    "manufacturer": "Drake",
     "image": "drak_cutlass_black.png",
+    "shieldType": "unknown"
+  },
+  "DRAK_Cutlass_Red": {
+    "name": "Cutlass Red",
+    "manufacturer": "Drake",
+    "image": "drak_cutlass_red.png",
+    "shieldType": "unknown"
+  },
+  "DRAK_Dragonfly": {
+    "name": "Dragonfly Black",
+    "manufacturer": "Drake",
+    "image": "drak_dragonfly.png",
+    "shieldType": "unknown"
+  },
+  "DRAK_Dragonfly_Pink": {
+    "name": "Dragonfly Starkitten Edition",
+    "manufacturer": "Drake",
+    "image": "drak_dragonfly_pink.png",
+    "shieldType": "unknown"
+  },
+  "DRAK_Golem": {
+    "name": "Golem",
+    "manufacturer": "Drake",
+    "image": "drak_golem.png",
+    "shieldType": "unknown"
+  },
+  "DRAK_Golem_BTALA": {
+    "name": "Golem Alliance",
+    "manufacturer": "Drake",
+    "image": "drak_golem.png",
+    "shieldType": "unknown"
+  },
+  "DRAK_Golem_OX": {
+    "name": "Golem OX",
+    "manufacturer": "Drake",
+    "image": "drak_golem_ox.png",
+    "shieldType": "unknown"
+  },
+  "DRAK_Golem_Teach": {
+    "name": "Golem Teach's Special",
+    "manufacturer": "Drake",
+    "image": "drak_golem.png",
+    "shieldType": "unknown"
+  },
+  "DRAK_Ironclad_Assault": {
+    "name": "Ironclad Assault",
+    "manufacturer": "Drake",
+    "image": "drak_ironclad_assault.png",
+    "shieldType": "unknown"
+  },
+  "DRAK_Marauder": {
+    "name": "Marauder",
+    "manufacturer": "Drake",
+    "image": "drak_marauder.png",
     "shieldType": "unknown"
   },
   "DRAK_Vulture": {
     "name": "Vulture",
+    "manufacturer": "Drake",
     "image": "drak_vulture.png",
+    "shieldType": "unknown"
+  },
+  "GAMA_Hyun": {
+    "name": "Hyūn",
+    "manufacturer": "Gatac",
+    "image": "gama_hyun.png",
+    "shieldType": "unknown"
+  },
+  "GLSN_Shiv": {
+    "name": "Shiv",
+    "manufacturer": "Grey's",
+    "image": "glsn_shiv.png",
+    "shieldType": "unknown"
+  },
+  "GRIN_MTC": {
+    "name": "MTC",
+    "manufacturer": "Greycat",
+    "image": "grin_mtc.png",
+    "shieldType": "unknown"
+  },
+  "GRIN_PTV": {
+    "name": "PTV",
+    "manufacturer": "Greycat",
+    "image": "grin_ptv.png",
+    "shieldType": "unknown"
+  },
+  "GRIN_UTV": {
+    "name": "UTV",
+    "manufacturer": "Greycat",
+    "image": "grin_utv.png",
+    "shieldType": "unknown"
+  },
+  "MISC_Hull_B": {
+    "name": "Hull B",
+    "manufacturer": "MISC",
+    "image": "misc_hull_b.png",
     "shieldType": "unknown"
   },
   "MISC_Prospector": {
     "name": "Prospector",
+    "manufacturer": "MISC",
     "image": "misc_prospector.png",
+    "shieldType": "unknown"
+  },
+  "MISC_Prospector_BTALA": {
+    "name": "Prospector Alliance",
+    "manufacturer": "MISC",
+    "image": "misc_prospector.png",
+    "shieldType": "unknown"
+  },
+  "MISC_Starfarer": {
+    "name": "Starfarer",
+    "manufacturer": "MISC",
+    "image": "misc_starfarer.png",
+    "shieldType": "unknown"
+  },
+  "MRAI_Pulse": {
+    "name": "Pulse",
+    "manufacturer": "Mirai",
+    "image": "mrai_pulse.png",
+    "shieldType": "unknown"
+  },
+  "ORIG_M80": {
+    "name": "M80",
+    "manufacturer": "Origin",
+    "image": "orig_m80.png",
+    "shieldType": "unknown"
+  },
+  "RSI_Aurora_GS_SE": {
+    "name": "Aurora Mk I SE",
+    "manufacturer": "RSI",
+    "image": "rsi_aurora_gs_se.png",
     "shieldType": "unknown"
   },
   "RSI_Constellation_Andromeda": {
     "name": "Constellation Andromeda",
+    "manufacturer": "RSI",
     "image": "rsi_constellation_andromeda_gs.png",
     "shieldType": "unknown"
   },
   "RSI_Polaris": {
     "name": "Polaris",
+    "manufacturer": "RSI",
     "image": "rsi_polaris.png",
     "shieldType": "quadrant"
+  },
+  "RSI_Salvation": {
+    "name": "Salvation",
+    "manufacturer": "RSI",
+    "image": "rsi_salvation.png",
+    "shieldType": "unknown"
+  },
+  "RSI_Ursa_Medivac": {
+    "name": "Ursa Medivac",
+    "manufacturer": "RSI",
+    "image": "rsi_ursa_medivac.png",
+    "shieldType": "unknown"
+  },
+  "RSI_Ursa_Rover": {
+    "name": "Ursa",
+    "manufacturer": "RSI",
+    "image": "rsi_ursa_rover.png",
+    "shieldType": "unknown"
+  },
+  "TMBL_Cyclone": {
+    "name": "Cyclone",
+    "manufacturer": "Tumbril",
+    "image": "tmbl_cyclone.png",
+    "shieldType": "unknown"
+  },
+  "VNCL_Scythe": {
+    "name": "Scythe",
+    "manufacturer": "Vanduul",
+    "image": "vncl_scythe.png",
+    "shieldType": "unknown"
+  },
+  "XIAN_Nox": {
+    "name": "Nox",
+    "manufacturer": "Aopoa",
+    "image": "xian_nox.png",
+    "shieldType": "unknown"
+  },
+  "XIAN_Scout": {
+    "name": "Khartu-al",
+    "manufacturer": "Aopoa",
+    "image": "xian_scout.png",
+    "shieldType": "unknown"
   }
 }
