@@ -9,8 +9,8 @@
   </state>
   <state id="ground" when="ground" title="GROUND VEHICLE">
     <page src="Pages/ground-drive.xml" />
-    <page src="Pages/ship-systems.xml" />
     <page src="Pages/on-foot-environment.xml" />
+    <page src="Pages/ship-systems.xml" />
   </state>
   <state id="on-foot" when="on-foot" title="PLAYER / STATUS">
     <page src="Pages/on-foot-vitals.xml" />
