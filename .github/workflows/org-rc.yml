@@ -1,5 +1,10 @@
 name: Publish org release candidate
 on:
+  pull_request:
+    paths:
+      - '.github/workflows/org-rc.yml'
+      - 'src/StarCitizenMobiGlass.App/Program.cs'
+      - 'src/StarCitizenMobiGlass.App/StarCitizenMobiGlass.App.csproj'
   workflow_dispatch:
     inputs:
       version:
@@ -13,10 +18,10 @@ concurrency:
   cancel-in-progress: false
 jobs:
   package:
-    if: github.ref == 'refs/heads/main'
+    if: github.event_name == 'pull_request' || github.ref == 'refs/heads/main'
     runs-on: windows-latest
     env:
-      RC_VERSION: ${{ inputs.version }}
+      RC_VERSION: ${{ inputs.version || '0.1.0-rc.1' }}
     steps:
       - uses: actions/checkout@v4
         with:
@@ -42,6 +47,7 @@ jobs:
           if-no-files-found: error
           retention-days: 3
   release:
+    if: github.event_name == 'workflow_dispatch'
     needs: package
     runs-on: ubuntu-latest
     permissions:
