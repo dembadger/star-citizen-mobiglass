@@ -454,6 +454,7 @@ internal static class SelfTest
             foreach (var state in template.States.Where(state => state.When is "on-foot" or "eva"))
             {
                 var page = state.Pages.Single(page => page.Id == "vitals");
+                Require(state.Pages.Single(p => p.Id == "environment").Elements.Any(e => e.Bind == "environment.externalTemperature"), "Environment needs the ambient temperature binding.");
                 var suit = page.Elements.Single(element => element.Type == "suitWireframe");
                 Require(suit.Width > 0 && suit.Height > 0 && suit.X >= 0 && suit.Y >= 0
                     && suit.X + suit.Width <= template.DesignWidth && suit.Y + suit.Height <= template.DesignHeight,

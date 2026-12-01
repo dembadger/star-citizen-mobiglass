@@ -202,7 +202,7 @@ public sealed record TelemetrySnapshot(
                 VehicleMasterMode.Stealth => "STEALTH",
                 _ => "—"
             },
-            environment is not null && float.IsFinite(environment.ExternalTemperature)
+            environment?.HasExternalTemperature == true && float.IsFinite(environment.ExternalTemperature)
                 ? $"{environment.ExternalTemperature:0.#} °C" : "—",
             flightState?.HasGear == true ? flightState.Gear.ToString().ToUpperInvariant() : "—",
             instruments?.HasVerticalSpeedIndicator == true && float.IsFinite(instruments.VerticalSpeedIndicator)
