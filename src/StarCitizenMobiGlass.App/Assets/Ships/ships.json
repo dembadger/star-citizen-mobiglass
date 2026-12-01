@@ -95,6 +95,18 @@
     "image": "argo_mole.png",
     "shieldType": "unknown"
   },
+  "ARGO_MOLE_BTALA": {
+    "name": "MOLE Alliance",
+    "manufacturer": "Argo",
+    "image": "argo_mole.png",
+    "shieldType": "unknown"
+  },
+  "ARGO_MOLE_Teach": {
+    "name": "MOLE Teach's Special",
+    "manufacturer": "Argo",
+    "image": "argo_mole.png",
+    "shieldType": "unknown"
+  },
   "ARGO_MPUV_1T": {
     "name": "MPUV Tractor",
     "manufacturer": "Argo",
@@ -166,6 +178,12 @@
     "image": "drak_golem_ox.png",
     "shieldType": "unknown"
   },
+  "DRAK_Golem_Teach": {
+    "name": "Golem Teach's Special",
+    "manufacturer": "Drake",
+    "image": "drak_golem.png",
+    "shieldType": "unknown"
+  },
   "DRAK_Ironclad_Assault": {
     "name": "Ironclad Assault",
     "manufacturer": "Drake",
@@ -222,6 +240,12 @@
   },
   "MISC_Prospector": {
     "name": "Prospector",
+    "manufacturer": "MISC",
+    "image": "misc_prospector.png",
+    "shieldType": "unknown"
+  },
+  "MISC_Prospector_BTALA": {
+    "name": "Prospector Alliance",
     "manufacturer": "MISC",
     "image": "misc_prospector.png",
     "shieldType": "unknown"
