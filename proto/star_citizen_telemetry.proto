@@ -147,7 +147,7 @@ message ActorState {
 }
 
 message ActorEnvironment {
-  float external_temperature = 1;
+  optional float external_temperature = 1;
   float ambient_radiation_rate = 2;
   bool breathable_atmosphere = 3;
 }
