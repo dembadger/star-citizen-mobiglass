@@ -106,6 +106,7 @@ enum AnnunciatorState {
 message VehicleAnnunciator {
   AnnunciatorState wpn = 2;
   AnnunciatorState thr = 3;
+  optional VehicleMasterMode master_mode = 6;
 }
 
 message VehicleState {

@@ -340,6 +340,22 @@ internal static class SelfTest
                             CheckFrame(lowerPips, "MINOR", "NOMINAL", "ON");
                         window.ApplySnapshot(snapshot);
                         window.Navigate(TabAction.Tab3);
+                        // Minimal LIVE wire fragments: vehicle.state.annunciators.6 and flight.instruments.2.
+                        foreach (var (hex, mode, hydrogen) in new[]
+                        {
+                            ("1A0F120D3A02300242071A05150000803F", "SCM", "100%"),
+                            ("1A0F120D3A02300142071A05150000003F", "NAV", "50%"),
+                            ("1A0F120D3A02300242071A051500000000", "SCM", "0%"),
+                            ("1A0612043A02307F", "—", "—"),
+                            ("1A06120462020801", "NAV", "—")
+                        })
+                        {
+                            var liveFrame = StarCitizenMobiGlass.Telemetry.Generated.TelemetryStreamResponse.Parser
+                                .ParseFrom(Convert.FromHexString(hex));
+                            var live = TelemetrySnapshot.From(liveFrame);
+                            Require(live.MasterMode == mode && live.HydrogenFuel == hydrogen && live.QuantumFuel == "—",
+                                "Decode LIVE master mode and fractional hydrogen, preserving unavailable fuel.");
+                        }
                         var indicatorFrame = shipFrame.Clone();
                         foreach (int percent in new[] { 0, 25, 75, 100 })
                         {

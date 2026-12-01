@@ -192,9 +192,16 @@ public sealed record TelemetrySnapshot(
             AltitudeText(instruments is not null && instruments.HasAltitude ? instruments.Altitude : null),
             AltitudeText(instruments is not null && instruments.HasRadarAltitude ? instruments.RadarAltitude : null),
             instruments is null || !instruments.HasQuantumFuel ? "—" : $"{instruments.QuantumFuel:0.#}%",
-            instruments is null || !instruments.HasHydrogenFuel ? "—" : $"{instruments.HydrogenFuel:0.#}%",
+            instruments?.HasHydrogenFuel == true && instruments.HydrogenFuel is >= 0 and <= 1
+                ? $"{instruments.HydrogenFuel * 100:0}%" : "—",
             shield.HasValue ? $"{shield:0.#}%" : "—",
-            vehicle?.MasterMode?.Mode.ToString() ?? "—",
+            (vehicle?.Annunciators?.HasMasterMode == true ? vehicle.Annunciators.MasterMode : vehicle?.MasterMode?.Mode) switch
+            {
+                VehicleMasterMode.Scm => "SCM",
+                VehicleMasterMode.Navigation => "NAV",
+                VehicleMasterMode.Stealth => "STEALTH",
+                _ => "—"
+            },
             environment is not null && float.IsFinite(environment.ExternalTemperature)
                 ? $"{environment.ExternalTemperature:0.#} °C" : "—",
             flightState?.HasGear == true ? flightState.Gear.ToString().ToUpperInvariant() : "—",
