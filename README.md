@@ -2,7 +2,7 @@
 
 A configurable local companion display for Star Citizen, styled around mobiGlas and cockpit MFDs.
 
-The current discovery build reads the local telemetry stream at `127.0.0.1:2942`, inventories connected displays, and opens up to five configurable MFD windows. The windows use XML panel templates with automatic ship, on-foot and EVA states and selectable pages. Display assignments and per-screen content rotation are saved between runs.
+The current discovery build reads the local telemetry stream at `127.0.0.1:2942`, inventories connected displays, and opens up to five configurable MFD windows. The windows use XML panel templates with automatic ship, ground vehicle, on-foot and EVA states and selectable pages. Display assignments and per-screen content rotation are saved between runs.
 
 The app is separate from InfoPanel; InfoPanel may remain useful for PC hardware telemetry. Telemetry access is read-only.
 
@@ -24,13 +24,13 @@ Install the .NET 10 SDK, clone this repository, then run:
 dotnet run --project src/StarCitizenMobiGlass.App/StarCitizenMobiGlass.App.csproj
 ```
 
-The telemetry service must be running locally. On first run, enable the MFD slots you want and select their displays with **SET UP**. Once saved, the MFD windows reopen on those screens at the next app launch.
+The telemetry service must be running locally. On first run, enable the MFD slots you want and select their displays with **SET UP**. The enabled MFDs appear when the game or simulator supplies an active session. Use **Open MFDs** to preview them while idle.
 
 ## Panel windows and page controls
 
-In **Set Up**, select a monitor for each panel. **Fullscreen MFD** fills the selected display and aligns the square panel to the lower aperture. Clear it for a movable, resizable desktop window. Floating panels can share one monitor. Leave their placement blank for automatic tiling, or specify X, Y and size per window. Switch off a slot to close it and retain its settings.
+In **Set Up**, enable a slot and choose its monitor, **Layout pack** and **Base template**. For example, use **Default → Winwing** on MFD 1 and **Default → Wide dashboard** on MFD 2. Two slots can also use the same template and show different pages. **Fullscreen MFD** fills the selected display and aligns the square panel to the lower aperture. Clear it for a movable, resizable desktop window. Floating panels can share one monitor. Leave their placement blank for automatic tiling, or specify X, Y and size per window. Switch off a slot to close it and retain its settings.
 
-Choose **Next**, **Previous** or **Tab1–Tab5** in the panel's binding menu, then choose **Assign** and press the desired joystick button or keyboard shortcut. Select **Save & Open MFDs**. Next and Previous wrap through that panel's pages. Direct selection follows the bezel positions and ignores blanks. Choose a shortcut that is free in the game, because the companion observes the input in the background. With HidHide, bind a device the companion can see, such as a mapped vJoy button.
+Choose **Next**, **Previous** or **Tab1–Tab5** in the panel's binding menu, then choose **Assign** and press the desired joystick button or keyboard shortcut. Select **Save & Open MFDs**. Next and Previous wrap through the active state’s pages in the order defined by that slot’s template. Direct selection follows the bezel positions and ignores blanks. Choose a shortcut that is free in the game, because the companion observes the input in the background. With HidHide, bind a device the companion can see, such as a mapped vJoy button.
 
 ## Local telemetry simulator
 
@@ -61,7 +61,7 @@ $env:SCMOBIGLAS_TELEMETRY_ADDRESS = "http://127.0.0.1:2943"
 
 ## Panel templates
 
-Edit the XML files in `src/StarCitizenMobiGlass.App/Templates`. The format supports states, pages, telemetry bindings, text, metric and rule elements. See [the template guide](docs/PANEL_TEMPLATES.md).
+Choose a layout pack and base template for each slot in **Set Up**. The Default pack includes Winwing and Wide dashboard layouts. Use **Open packs folder** to install your own packs and **Refresh packs** to discover them. The format supports states, pages, telemetry bindings, text, metric and rule elements. See [the template guide](docs/PANEL_TEMPLATES.md).
 
 See [the feature brief](docs/FEATURES.md) for the product scope and open questions.
 

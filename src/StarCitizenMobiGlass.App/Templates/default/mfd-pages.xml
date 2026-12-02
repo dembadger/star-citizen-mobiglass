@@ -1,0 +1,24 @@
+<?xml version="1.0" encoding="utf-8"?>
+<catalog>
+  <state id="ship" when="ship" title="SHIP / MFD">
+    <page src="Pages/ship-flight.xml" />
+    <page src="Pages/ship-navigation.xml" />
+    <page src="Pages/ship-systems.xml" />
+    <page src="Pages/ship-fuel.xml" />
+    <page src="Pages/ship-landing.xml" />
+  </state>
+  <state id="ground" when="ground" title="GROUND VEHICLE">
+    <page src="Pages/ground-drive.xml" />
+    <page src="Pages/on-foot-environment.xml" />
+    <page src="Pages/ship-systems.xml" />
+  </state>
+  <state id="on-foot" when="on-foot" title="PLAYER / STATUS">
+    <page src="Pages/on-foot-vitals.xml" />
+    <page src="Pages/on-foot-environment.xml" />
+  </state>
+  <state id="eva" when="eva" title="PLAYER / EVA">
+    <page src="Pages/eva-vitals.xml" />
+    <page src="Pages/eva-environment.xml" />
+    <page src="Pages/eva-status.xml" />
+  </state>
+</catalog>

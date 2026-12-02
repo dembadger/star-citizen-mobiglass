@@ -1,11 +1,26 @@
 # XML panel templates
 
-The MFD windows load templates from the app's `Templates` directory. The first templates are `left-mfd.xml` and `right-mfd.xml`. Both reference `mfd-pages.xml`, which defines the states, pages and tab order for every stock MFD. Each layout lives in its own XML file under `Templates/Pages`. To add a tab, create a file with a `<page id="cargo" title="CARGO">` root and its display elements, then insert `<page src="Pages/cargo.xml" />` in the desired state. You can use the same reference in several states or directly inside a state in a standalone MFD file. Paths resolve from the panel template directory. Reference order is bezel tab order. Restart the app after editing. Each panel sets its own initial page with `<default state="ship" page="flight" />` and keeps its own current selection. Standalone templates can still define states inline.
+In **Set Up**, each enabled MFD has a **Layout pack** and a **Base template** selector. The Default pack includes Winwing (768 × 768) and Wide dashboard (1366 × 768). The design size controls the scaled panel surface. Floating windows can be resized. Each slot retains its placement, rotation, controls and remembered pages independently.
+
+## Create and share a pack
+
+To make a pack, copy the shipped `Templates/default` folder into **Open packs folder** (`%LocalAppData%/StarCitizenMobiGlass/Templates`). Change the pack ID and name in `pack.xml`. Give each base template a unique panel ID within its pack and set its name and design dimensions. Keep IDs stable across revisions. For example, use `Templates/bridge/pack.xml` with `standard.xml`, `wide.xml`, the catalogue and the `Pages/` folder alongside the manifest. To share it, zip the entire `bridge` folder. Recipients extract it directly into **Open packs folder** so the manifest is exactly one folder below the packs directory.
+
+```xml
+<pack id="bridge" name="Bridge" version="1">
+  <template src="standard.xml" />
+  <template src="wide.xml" />
+</pack>
+```
+
+Select **Refresh packs**, choose the pack and base template for each slot, and choose **Save & Open MFDs**. If a pack is missing from the list, check the folder depth, referenced filenames and that its pack ID differs from every installed pack, including `default`. Unavailable packs fall back to Default. An unavailable base template falls back to the first template in the pack. Existing installations start on Winwing and keep saved page IDs where the page exists.
+
+Each base template can list states inline or reference a catalogue in its folder. Add a page XML file under `Pages/` and reference it with `<page src="Pages/cargo.xml" />` in the desired state. Multiple templates can reference the same page. Reference order is tab order. For a working example, compare [the Winwing base](../src/StarCitizenMobiGlass.App/Templates/default/standard.xml), its [shared page catalogue](../src/StarCitizenMobiGlass.App/Templates/default/mfd-pages.xml) and [the wide base](../src/StarCitizenMobiGlass.App/Templates/default/wide.xml). The wide base substitutes a dashboard for the first ship page and reuses the other page files. Shared manufacturer palettes and ship art remain available across packs.
 
 ## Structure
 
 ```xml
-<panel id="left-mfd" designWidth="768" designHeight="768" background="#FF07131D">
+<panel id="standard" name="Winwing" designWidth="768" designHeight="768" background="#FF07131D">
   <state id="ship" when="ship" title="SHIP / FLIGHT">
     <page id="flight" title="FLIGHT">
       <text value="01 / FLIGHT" x="48" y="84" fontSize="22" color="#FF55DCEC" bold="true" />
@@ -17,8 +32,8 @@ The MFD windows load templates from the app's `Templates` directory. The first t
 ```
 
 - `panel` sets the template ID, reference canvas size and background.
-- `state` selects the relevant view automatically. Supported state keys are `ship`, `on-foot` and `eva`; an optional `when="*"` state is a fallback.
-- `page` defines a selectable page. Entering a state opens the panel’s configured default, falling back to the first page if no default is specified. Stock layouts reserve five top positions. Ship uses all five, on foot uses two and EVA uses three. Buttons occupy five equal columns aligned with the top bezel buttons. Shorter lists leave spare positions and extra pages wrap to another row. Page buttons appear above the canvas inside the bottom-aligned square aperture.
+- `state` selects the relevant view automatically. Supported state keys are `ship`, `ground`, `on-foot` and `eva`. An optional `when="*"` state is a fallback.
+- `page` defines a selectable page. A slot restores its remembered page ID when available. Otherwise it uses the base template’s default for the state (for example, `<default state="ship" page="flight" />` inside `panel`), or the first page if no default is specified. Stock layouts reserve five top positions. Ship uses all five, ground vehicles and EVA use three, and on foot uses two. Buttons occupy five equal columns aligned with the top bezel buttons. Shorter lists leave spare positions and extra pages wrap to another row. Tab1–Tab5 select the first five positions. Next and Previous also reach later pages.
 - `text`, `metric` and `rule` are the first supported elements. Coordinates and dimensions use the reference canvas.
 - Text and metrics can use `bind` to read a telemetry field. A text element can use `value` for static text.
 
@@ -41,7 +56,7 @@ Unknown bindings render as an em dash. Add new elements or binding names in the 
 
 ## Cockpit colours and shields
 
-Edit the shared `Templates/palettes.xml` file referenced by the catalog. Edit `<default>` for unknown manufacturers. Each palette inherits the default colours and can override `background`, `surface`, `accent`, `onAccent`, `text`, `muted`, `line`, `positive`, `warning`, `danger`, `criticalBackground`, `onCritical`, `info` and `art`. Pages can use those names directly, e.g. `color="muted"` for secondary readings. Add a `palette` with a pipe-separated `makers` list and an `accent` colour. Telemetry manufacturer names take priority, with the ship class prefix as a fallback. Use `color="accent"` on ship page elements. The default accent is cyan. The `shieldRing` element draws total shield charge clockwise from the top, around the ship artwork. Missing shield data hides the ring.
+The bundled manufacturer colours come from `Templates/palettes.xml`. To distribute colours with your pack, copy that file alongside its base templates. Set `palettes="palettes.xml"` on the `catalog` for catalogue-backed states or on the `panel` for inline states. Edit `<default>` for unknown manufacturers. Each palette inherits the default colours and can override `background`, `surface`, `accent`, `onAccent`, `text`, `muted`, `line`, `positive`, `warning`, `danger`, `criticalBackground`, `onCritical`, `info` and `art`. Pages can use those names directly, e.g. `color="muted"` for secondary readings. Add a `palette` with a pipe-separated `makers` list and an `accent` colour. Telemetry manufacturer names take priority, with the ship class prefix as a fallback. Use `color="accent"` on ship page elements. The default accent is cyan. The `shieldRing` element draws total shield charge clockwise from the top, around the ship artwork. Missing shield data hides the ring.
 
 ## Suit wireframe
 

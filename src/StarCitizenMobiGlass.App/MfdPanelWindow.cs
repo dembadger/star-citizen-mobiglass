@@ -64,8 +64,8 @@ public sealed class MfdPanelWindow : Window
         // The Winwing bezel exposes the bottom square of the portrait LCD.
         var aperture = new Grid
         {
-            Width = 768,
-            Height = 768,
+            Width = template.DesignWidth,
+            Height = template.DesignHeight,
             ClipToBounds = true,
             LayoutTransform = new RotateTransform(_rotation)
         };

@@ -6,6 +6,11 @@
     <DockPanel Margin="20">
         <TextBlock DockPanel.Dock="Top" Text="MFD setup" FontSize="24" FontWeight="SemiBold" Margin="0,0,0,12"/>
         <StackPanel DockPanel.Dock="Top" Margin="0,0,0,12">
+            <WrapPanel Margin="0,0,0,8">
+                <Button Content="Open packs folder" Click="OpenPacks_Click" Padding="8,4"/>
+                <Button Content="Refresh packs" Click="RefreshPacks_Click" Padding="8,4" Margin="8,0"/>
+            </WrapPanel>
+            <TextBlock x:Name="PackWarnings" TextWrapping="Wrap" Foreground="#FFFFBF87"/>
             <TextBlock Text="Control window" Margin="0,0,0,4"/>
             <WrapPanel Margin="0,0,0,10">
                 <CheckBox x:Name="MinimiseOnClose" Content="Minimise on close" Foreground="{StaticResource MainText}" Margin="0,0,18,0"/>
@@ -42,6 +47,14 @@
                                             </Style.Triggers>
                                         </Style>
                                     </StackPanel.Style>
+                                    <UniformGrid Columns="2" Margin="0,0,0,8">
+                                        <StackPanel Margin="0,0,6,0"><TextBlock Text="Layout pack"/>
+                                            <ComboBox ItemsSource="{Binding Packs}" SelectedItem="{Binding Pack}" DisplayMemberPath="Name"/>
+                                        </StackPanel>
+                                        <StackPanel><TextBlock Text="Base template"/>
+                                            <ComboBox ItemsSource="{Binding Templates}" SelectedItem="{Binding Template}" DisplayMemberPath="DisplayLabel"/>
+                                        </StackPanel>
+                                    </UniformGrid>
                                     <TextBlock Text="Display"/>
                                     <ComboBox ItemsSource="{Binding Displays}" SelectedValue="{Binding Display}" SelectedValuePath="DeviceName" DisplayMemberPath="DisplayLabel"/>
                                     <CheckBox Content="Fullscreen MFD" IsChecked="{Binding Fullscreen}" Foreground="{StaticResource MainText}" Margin="0,8"/>

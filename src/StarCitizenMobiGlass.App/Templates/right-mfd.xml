@@ -1,6 +1,0 @@
-<?xml version="1.0" encoding="utf-8"?>
-<panel id="right-mfd" designWidth="768" designHeight="768" background="#FF07131D" catalog="mfd-pages.xml">
-  <default state="ship" page="systems" />
-  <default state="on-foot" page="environment" />
-  <default state="eva" page="environment" />
-</panel>

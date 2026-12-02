@@ -226,7 +226,7 @@ internal static class SelfTest
                 {
                     foreach (var assignment in settings.Resolve([monitor]))
                     {
-                        var panel = PanelTemplate.Load(Path.Combine(AppContext.BaseDirectory, "Templates", "left-mfd.xml"));
+                        var panel = LayoutCatalog.Discover().Resolve("default").Resolve("standard");
                         var window = new MfdPanelWindow(panel, assignment.Bounds, 0, false,
                             alwaysOnTop: settings.Slots[assignment.Index].AlwaysOnTop);
                         windows.Add(window);
@@ -240,7 +240,7 @@ internal static class SelfTest
                 settings.Slots[3] = settings.Slots[3] with { Enabled = false };
                 Require(settings.Resolve([monitor]).Select(a => a.Index).SequenceEqual(new[] { 0, 2, 4 }),
                     "Sparse slots must retain their identities.");
-                var template = PanelTemplate.Load(Path.Combine(AppContext.BaseDirectory, "Templates", "left-mfd.xml"));
+                var template = LayoutCatalog.Discover().Resolve("default").Resolve("standard");
                 foreach (var fullscreen in new[] { false, true })
                 {
                     var pageSettings = new AppSettings();
@@ -433,6 +433,20 @@ internal static class SelfTest
                 """);
             File.WriteAllText(Path.Combine(custom.FullName, "cargo.xml"), """<page id="cargo" title="Cargo" />""");
             File.WriteAllText(Path.Combine(custom.FullName, "colours.xml"), """<palettes defaultAccent="#FFFF00FF" />""");
+            var folder = Directory.CreateDirectory(Path.Combine(custom.FullName, "my-pack")).FullName;
+            File.WriteAllText(Path.Combine(folder, "pack.xml"), """<pack id="crew" name="Crew"><template src="engineer.xml"/></pack>""");
+            File.WriteAllText(Path.Combine(folder, "engineer.xml"), """<panel id="engineer" designWidth="1200"><state id="all" when="*" title="Engineering"><page id="power" title="Power"/></state></panel>""");
+            var stock = Path.Combine(AppContext.BaseDirectory, "Templates");
+            var catalog = LayoutCatalog.Discover(stock, custom.FullName);
+            var slot = new SlotEditor(0, new MfdSlot(), Array.Empty<DisplayInfo>(), catalog);
+            slot.Pack = catalog.Resolve("crew");
+            slot.RefreshPacks(LayoutCatalog.Discover(stock, custom.FullName));
+            var saved = slot.Save();
+            Require(saved.PackId == "crew" && saved.TemplateId == "engineer", "Pack selection must survive refresh and save.");
+            Require(slot.Template.Accent("DRAK", null) == catalog.Packs[0].Templates[0].Accent("DRAK", null), "Packs inherit manufacturer colours.");
+            File.WriteAllText(Path.Combine(folder, "pack.xml"), "<broken");
+            var recovered = LayoutCatalog.Discover(stock, custom.FullName);
+            Require(recovered.Resolve("crew").Id == "default" && recovered.Warnings.Count == 1, "Invalid user pack must leave the stock pack available.");
             var customPanel = PanelTemplate.Load(Path.Combine(custom.FullName, "custom.xml"));
             Require(customPanel.States.Single().Pages.Single().Id == "cargo" &&
                 customPanel.Accent("unknown", "unknown") == "#FFFF00FF",
@@ -444,16 +458,18 @@ internal static class SelfTest
         }
 
         var directory = Path.Combine(AppContext.BaseDirectory, "Templates");
-        foreach (var name in new[] { "left-mfd.xml", "right-mfd.xml" })
+        var pack = LayoutCatalog.Discover(directory, Path.Combine(directory, "missing")).Resolve("default");
+        Require(pack.Templates.Count == 2 && pack.Resolve("missing").Id == "standard", "Default pack and fallback");
+        foreach (var template in pack.Templates)
         {
-            var template = PanelTemplate.Load(Path.Combine(directory, name));
+            var name = template.Id;
             var defaultPage = template.States.Single(state => state.When == "on-foot").DefaultPageId;
-            Require(defaultPage == (name == "left-mfd.xml" ? "vitals" : "environment"),
+            Require(defaultPage == "vitals",
                 $"{name} must restore its assigned on-foot page.");
             var ship = template.States.Single(state => state.When == "ship");
             Require(ship.Pages.Select(page => page.Id).SequenceEqual(new[] { "flight", "navigation", "systems", "fuel", "landing" }),
                 $"{name} must offer all ship tabs in the same order.");
-            Require(ship.DefaultPageId == (name == "left-mfd.xml" ? "flight" : "systems"), "Incorrect ship default.");
+            Require(ship.DefaultPageId == "flight", "Incorrect ship default.");
             var eva = template.States.Single(state => state.When == "eva");
             Require(eva.DefaultPageId == defaultPage, $"{name} should retain its on-foot default in EVA.");
             foreach (var state in template.States.Where(state => state.When is "on-foot" or "eva"))
@@ -469,7 +485,7 @@ internal static class SelfTest
             foreach (var binding in new[] { "player.health", "player.oxygen", "player.hunger", "player.thirst", "player.bodyTemperature", "player.heartRate" })
                 Require(vitals.Elements.Any(element => element.Binding == binding), $"Missing EVA vital {binding}.");
             Require(eva.Pages.Any(page => page.Id == "environment"), $"{name} needs an EVA environment page.");
-            Require(template.DesignWidth == 768 && template.DesignHeight == 768, $"{name} must use a square canvas.");
+            Require(template.DesignWidth == (name == "standard" ? 768 : 1366) && template.DesignHeight == 768, $"{name} design dimensions.");
             Require(template.States.Any(state => state.When == "ship"), $"{name} must define a ship state.");
             Require(template.States.Any(state => state.When == "on-foot"), $"{name} must define an on-foot state.");
             Require(template.States.Any(state => state.When == "eva"), $"{name} must define an EVA state.");

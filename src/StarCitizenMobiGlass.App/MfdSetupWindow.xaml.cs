@@ -19,11 +19,33 @@ public partial class MfdSetupWindow : Window
         ThirstLimit.Text = settings.Alerts.Thirst.ToString();
         OxygenLimit.Text = settings.Alerts.Oxygen.ToString();
         var displays = DisplayDiscovery.GetDisplays();
-        _slots = settings.Slots.Select((slot, i) => new SlotEditor(i, slot, displays)).ToArray();
+        var catalog = LayoutCatalog.Discover();
+        PackWarnings.Text = string.Join(Environment.NewLine, catalog.Warnings);
+        _slots = settings.Slots.Select((slot, i) => new SlotEditor(i, slot, displays, catalog)).ToArray();
         SlotsList.ItemsSource = _slots;
         controls.JoystickPressed += CaptureJoystick;
         Closed += (_, _) => controls.JoystickPressed -= CaptureJoystick;
         PreviewKeyDown += CaptureKey;
+    }
+
+    private void RefreshPacks_Click(object sender, RoutedEventArgs e)
+    {
+        var catalog = LayoutCatalog.Discover();
+        foreach (var slot in _slots) slot.RefreshPacks(catalog);
+        PackWarnings.Text = string.Join(Environment.NewLine, catalog.Warnings);
+    }
+
+    private void OpenPacks_Click(object sender, RoutedEventArgs e)
+    {
+        try
+        {
+            System.IO.Directory.CreateDirectory(LayoutCatalog.UserDirectory);
+            System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo(LayoutCatalog.UserDirectory) { UseShellExecute = true });
+        }
+        catch (Exception ex) when (ex is System.IO.IOException or UnauthorizedAccessException or Win32Exception)
+        {
+            ErrorText.Text = ex.Message;
+        }
     }
 
     private void Bind_Click(object sender, RoutedEventArgs e)
@@ -152,8 +174,45 @@ public sealed class SlotEditor : INotifyPropertyChanged
     public bool Floating => !Fullscreen;
     public bool AlwaysOnTop { get; set; }
 
-    public SlotEditor(int index, MfdSlot slot, IReadOnlyList<DisplayInfo> displays)
+    public IReadOnlyList<LayoutPack> Packs { get; private set; }
+    private LayoutPack _pack;
+    public LayoutPack Pack
     {
+        get => _pack;
+        set
+        {
+            if (value == null || ReferenceEquals(_pack, value)) return;
+            _pack = value;
+            Template = value.Templates[0];
+            Notify(nameof(Pack));
+            Notify(nameof(Templates));
+            Notify(nameof(Template));
+        }
+    }
+    public IReadOnlyList<PanelTemplate> Templates => Pack.Templates;
+    private PanelTemplate _template;
+    public PanelTemplate Template
+    {
+        get => _template;
+        set { if (value != null) _template = value; }
+    }
+
+    public void RefreshPacks(LayoutCatalog catalog)
+    {
+        var pack = catalog.Resolve(Pack.Id);
+        var template = pack.Resolve(Template.Id);
+        Packs = catalog.Packs;
+        Notify(nameof(Packs));
+        Pack = pack;
+        Template = template;
+        Notify(nameof(Template));
+    }
+
+    public SlotEditor(int index, MfdSlot slot, IReadOnlyList<DisplayInfo> displays, LayoutCatalog catalog)
+    {
+        Packs = catalog.Packs;
+        _pack = catalog.Resolve(slot.PackId);
+        _template = _pack.Resolve(slot.TemplateId);
         Label = $"MFD {index + 1}";
         Displays = displays;
         _original = slot;
@@ -189,7 +248,7 @@ public sealed class SlotEditor : INotifyPropertyChanged
                 throw new ArgumentException($"{Label}: enter whole pixels for placement or leave all three fields blank.");
             else placement = _original.Placement;
         }
-        return new MfdSlot(Enabled, Display ?? _original.Display, Fullscreen, Rotation, placement, Bindings: new(Bindings)) { AlwaysOnTop = AlwaysOnTop, SelectedPages = _original.SelectedPages };
+        return new MfdSlot(Enabled, Display ?? _original.Display, Fullscreen, Rotation, placement, Bindings: new(Bindings)) { PackId = Pack.Id, TemplateId = Template.Id, AlwaysOnTop = AlwaysOnTop, SelectedPages = _original.SelectedPages };
     }
 
     public event PropertyChangedEventHandler? PropertyChanged;

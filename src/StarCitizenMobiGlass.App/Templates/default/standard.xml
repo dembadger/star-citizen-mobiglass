@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
-<panel id="left-mfd" designWidth="768" designHeight="768" background="#FF07131D" catalog="mfd-pages.xml">
+<panel id="standard" name="Winwing" designWidth="768" designHeight="768" background="#FF07131D" catalog="mfd-pages.xml">
   <default state="ship" page="flight" />
   <default state="on-foot" page="vitals" />
   <default state="eva" page="vitals" />

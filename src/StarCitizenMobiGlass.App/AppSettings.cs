@@ -10,6 +10,8 @@ public sealed record MfdSlot(bool Enabled = false, string? Display = null, bool?
     Dictionary<TabAction, PageBinding>? Bindings = null)
 {
     public bool AlwaysOnTop { get; init; }
+    public string PackId { get; init; } = "default";
+    public string TemplateId { get; init; } = "standard";
     public Dictionary<string, string> SelectedPages { get; init; } = new();
 
     public PageBinding? BindingFor(TabAction action) =>
