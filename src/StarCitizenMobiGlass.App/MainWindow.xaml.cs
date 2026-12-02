@@ -294,7 +294,7 @@ public partial class MainWindow : Window
             _trayIcon = new Forms.NotifyIcon
             {
                 Text = "Star Citizen mobiGlas",
-                Icon = System.Drawing.SystemIcons.Application,
+                Icon = new System.Drawing.Icon(typeof(MainWindow), "Companion.ico"),
                 ContextMenuStrip = menu
             };
             _trayIcon.DoubleClick += (_, _) => RestoreControlWindow();
@@ -338,7 +338,9 @@ public partial class MainWindow : Window
         {
             _trayIcon.Visible = false;
             _trayIcon.ContextMenuStrip?.Dispose();
+            var icon = _trayIcon.Icon;
             _trayIcon.Dispose();
+            icon?.Dispose();
         }
         _controls?.Dispose();
         _displayTimer.Stop();
