@@ -80,3 +80,7 @@ Open `Assets/Ships/ships.json` beside the executable. Add an entry keyed by the 
 ```
 
 Restart the app to load your changes. Only the display name is required. Shield types are `bubble`, `quadrant`, and `unknown` (the default). XML panels can read the type through `ship.shieldLayout` and total charge through `ship.shields`. Unlisted ships use their telemetry names. Older per-ship JSON files still load; the central entry takes precedence for a matching class. Back up your edited catalog when upgrading.
+
+## Licence
+
+The companion’s original code is available under the [MIT License](LICENSE). Third-party materials, including ship artwork, retain their respective terms.
