@@ -50,7 +50,7 @@ A standalone, local Star Citizen companion display that recreates the feel and i
 
 ## Interaction
 
-- All MFDs offer the same tabs in the same order for a given state. Each MFD selects its page independently, including when several show the same page.
+- Each slot’s base template defines the tabs and their order for each state. Each MFD selects its page independently, including when several show the same page.
 
 - Support mode and page changes from mapped MFD buttons or keyboard shortcuts.
 - Provide a manual mode override for cases where telemetry is missing or the automatic state is wrong.
@@ -58,21 +58,21 @@ A standalone, local Star Citizen companion display that recreates the feel and i
 
 ## Future panel designer and template library
 
-- Ship the WinWing layouts as built-in presets. Let users start with a blank panel or duplicate a preset into their personal library, where edits survive app and preset updates.
+- Add editor commands for creating a blank panel and duplicating a bundled template into a personal pack.
 - Provide a visual editor for the existing XML templates. Let authors position, resize and align readouts and artwork, bind values to telemetry, and edit pages and state transitions. Preview the WinWing aperture or a floating window at a chosen size, using simulator data to check each state.
-- Give each enabled display a template picker with previews. Group templates by pack and show their supported states and intended dimensions so users can choose a layout for a physical MFD or a floating window. Remember the choice by display slot and stable template ID across restarts.
+- Extend the per-slot pack and base-template selectors with visual previews and a list of supported states.
 - Import and export a template pack as one versioned ZIP containing a manifest, XML templates and their referenced assets. Include pack and template IDs, author, version, asset credits and compatible template format version. Validate references and compatibility on import, and identify updates before replacing an installed pack.
 
 ## Configuration
 
-- Choose which displays receive which views.
+- Each MFD slot saves its display, layout pack and base template independently. The bundled Default pack includes Winwing and Wide dashboard. Users can install additional pack folders and refresh the list in Set Up. See [the template guide](PANEL_TEMPLATES.md).
 - Adjust layout, scale, rotation, margins, colors, alert thresholds and enabled telemetry fields.
 - Configure ship-class-to-layout mappings and default behavior for unknown ships.
 - Remember display arrangement and user overrides across restarts.
-- Remember the last active ship page for each MFD independently. Restore the left and right selections when returning to the same ship, including after an app restart. Use the template default for a new ship or a saved page that is no longer available.
+- Remember the last active ship page for each MFD independently. Restore each slot’s selection when returning to the same ship, including after an app restart. Use the template default for a new ship or a saved page that is no longer available.
 - Define panel layouts and content in XML templates, so new panels and pages can be added without hardcoding each layout into the app.
 - Let templates declare view states, pages, telemetry bindings, element positions, colors and typography.
-- Select states automatically from telemetry. Each panel supports a next-page shortcut or joystick button. Planned direct selection will target a page by its XML ID within the active state.
+- Select states automatically from telemetry. Each panel supports Next, Previous and direct Tab1–Tab5 keyboard or joystick bindings. Planned direct selection will target a page by its XML ID within the active state.
 
 ## Development and test harness
 
