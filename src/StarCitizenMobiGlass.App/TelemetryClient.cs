@@ -118,6 +118,8 @@ public sealed record TelemetrySnapshot(
     AnnunciatorState Thr = AnnunciatorState.Unspecified,
     bool? WeaponsOn = null, bool? EnginesOn = null, bool? GeneratorsOn = null, bool? EmittersOn = null)
 {
+    public bool HasGameplayData { get; init; }
+
     public string DisplayShipName => ShipCatalog.Find(ShipClass)?.Name ?? ShipName;
 
     public string ViewState
@@ -212,7 +214,10 @@ public sealed record TelemetrySnapshot(
             environment?.BreathableAtmosphere, vehicle?.Manufacturer ?? "", shield, DescribePower(vehicle?.Power),
             vehicle?.Annunciators?.Wpn ?? AnnunciatorState.Unspecified,
             vehicle?.Annunciators?.Thr ?? AnnunciatorState.Unspecified,
-            vehicle?.Power?.Weapons, vehicle?.Power?.Engines, vehicle?.Power?.ShieldGenerators, vehicle?.Power?.ShieldEmitters);
+            vehicle?.Power?.Weapons, vehicle?.Power?.Engines, vehicle?.Power?.ShieldGenerators, vehicle?.Power?.ShieldEmitters)
+        {
+            HasGameplayData = actorState != null || vitals != null || vehicle != null
+        };
     }
 
     private static string Lamp(AnnunciatorState state) => state switch
