@@ -4,8 +4,6 @@
 
 A standalone, local Star Citizen companion display that recreates the feel and information hierarchy of mobiGlas and ship cockpit MFDs. It reads the local telemetry stream and renders its own views.
 
-InfoPanel can continue to handle PC hardware monitoring. The new app owns Star Citizen presentation and mode selection.
-
 ## Core modes
 
 ### In a ship
