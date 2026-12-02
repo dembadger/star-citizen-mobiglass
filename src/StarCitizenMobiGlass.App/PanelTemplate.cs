@@ -20,9 +20,12 @@ public sealed record PanelTemplate(
         return ManufacturerPalettes.GetValueOrDefault(shipClass?.Split('_', 2)[0] ?? "") ?? DefaultPalette;
     }
 
+    public string Name { get; init; } = Id;
+    public string DisplayLabel => $"{Name} ({DesignWidth} × {DesignHeight})";
+
     public string Accent(string? maker, string? shipClass) => Palette(maker, shipClass)["accent"];
 
-    public static PanelTemplate Load(string path)
+    public static PanelTemplate Load(string path, string? sharedPalette = null)
     {
         var settings = new XmlReaderSettings { DtdProcessing = DtdProcessing.Prohibit, XmlResolver = null };
         using var reader = XmlReader.Create(path, settings);
@@ -49,7 +52,9 @@ public sealed record PanelTemplate(
             source = ReadReference(catalog, "catalog");
         }
         var palettes = (string?)source.Attribute("palettes") is { } palettePath
-            ? ReadReference(palettePath, "palettes") : source;
+            ? ReadReference(palettePath, "palettes")
+            : sharedPalette != null && source.Element("palette") == null && !source.Elements("default").Any(e => e.Attribute("state") == null) && source.Attribute("defaultAccent") == null
+                ? XElement.Load(sharedPalette) : source;
         var defaults = root.Elements("default").ToDictionary(item => Required(item, "state"), item => Required(item, "page"));
         var states = source.Elements("state").Select(state =>
         {
@@ -128,6 +133,7 @@ public sealed record PanelTemplate(
             (string?)root.Attribute("background") ?? "#FF07131D",
             states)
         {
+            Name = (string?)root.Attribute("name") ?? Required(root, "id"),
             DefaultPalette = defaultsByRole,
             ManufacturerPalettes = manufacturers
         };

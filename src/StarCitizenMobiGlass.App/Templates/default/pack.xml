@@ -1,0 +1,4 @@
+<pack id="default" name="Default" version="1">
+  <template src="standard.xml" />
+  <template src="wide.xml" />
+</pack>

@@ -1,0 +1,10 @@
+<page id="flight" title="OVERVIEW">
+  <text bind="ship.name" x="48" y="92" width="1260" fontSize="32" bold="true" />
+  <rule x="48" y="152" width="1260" color="line" />
+  <metric label="SPEED" bind="ship.speed" x="48" y="210" fontSize="40" />
+  <metric label="RADAR ALT" bind="ship.radarAltitude" x="48" y="390" fontSize="40" />
+  <shipTopView x="445" y="178" width="446" height="360" />
+  <metric label="SHIELDS" bind="ship.shields" x="990" y="205" fontSize="36" />
+  <metric label="HYDROGEN" bind="ship.hydrogenFuel" x="990" y="360" fontSize="36" />
+  <metric label="QUANTUM FUEL" bind="ship.quantumFuel" x="990" y="515" fontSize="36" />
+</page>

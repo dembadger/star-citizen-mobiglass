@@ -1,11 +1,24 @@
 # XML panel templates
 
-The MFD windows load templates from the app's `Templates` directory. The first templates are `left-mfd.xml` and `right-mfd.xml`. Both reference `mfd-pages.xml`, which defines the states, pages and tab order for every stock MFD. Each layout lives in its own XML file under `Templates/Pages`. To add a tab, create a file with a `<page id="cargo" title="CARGO">` root and its display elements, then insert `<page src="Pages/cargo.xml" />` in the desired state. You can use the same reference in several states or directly inside a state in a standalone MFD file. Paths resolve from the panel template directory. Reference order is bezel tab order. Restart the app after editing. Each panel sets its own initial page with `<default state="ship" page="flight" />` and keeps its own current selection. Standalone templates can still define states inline.
+In **Set Up**, each enabled MFD has a **Layout pack** and a **Base template** selector. The Default pack includes Winwing (768 × 768) and Wide dashboard (1366 × 768). The design size controls the scaled panel surface. Floating windows can be resized. Each slot retains its placement, rotation, controls and remembered pages independently.
+
+To make a pack, copy the shipped `Templates/default` folder into **Open packs folder** (`%LocalAppData%/StarCitizenMobiGlass/Templates`). Change the pack ID and name in `pack.xml`. Give each base template a unique panel ID within its pack and set its name and design dimensions. Keep IDs stable across revisions. A pack can be shared by distributing its folder.
+
+```xml
+<pack id="bridge" name="Bridge" version="1">
+  <template src="standard.xml" />
+  <template src="wide.xml" />
+</pack>
+```
+
+Select **Refresh packs**, choose the pack and base template for each slot, and save. Unavailable packs fall back to Default. An unavailable base template falls back to the first template in the pack. Existing installations start on Winwing and keep saved page IDs where the page exists.
+
+Each base template can list states inline or reference a catalogue in its folder. Add a page XML file under `Pages/` and reference it with `<page src="Pages/cargo.xml" />` in the desired state. Multiple templates can reference the same page. Reference order is tab order. Shared manufacturer palettes and ship art remain available across packs.
 
 ## Structure
 
 ```xml
-<panel id="left-mfd" designWidth="768" designHeight="768" background="#FF07131D">
+<panel id="standard" designWidth="768" designHeight="768" background="#FF07131D">
   <state id="ship" when="ship" title="SHIP / FLIGHT">
     <page id="flight" title="FLIGHT">
       <text value="01 / FLIGHT" x="48" y="84" fontSize="22" color="#FF55DCEC" bold="true" />
@@ -41,7 +54,7 @@ Unknown bindings render as an em dash. Add new elements or binding names in the 
 
 ## Cockpit colours and shields
 
-Edit the shared `Templates/palettes.xml` file referenced by the catalog. Edit `<default>` for unknown manufacturers. Each palette inherits the default colours and can override `background`, `surface`, `accent`, `onAccent`, `text`, `muted`, `line`, `positive`, `warning`, `danger`, `criticalBackground`, `onCritical`, `info` and `art`. Pages can use those names directly, e.g. `color="muted"` for secondary readings. Add a `palette` with a pipe-separated `makers` list and an `accent` colour. Telemetry manufacturer names take priority, with the ship class prefix as a fallback. Use `color="accent"` on ship page elements. The default accent is cyan. The `shieldRing` element draws total shield charge clockwise from the top, around the ship artwork. Missing shield data hides the ring.
+Edit the shared `Templates/palettes.xml` file. Edit `<default>` for unknown manufacturers. Each palette inherits the default colours and can override `background`, `surface`, `accent`, `onAccent`, `text`, `muted`, `line`, `positive`, `warning`, `danger`, `criticalBackground`, `onCritical`, `info` and `art`. Pages can use those names directly, e.g. `color="muted"` for secondary readings. Add a `palette` with a pipe-separated `makers` list and an `accent` colour. Telemetry manufacturer names take priority, with the ship class prefix as a fallback. Use `color="accent"` on ship page elements. The default accent is cyan. The `shieldRing` element draws total shield charge clockwise from the top, around the ship artwork. Missing shield data hides the ring.
 
 ## Suit wireframe
 

@@ -61,7 +61,7 @@ $env:SCMOBIGLAS_TELEMETRY_ADDRESS = "http://127.0.0.1:2943"
 
 ## Panel templates
 
-Edit the XML files in `src/StarCitizenMobiGlass.App/Templates`. The format supports states, pages, telemetry bindings, text, metric and rule elements. See [the template guide](docs/PANEL_TEMPLATES.md).
+Choose a layout pack and base template for each slot in **Set Up**. The Default pack includes Winwing and Wide dashboard layouts. Use **Open packs folder** to install your own packs and **Refresh packs** to discover them. The format supports states, pages, telemetry bindings, text, metric and rule elements. See [the template guide](docs/PANEL_TEMPLATES.md).
 
 See [the feature brief](docs/FEATURES.md) for the product scope and open questions.
 
