@@ -9,6 +9,7 @@
     <Nullable>enable</Nullable>
     <RootNamespace>StarCitizenMobiGlass.App</RootNamespace>
     <StartupObject>StarCitizenMobiGlass.App.Program</StartupObject>
+    <ApplicationIcon>Assets/Companion.ico</ApplicationIcon>
     <AssemblyName>StarCitizenMobiGlass</AssemblyName>
   </PropertyGroup>
 
@@ -26,6 +27,8 @@
   </ItemGroup>
 
   <ItemGroup>
+    <EmbeddedResource Include="Assets/Companion.ico" LogicalName="StarCitizenMobiGlass.App.Companion.ico" />
+    <Content Include="Assets/Companion-icon-LICENSE.txt" CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="PreserveNewest" ExcludeFromSingleFile="true" />
     <Content Include="Assets/Ships/*.png;Assets/Ships/*.json" CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="PreserveNewest" ExcludeFromSingleFile="true" />
     <Content Include="Templates/**/*.xml" ExcludeFromSingleFile="true" CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="PreserveNewest" />
   </ItemGroup>
