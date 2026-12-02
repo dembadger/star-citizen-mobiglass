@@ -42,6 +42,7 @@ public partial class MainWindow : Window
         Loaded += (_, _) =>
         {
             if (_controls != null) return;
+            _ = CheckForUpdateAsync(_cancellation.Token);
             _controls = new PanelControls(new System.Windows.Interop.WindowInteropHelper(this).Handle);
             _controls.SetBindings(_settings.Slots);
             _controls.PageRequested += (index, action) => _mfdWindows.GetValueOrDefault(index)?.Navigate(action);
@@ -288,6 +289,7 @@ public partial class MainWindow : Window
         {
             var menu = new Forms.ContextMenuStrip();
             menu.Items.Add("Open control window", null, (_, _) => RestoreControlWindow());
+            _trayUpdateItem = menu.Items.Add("", null, (_, _) => RestartForUpdate());
             menu.Items.Add("Quit", null, (_, _) => Quit());
             _trayIcon = new Forms.NotifyIcon
             {
@@ -297,6 +299,7 @@ public partial class MainWindow : Window
             };
             _trayIcon.DoubleClick += (_, _) => RestoreControlWindow();
         }
+        RefreshTrayUpdate();
         _trayIcon.Visible = true;
         Hide();
     }
