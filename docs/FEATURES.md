@@ -89,6 +89,11 @@ A standalone, local Star Citizen companion display that recreates the feel and i
 - During development, open the discovery console at startup for live telemetry and read-only inspection of the game’s available actions.
 - For distribution, start with the console hidden by default and provide a troubleshooting entry point that opens it on demand while the MFDs keep running.
 
+- Add two independent, saved preferences for the main control window:
+  - **Minimise on close** makes the window’s close button minimise it. With this option off, closing the window exits the app.
+  - **Minimise to system tray** hides the minimised window from the taskbar and provides a tray icon to reopen it for telemetry details or setup. With this option off, restore the minimised window from the taskbar.
+- With both options enabled, closing the control window sends it directly to the tray. Telemetry, button bindings and all open MFDs continue working while the control window is minimised. Provide an explicit **Exit** command in the control window and tray menu to quit the entire app.
+
 ## Data and reliability
 
 - Consume the local Star Citizen telemetry service read-only; do not write to or inject into the game.
