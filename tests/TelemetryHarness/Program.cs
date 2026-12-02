@@ -101,6 +101,7 @@ internal static class SelfTest
 {
     public static async Task RunAsync(string fixtureClass)
     {
+        Require(!TelemetrySnapshot.From(new()).HasGameplayData, "An empty frame must keep automatic panels idle.");
         VerifyTemplates();
         VerifyPanelWindows(fixtureClass);
         var port = ServerHost.FindFreePort();
@@ -138,6 +139,7 @@ internal static class SelfTest
 
         try
         {
+            Require(received.Values.All(snapshot => snapshot.HasGameplayData), "On-foot, EVA and ship frames must activate automatic panels.");
             recorder.Stop();
             using var file = File.OpenRead(capture);
             using var gzip = new System.IO.Compression.GZipStream(file, System.IO.Compression.CompressionMode.Decompress);

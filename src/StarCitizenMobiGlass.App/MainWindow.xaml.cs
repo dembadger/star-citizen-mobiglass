@@ -12,6 +12,8 @@ public partial class MainWindow : Window
     private readonly CancellationTokenSource _cancellation = new();
     private readonly DispatcherTimer _displayTimer = new() { Interval = TimeSpan.FromSeconds(3) };
     private readonly Dictionary<int, MfdPanelWindow> _mfdWindows = [];
+    private long? _lastGameplayTick;
+    private bool _preview;
     private Forms.NotifyIcon? _trayIcon;
     private WindowState _restoreState = WindowState.Normal;
     private bool _quitting;
@@ -26,7 +28,16 @@ public partial class MainWindow : Window
     {
         InitializeComponent();
         RefreshDisplays();
-        _displayTimer.Tick += (_, _) => RefreshDisplays();
+        _displayTimer.Tick += (_, _) =>
+        {
+            if (IsVisible && WindowState != WindowState.Minimized) RefreshDisplays();
+            if (_lastGameplayTick is long tick && Environment.TickCount64 - tick >= 10_000)
+            {
+                _lastGameplayTick = null;
+                _latestSnapshot = null;
+                CloseMfds();
+            }
+        };
         _displayTimer.Start();
         Loaded += (_, _) =>
         {
@@ -34,8 +45,6 @@ public partial class MainWindow : Window
             _controls = new PanelControls(new System.Windows.Interop.WindowInteropHelper(this).Handle);
             _controls.SetBindings(_settings.Slots);
             _controls.PageRequested += (index, action) => _mfdWindows.GetValueOrDefault(index)?.Navigate(action);
-            if (_settings.Slots.Any(slot => slot.Enabled))
-                LaunchMfds();
         };
 
         _telemetry.StatusChanged += status =>
@@ -156,11 +165,23 @@ public partial class MainWindow : Window
         {
             _settings = setup.SavedSettings;
             _controls.SetBindings(_settings.Slots);
-            LaunchMfds();
+            if (_preview || _lastGameplayTick.HasValue) LaunchMfds();
         }
     }
 
-    private void OpenMfds_Click(object sender, RoutedEventArgs e) => LaunchMfds();
+    private void OpenMfds_Click(object sender, RoutedEventArgs e)
+    {
+        if (_lastGameplayTick.HasValue)
+        {
+            LaunchMfds();
+            return;
+        }
+        _preview = !_preview;
+        if (_preview) LaunchMfds();
+        else CloseMfds();
+        _preview = _mfdWindows.Count > 0;
+        OpenMfdsButton.Content = _preview ? "END PREVIEW" : "OPEN MFDs";
+    }
 
     private void LaunchMfds()
     {
@@ -179,6 +200,7 @@ public partial class MainWindow : Window
                 _mfdWindows.Add(index, window);
                 window.PageRemembered += SavePageSelection;
                 window.Closed += (_, _) => _mfdWindows.Remove(index);
+                window.ShowActivated = false;
                 window.Show();
                 if (_latestSnapshot != null) window.ApplySnapshot(_latestSnapshot);
             }
@@ -211,9 +233,23 @@ public partial class MainWindow : Window
 
     private void ApplySnapshot(TelemetrySnapshot snapshot)
     {
-        _latestSnapshot = snapshot;
-        foreach (var window in _mfdWindows.Values.ToArray())
-            window.ApplySnapshot(snapshot);
+        if (_quitting) return;
+        if (snapshot.HasGameplayData)
+        {
+            var openPanels = !_lastGameplayTick.HasValue && !_preview;
+            _lastGameplayTick = Environment.TickCount64;
+            _latestSnapshot = snapshot;
+            if (_preview)
+            {
+                _preview = false;
+                OpenMfdsButton.Content = "OPEN MFDs";
+            }
+            if (openPanels && _settings.Slots.Any(slot => slot.Enabled)) LaunchMfds();
+            else
+            {
+                foreach (var window in _mfdWindows.Values.ToArray()) window.ApplySnapshot(snapshot);
+            }
+        }
 
         PlayerModeText.Text = snapshot.ViewState == "ground" ? "Ground vehicle" : snapshot.PlayerMode;
         HealthMetric.Value = snapshot.Health;
