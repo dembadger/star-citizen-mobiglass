@@ -1,5 +1,4 @@
-<panel id="winwing-alignment" name="Winwing aperture test" designWidth="768" designHeight="768" fullBleed="true" background="#FF000000">
-  <default background="#FF000000" />
+<panel id="winwing-alignment" name="Winwing aperture test" designWidth="768" designHeight="768" defaultAccent="#FFFFFFFF" fullBleed="true" background="#FF000000">
   <state id="all" when="*" title="Alignment">
     <page id="outline" title="Outline">
       <rule x="0" y="0" width="768" height="2" color="#FFFFFFFF" />
