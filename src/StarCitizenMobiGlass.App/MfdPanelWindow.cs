@@ -69,17 +69,19 @@ public sealed class MfdPanelWindow : Window
             ClipToBounds = true,
             LayoutTransform = new RotateTransform(_rotation)
         };
-        aperture.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto });
-        aperture.RowDefinitions.Add(new RowDefinition { Height = new GridLength(42) });
-        aperture.RowDefinitions.Add(new RowDefinition { Height = new GridLength(1, GridUnitType.Star) });
-        _pageButtons.Margin = new Thickness(12, 24, 12, 0);
-        aperture.Children.Add(_pageButtons);
-
         var pageView = new Viewbox { Stretch = Stretch.Uniform, Child = _canvas };
-        Grid.SetRow(pageView, 2);
+        if (!template.FullBleed)
+        {
+            aperture.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto });
+            aperture.RowDefinitions.Add(new RowDefinition { Height = new GridLength(42) });
+            aperture.RowDefinitions.Add(new RowDefinition { Height = new GridLength(1, GridUnitType.Star) });
+            _pageButtons.Margin = new Thickness(12, 24, 12, 0);
+            aperture.Children.Add(_pageButtons);
+            Grid.SetRow(_alerts, 1);
+            aperture.Children.Add(_alerts);
+            Grid.SetRow(pageView, 2);
+        }
         aperture.Children.Add(pageView);
-        Grid.SetRow(_alerts, 1);
-        aperture.Children.Add(_alerts);
         Content = new Viewbox
         {
             Stretch = Stretch.Uniform,
@@ -200,10 +202,13 @@ public sealed class MfdPanelWindow : Window
         _shieldRings.Clear();
         if (_state is null || _page is null) return;
 
-        var title = MakeText(_state.Title, 19, "accent", true);
-        Canvas.SetLeft(title, 44);
-        Canvas.SetTop(title, 34);
-        _canvas.Children.Add(title);
+        if (!_template.FullBleed)
+        {
+            var title = MakeText(_state.Title, 19, "accent", true);
+            Canvas.SetLeft(title, 44);
+            Canvas.SetTop(title, 34);
+            _canvas.Children.Add(title);
+        }
 
         foreach (var item in _page.Elements)
         {
