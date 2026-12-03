@@ -459,8 +459,12 @@ internal static class SelfTest
 
         var directory = Path.Combine(AppContext.BaseDirectory, "Templates");
         var pack = LayoutCatalog.Discover(directory, Path.Combine(directory, "missing")).Resolve("default");
-        Require(pack.Templates.Count == 2 && pack.Resolve("missing").Id == "standard", "Default pack and fallback");
-        foreach (var template in pack.Templates)
+        Require(pack.Templates.Count == 3 && pack.Resolve("missing").Id == "standard", "Default pack and fallback");
+        var alignment = pack.Resolve("winwing-alignment");
+        Require(alignment.FullBleed && alignment.DesignWidth == 768 && alignment.DesignHeight == 768 &&
+            alignment.States.Single().When == "*" && alignment.States.Single().Pages.Single().Elements.Count == 4,
+            "Winwing alignment needs the full square aperture in every telemetry state.");
+        foreach (var template in pack.Templates.Where(t => t.Id != alignment.Id))
         {
             var name = template.Id;
             var defaultPage = template.States.Single(state => state.When == "on-foot").DefaultPageId;

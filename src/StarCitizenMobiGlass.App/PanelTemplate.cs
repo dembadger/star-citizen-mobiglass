@@ -20,6 +20,7 @@ public sealed record PanelTemplate(
         return ManufacturerPalettes.GetValueOrDefault(shipClass?.Split('_', 2)[0] ?? "") ?? DefaultPalette;
     }
 
+    public bool FullBleed { get; init; }
     public string Name { get; init; } = Id;
     public string DisplayLabel => $"{Name} ({DesignWidth} × {DesignHeight})";
 
@@ -133,6 +134,7 @@ public sealed record PanelTemplate(
             (string?)root.Attribute("background") ?? "#FF07131D",
             states)
         {
+            FullBleed = Bool(root, "fullBleed", false),
             Name = (string?)root.Attribute("name") ?? Required(root, "id"),
             DefaultPalette = defaultsByRole,
             ManufacturerPalettes = manufacturers
