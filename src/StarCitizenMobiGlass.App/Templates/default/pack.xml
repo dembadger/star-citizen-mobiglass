@@ -4,4 +4,6 @@
   <template src="winwing-alignment.xml" />
   <template src="landscape-1280.xml" />
   <template src="landscape-1280-alignment.xml" />
+  <template src="landscape-1280x780.xml" />
+  <template src="landscape-1280x780-alignment.xml" />
 </pack>

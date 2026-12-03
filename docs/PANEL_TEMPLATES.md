@@ -8,9 +8,9 @@ In Set Up, select **Default → Winwing aperture test** for the Winwing slot, ke
 
 A base template can use `fullBleed="true"` to draw its page across the aperture without the tab row, alert strip or automatic state title.
 
-## 1280 × 800 landscape displays
+## 1280 × 800 and 1280 × 780 landscape displays
 
-In the Default pack select **Landscape dashboard (1280 × 800)** for normal use or **Landscape edge test (1280 × 800)** to see a two-pixel white perimeter on black. The dashboard includes ship, ground, on-foot and EVA pages. For a browser screen, enter fullscreen before checking the edges.
+In the Default pack select the **Landscape dashboard** matching the display’s resolution for normal use or the matching **Landscape edge test** to see a two-pixel white perimeter on black. The dashboard includes ship, ground, on-foot and EVA pages. For a browser screen, enter fullscreen before checking the edges.
 
 ## Create and share a pack
 
