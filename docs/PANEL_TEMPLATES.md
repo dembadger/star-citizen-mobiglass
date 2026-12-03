@@ -67,3 +67,9 @@ The bundled manufacturer colours come from `Templates/palettes.xml`. To distribu
 ## Suit wireframe
 
 Place `<suitWireframe x="274" y="166" width="220" height="454" color="#FF6599A6" />` on a page to draw the front of the suit at that position and size. It scales uniformly and uses a single neutral colour. Pair it with `player.health` for live overall health. The diagram does not indicate individual injuries.
+
+## Fit a panel to its bezel
+
+In **MFD Setup**, select the physical display and **Fullscreen MFD** for the slot. Assign keyboard shortcuts or joystick buttons to **OffsetLeft**, **OffsetRight**, **OffsetUp** and **OffsetDown** in that slot’s binding list. Each press moves the complete panel one display pixel in the direction you see, including with a rotated layout.
+
+Choose **Calibrate bezel…** and adjust the live outline from your usual seat. The four insets shrink the visible rectangle independently. X and Y shift the whole rectangle at its current size. The assigned buttons also work in this dialog. **Reset** zeros the six values. Choose **Use calibration**, then **Save & Open MFDs** to keep them. With a fullscreen panel open, further bound nudges apply immediately and are saved for that slot.
