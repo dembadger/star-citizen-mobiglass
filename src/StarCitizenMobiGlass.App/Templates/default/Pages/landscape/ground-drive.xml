@@ -1,0 +1,7 @@
+<page id="drive" title="DRIVE">
+  <text value="GROUND VEHICLE" x="48" y="84" fontSize="22" color="accent" bold="true" />
+  <text bind="ship.name" x="48" y="122" width="1182" fontSize="24" color="text" />
+  <rule x="48" y="170" width="1184" color="line" />
+  <metric label="SPEED" bind="ship.speed" x="60" y="215" fontSize="44" color="accent" />
+  <metric label="HEADING" bind="ship.heading" x="690" y="215" fontSize="40" color="text" />
+</page>

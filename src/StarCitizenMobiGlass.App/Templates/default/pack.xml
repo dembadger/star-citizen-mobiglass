@@ -2,4 +2,6 @@
   <template src="standard.xml" />
   <template src="wide.xml" />
   <template src="winwing-alignment.xml" />
+  <template src="landscape-1280.xml" />
+  <template src="landscape-1280-alignment.xml" />
 </pack>

@@ -8,6 +8,10 @@ In Set Up, select **Default → Winwing aperture test** for the Winwing slot, ke
 
 A base template can use `fullBleed="true"` to draw its page across the aperture without the tab row, alert strip or automatic state title.
 
+## 1280 × 800 landscape displays
+
+In the Default pack select **Landscape dashboard (1280 × 800)** for normal use or **Landscape edge test (1280 × 800)** to see a two-pixel white perimeter on black. The dashboard includes ship, ground, on-foot and EVA pages. For a browser screen, enter fullscreen before checking the edges.
+
 ## Create and share a pack
 
 To make a pack, copy the shipped `Templates/default` folder into **Open packs folder** (`%LocalAppData%/StarCitizenMobiGlass/Templates`). Change the pack ID and name in `pack.xml`. Give each base template a unique panel ID within its pack and set its name and design dimensions. Keep IDs stable across revisions. For example, use `Templates/bridge/pack.xml` with `standard.xml`, `wide.xml`, the catalogue and the `Pages/` folder alongside the manifest. To share it, zip the entire `bridge` folder. Recipients extract it directly into **Open packs folder** so the manifest is exactly one folder below the packs directory.
