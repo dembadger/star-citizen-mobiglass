@@ -7,7 +7,7 @@ using System.Windows.Media;
 
 namespace StarCitizenMobiGlass.App;
 
-public sealed class MfdPanelWindow : Window
+public sealed partial class MfdPanelWindow : Window
 {
     private const uint SwpNoActivate = 0x0010;
     private const uint SwpShowWindow = 0x0040;

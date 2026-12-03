@@ -55,6 +55,20 @@
                                             <ComboBox ItemsSource="{Binding Templates}" SelectedItem="{Binding Template}" DisplayMemberPath="DisplayLabel"/>
                                         </StackPanel>
                                     </UniformGrid>
+                                    <CheckBox Content="Remote browser screen" IsChecked="{Binding Remote}" Foreground="{StaticResource MainText}" Margin="0,4"/>
+                                    <StackPanel>
+                                        <StackPanel.Style><Style TargetType="StackPanel">
+                                            <Setter Property="Visibility" Value="Collapsed"/>
+                                            <Style.Triggers><DataTrigger Binding="{Binding Remote}" Value="True"><Setter Property="Visibility" Value="Visible"/></DataTrigger></Style.Triggers>
+                                        </Style></StackPanel.Style>
+                                        <TextBlock Text="Gaming PC network address"/>
+                                        <ComboBox ItemsSource="{Binding Addresses}" SelectedItem="{Binding Address}"/>
+                                        <TextBox Text="{Binding RemoteUrl, Mode=OneWay}" IsReadOnly="True" Margin="0,4"/>
+                                    </StackPanel>
+                                    <StackPanel>
+                                        <StackPanel.Style><Style TargetType="StackPanel">
+                                            <Style.Triggers><DataTrigger Binding="{Binding Remote}" Value="True"><Setter Property="Visibility" Value="Collapsed"/></DataTrigger></Style.Triggers>
+                                        </Style></StackPanel.Style>
                                     <TextBlock Text="Display"/>
                                     <ComboBox ItemsSource="{Binding Displays}" SelectedValue="{Binding Display}" SelectedValuePath="DeviceName" DisplayMemberPath="DisplayLabel"/>
                                     <CheckBox Content="Fullscreen MFD" IsChecked="{Binding Fullscreen}" Foreground="{StaticResource MainText}" Margin="0,8"/>
@@ -65,6 +79,7 @@
                                         <StackPanel IsEnabled="{Binding Floating}"><TextBlock Text="Y (px)"/><TextBox Text="{Binding Y, UpdateSourceTrigger=PropertyChanged}"/></StackPanel>
                                         <StackPanel IsEnabled="{Binding Floating}"><TextBlock Text="Size (px)"/><TextBox Text="{Binding Size, UpdateSourceTrigger=PropertyChanged}"/></StackPanel>
                                     </UniformGrid>
+                                    </StackPanel>
                                     <StackPanel Orientation="Horizontal" Margin="0,8,0,0">
                                         <ComboBox ItemsSource="{Binding Actions}" SelectedItem="{Binding SelectedAction}" Width="110" Margin="0,0,8,0"/>
                                         <Button Content="{Binding Caption}" Click="Bind_Click" Padding="8,3"/>

@@ -71,3 +71,9 @@ The bundled manufacturer colours come from `Templates/palettes.xml`. To distribu
 ## Suit wireframe
 
 Place `<suitWireframe x="274" y="166" width="220" height="454" color="#FF6599A6" />` on a page to draw the front of the suit at that position and size. It scales uniformly and uses a single neutral colour. Pair it with `player.health` for live overall health. The diagram does not indicate individual injuries.
+
+## Remote browser MFDs
+
+Enable a slot in **MFD setup**, tick **Remote browser screen**, choose its layout pack and base template, and select the gaming PC's LAN address. Choose **Save & Open MFDs**. Open the displayed URL on a browser on the same trusted network, for example `http://192.168.1.20:2943/mfd2` for MFD 2. Allow the companion through Windows Firewall on the private network if prompted. The URL serves anyone who can reach it on that interface.
+
+Use **Fullscreen** (or the browser's own fullscreen mode) and tap the rendered tab buttons. Each slot has independent page selection. Two browsers on the same slot share its page. Browser mode needs no Windows monitor assignment. The browser reconnects when that slot reopens. Touch controls only select companion pages.
