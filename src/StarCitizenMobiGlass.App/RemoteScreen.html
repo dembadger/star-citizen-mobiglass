@@ -1,0 +1,45 @@
+<!doctype html>
+<html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>mobiGlas MFD</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#000;color:#ddd;font:16px system-ui}main{height:100vh;height:100dvh;display:grid;place-items:center}img{display:block;max-width:100vw;max-height:100%;width:100%;height:100%;object-fit:contain;touch-action:manipulation}#surface{width:100%;height:100%;min-height:0;display:flex;align-items:center;justify-content:center}button,output{position:fixed;padding:.5rem;background:#172128;color:white;border:1px solid #52616a;border-radius:.3rem}button{right:.4rem;bottom:.4rem}output{top:50%;left:50%;transform:translate(-50%,-50%)}:fullscreen button{display:none}
+</style>
+<main><div id="surface"><img id="panel" alt="Remote MFD with touchable page tabs" hidden></div><output id="status">Connecting…</output><button id="full" type="button">Fullscreen</button></main>
+<script>
+const base = location.pathname.replace(/\/$/, '');
+const panel = document.querySelector('#panel');
+const status = document.querySelector('#status');
+const full = document.querySelector('#full');
+let imageUrl;
+async function refresh() {
+  try {
+    const response = await fetch(base + '/frame', {signal: AbortSignal.timeout(5000)});
+    if (!response.ok) throw Error();
+    const next = URL.createObjectURL(await response.blob());
+    panel.src = next;
+    await panel.decode();
+    URL.revokeObjectURL(imageUrl);
+    imageUrl = next;
+    panel.hidden = false;
+    status.hidden = true;
+  } catch {
+    status.textContent = 'Waiting for MFD…';
+    status.hidden = false;
+  }
+  setTimeout(refresh, document.hidden ? 2000 : 400);
+}
+panel.addEventListener('click', async event => {
+  if (!status.hidden) return;
+  const box = panel.getBoundingClientRect();
+  const scale = Math.min(box.width / panel.naturalWidth, box.height / panel.naturalHeight);
+  const width = panel.naturalWidth * scale;
+  const height = panel.naturalHeight * scale;
+  const x = (event.clientX - box.left - (box.width - width) / 2) / width;
+  const y = (event.clientY - box.top - (box.height - height) / 2) / height;
+  if (x < 0 || x > 1 || y < 0 || y > 1) return;
+  try { await fetch(base + '/tab?' + new URLSearchParams({x, y}), {method:'POST'}); } catch {}
+});
+full.hidden = !document.fullscreenEnabled;
+full.onclick = () => document.documentElement.requestFullscreen().catch(() => {});
+refresh();
+</script></html>

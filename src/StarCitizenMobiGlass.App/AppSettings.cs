@@ -9,6 +9,7 @@ public sealed record MfdSlot(bool Enabled = false, string? Display = null, bool?
     int Rotation = 0, PanelPlacement? Placement = null, PageBinding? NextPage = null,
     Dictionary<TabAction, PageBinding>? Bindings = null)
 {
+    public string? RemoteAddress { get; init; }
     public bool AlwaysOnTop { get; init; }
     public string PackId { get; init; } = "default";
     public string TemplateId { get; init; } = "standard";
@@ -41,7 +42,7 @@ public sealed class AppSettings
                 assigned.Add(binding);
             }
         }
-        foreach (var group in enabled.GroupBy(item => item.slot.Display))
+        foreach (var group in enabled.Where(item => item.slot.RemoteAddress is null).GroupBy(item => item.slot.Display))
         {
             var display = displays.FirstOrDefault(item => item.DeviceName == group.Key)
                 ?? throw new ArgumentException($"Choose an available display for MFD {group.First().index + 1}.");

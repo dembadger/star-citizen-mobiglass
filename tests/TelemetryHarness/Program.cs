@@ -241,6 +241,21 @@ internal static class SelfTest
                 Require(settings.Resolve([monitor]).Select(a => a.Index).SequenceEqual(new[] { 0, 2, 4 }),
                     "Sparse slots must retain their identities.");
                 var template = LayoutCatalog.Discover().Resolve("default").Resolve("standard");
+                var remoteSettings = new AppSettings();
+                remoteSettings.Slots[2] = new MfdSlot(true) { RemoteAddress = "192.168.1.20" };
+                Require(remoteSettings.Resolve([]).Count == 0, "A remote slot needs no desktop display.");
+                Require(RemoteScreenServer.Url("192.168.1.20", 2).EndsWith("/mfd3"), "Remote URLs preserve slot numbers.");
+                var remotePages = new Dictionary<string, string>();
+                var remote = new MfdPanelWindow(template, mfd, 0, false, remotePages);
+                try
+                {
+                    remote.PrepareRemote();
+                    var frame = remote.RemoteFrame();
+                    Require(frame.Length > 1000 && frame[0] == 137, "A remote slot must render a PNG without showing a window.");
+                    remote.TapRemote(0.30, 0.06);
+                    Require(remotePages.GetValueOrDefault("on-foot") == "environment", "A browser tap must select the second rendered tab.");
+                }
+                finally { remote.Close(); }
                 foreach (var fullscreen in new[] { false, true })
                 {
                     var pageSettings = new AppSettings();
