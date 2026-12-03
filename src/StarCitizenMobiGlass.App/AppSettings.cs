@@ -3,13 +3,14 @@ using System.Text.Json;
 
 namespace StarCitizenMobiGlass.App;
 
-public enum TabAction { Next, Previous, Tab1, Tab2, Tab3, Tab4, Tab5 }
+public enum TabAction { Next, Previous, Tab1, Tab2, Tab3, Tab4, Tab5, OffsetLeft, OffsetRight, OffsetUp, OffsetDown }
 
 public sealed record MfdSlot(bool Enabled = false, string? Display = null, bool? Fullscreen = null,
     int Rotation = 0, PanelPlacement? Placement = null, PageBinding? NextPage = null,
     Dictionary<TabAction, PageBinding>? Bindings = null)
 {
     public string? RemoteAddress { get; init; }
+    public ApertureFit Fit { get; init; } = new();
     public bool AlwaysOnTop { get; init; }
     public string PackId { get; init; } = "default";
     public string TemplateId { get; init; } = "standard";

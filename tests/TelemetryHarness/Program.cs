@@ -216,6 +216,16 @@ internal static class SelfTest
                 var migrated = AppSettingsStore.Parse("""{"RightDisplay":"test","RightRotation":90}""");
                 Require(migrated.Slots.Length == 5 && migrated.Resolve([monitor]).Single().Index == 1 &&
                     migrated.Slots[1].Rotation == 90, "Migrate the existing slot assignments without renumbering.");
+                var fit = new ApertureFit(12, 16, 4, 24);
+                Require(fit.Nudge(TabAction.OffsetLeft).Nudge(TabAction.OffsetRight) == fit &&
+                    fit.Nudge(TabAction.OffsetUp).Nudge(TabAction.OffsetDown) == fit,
+                    "Opposing nudges must preserve all four bezel insets.");
+                var moved = fit.Nudge(TabAction.OffsetRight).Transform(384, 384, 2, 2);
+                Require(moved.Transform(new System.Windows.Point(0, 0)) == new System.Windows.Point(6.5, 2) &&
+                    moved.Transform(new System.Windows.Point(384, 384)) == new System.Windows.Point(376.5, 372),
+                    "The right nudge must move both edges by exactly one physical pixel.");
+                var oldSlot = AppSettingsStore.Parse("""{"Slots":[{"Enabled":true}]}""").Slots[0];
+                Require(oldSlot.Fit == new ApertureFit(), "Existing installations must retain the original aperture.");
                 var settings = new AppSettings();
                 Require(settings.Resolve([]).Count == 0, "All MFDs can be disabled.");
                 Array.Fill(settings.Slots, new MfdSlot(true, monitor.DeviceName, false));
@@ -474,8 +484,12 @@ internal static class SelfTest
 
         var directory = Path.Combine(AppContext.BaseDirectory, "Templates");
         var pack = LayoutCatalog.Discover(directory, Path.Combine(directory, "missing")).Resolve("default");
-        Require(pack.Templates.Count == 2 && pack.Resolve("missing").Id == "standard", "Default pack and fallback");
-        foreach (var template in pack.Templates)
+        Require(pack.Templates.Count == 3 && pack.Resolve("missing").Id == "standard", "Default pack and fallback");
+        var alignment = pack.Resolve("winwing-alignment");
+        Require(alignment.FullBleed && alignment.DesignWidth == 768 && alignment.DesignHeight == 768 &&
+            alignment.States.Single().When == "*" && alignment.States.Single().Pages.Single().Elements.Count == 4,
+            "Winwing alignment needs the full square aperture in every telemetry state.");
+        foreach (var template in pack.Templates.Where(t => t.Id != alignment.Id))
         {
             var name = template.Id;
             var defaultPage = template.States.Single(state => state.When == "on-foot").DefaultPageId;

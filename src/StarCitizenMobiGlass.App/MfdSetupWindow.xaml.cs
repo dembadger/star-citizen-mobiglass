@@ -7,12 +7,14 @@ public partial class MfdSetupWindow : Window
 {
     public AppSettings? SavedSettings { get; private set; }
     private readonly SlotEditor[] _slots;
+    private readonly PanelControls _controls;
     private SlotEditor? _capture;
     private TabAction _action;
 
     public MfdSetupWindow(AppSettings settings, PanelControls controls)
     {
         InitializeComponent();
+        _controls = controls;
         MinimiseOnClose.IsChecked = settings.MinimiseOnClose;
         MinimiseToTray.IsChecked = settings.MinimiseToTray;
         HungerLimit.Text = settings.Alerts.Hunger.ToString();
@@ -46,6 +48,16 @@ public partial class MfdSetupWindow : Window
         {
             ErrorText.Text = ex.Message;
         }
+    }
+
+    private void Calibrate_Click(object sender, RoutedEventArgs e)
+    {
+        var slot = (SlotEditor)((FrameworkElement)sender).DataContext;
+        var display = DisplayDiscovery.GetDisplays().FirstOrDefault(d => d.DeviceName == slot.Display);
+        if (display == null) { ErrorText.Text = $"{slot.Label}: select a connected display first."; return; }
+        _capture = null;
+        var editor = new ApertureEditor(slot, display, _controls) { Owner = this };
+        if (editor.ShowDialog() == true) slot.Fit = editor.Fit;
     }
 
     private void Bind_Click(object sender, RoutedEventArgs e)
@@ -188,6 +200,7 @@ public sealed class SlotEditor : INotifyPropertyChanged
         set { _fullscreen = value; Notify(nameof(Fullscreen)); Notify(nameof(Floating)); }
     }
     public bool Floating => !Fullscreen;
+    public ApertureFit Fit { get; set; }
     public bool AlwaysOnTop { get; set; }
 
     public IReadOnlyList<LayoutPack> Packs { get; private set; }
@@ -240,6 +253,7 @@ public sealed class SlotEditor : INotifyPropertyChanged
         var display = displays.FirstOrDefault(d => d.DeviceName == slot.Display);
         _fullscreen = slot.Fullscreen ?? (display != null && PanelPlacement.DefaultFullscreen(display, slot.Placement));
         Rotation = slot.Rotation;
+        Fit = slot.Fit ?? new();
         AlwaysOnTop = slot.AlwaysOnTop;
         foreach (var action in Actions)
             if (slot.BindingFor(action) is { } binding) Bindings[action] = binding;
@@ -269,7 +283,7 @@ public sealed class SlotEditor : INotifyPropertyChanged
                 throw new ArgumentException($"{Label}: enter whole pixels for placement or leave all three fields blank.");
             else placement = _original.Placement;
         }
-        return new MfdSlot(Enabled, Display ?? _original.Display, Fullscreen, Rotation, placement, Bindings: new(Bindings)) { RemoteAddress = Remote ? Address : null, PackId = Pack.Id, TemplateId = Template.Id, AlwaysOnTop = AlwaysOnTop, SelectedPages = _original.SelectedPages };
+        return new MfdSlot(Enabled, Display ?? _original.Display, Fullscreen, Rotation, placement, Bindings: new(Bindings)) { RemoteAddress = Remote ? Address : null, Fit = Fit, PackId = Pack.Id, TemplateId = Template.Id, AlwaysOnTop = AlwaysOnTop, SelectedPages = _original.SelectedPages };
     }
 
     public event PropertyChangedEventHandler? PropertyChanged;

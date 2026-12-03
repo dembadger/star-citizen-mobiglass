@@ -46,7 +46,7 @@ public partial class MainWindow : Window
             _ = CheckForUpdateAsync(_cancellation.Token);
             _controls = new PanelControls(new System.Windows.Interop.WindowInteropHelper(this).Handle);
             _controls.SetBindings(_settings.Slots);
-            _controls.PageRequested += (index, action) => _mfdWindows.GetValueOrDefault(index)?.Navigate(action);
+            _controls.PageRequested += HandlePanelControl;
         };
 
         _telemetry.StatusChanged += status =>
@@ -204,7 +204,7 @@ public partial class MainWindow : Window
                     template.DesignWidth, template.DesignHeight, false);
                 var window = new MfdPanelWindow(template, bounds, 0, false, slot.SelectedPages, _settings.Alerts);
                 _mfdWindows.Add(index, window);
-                window.PageRemembered += SavePageSelection;
+                window.PageRemembered += SavePanelSettings;
                 window.PrepareRemote();
                 if (_latestSnapshot != null) window.ApplySnapshot(_latestSnapshot);
                 if (!remotePanels.TryGetValue(slot.RemoteAddress, out var panels))
@@ -220,8 +220,9 @@ public partial class MainWindow : Window
                 {
                     Title = $"mobiGlas · MFD {index + 1}"
                 };
+                window.SetFit(_settings.Slots[index].Fit ?? new());
                 _mfdWindows.Add(index, window);
-                window.PageRemembered += SavePageSelection;
+                window.PageRemembered += SavePanelSettings;
                 window.Closed += (_, _) => _mfdWindows.Remove(index);
                 window.ShowActivated = false;
                 window.Show();
@@ -236,12 +237,30 @@ public partial class MainWindow : Window
         }
     }
 
-    private void SavePageSelection()
+    private void HandlePanelControl(int index, TabAction action)
+    {
+        if (!_mfdWindows.TryGetValue(index, out var window)) return;
+        var slot = _settings.Slots[index];
+        var fit = slot.Fit ?? new();
+        if (!ApertureFit.IsNudge(action))
+        {
+            window.Navigate(action);
+            return;
+        }
+        if (window.WindowStyle != WindowStyle.None) return;
+        var updated = fit.Nudge(action);
+        if (updated == fit) return;
+        window.SetFit(updated);
+        _settings.Slots[index] = slot with { Fit = updated };
+        SavePanelSettings();
+    }
+
+    private void SavePanelSettings()
     {
         try { AppSettingsStore.Save(_settings); }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
         {
-            System.Windows.MessageBox.Show(this, $"Could not save the selected MFD page. {ex.Message}", "MFD settings");
+            System.Windows.MessageBox.Show(this, $"Could not save the MFD settings. {ex.Message}", "MFD settings");
         }
     }
 

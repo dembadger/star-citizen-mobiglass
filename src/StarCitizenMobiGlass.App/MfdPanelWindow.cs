@@ -17,6 +17,8 @@ public sealed partial class MfdPanelWindow : Window
     private readonly DisplayInfo _display;
     private readonly int _rotation;
     private readonly Canvas _canvas;
+    private readonly bool _fullscreen;
+    private ApertureFit _fit = new();
     private readonly PlayerAlertStrip _alerts;
     private Dictionary<string, string> _colors;
     private readonly List<ShieldRing> _shieldRings = [];
@@ -38,6 +40,7 @@ public sealed partial class MfdPanelWindow : Window
         _colors = template.DefaultPalette;
         _alerts.SetPalette(BrushFrom);
         _display = display;
+        _fullscreen = fullscreen;
         _rotation = rotation is 0 or 90 or 180 or 270 ? rotation : 0;
 
         Title = $"mobiGlas · {template.Id}";
@@ -69,17 +72,19 @@ public sealed partial class MfdPanelWindow : Window
             ClipToBounds = true,
             LayoutTransform = new RotateTransform(_rotation)
         };
-        aperture.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto });
-        aperture.RowDefinitions.Add(new RowDefinition { Height = new GridLength(42) });
-        aperture.RowDefinitions.Add(new RowDefinition { Height = new GridLength(1, GridUnitType.Star) });
-        _pageButtons.Margin = new Thickness(12, 24, 12, 0);
-        aperture.Children.Add(_pageButtons);
-
         var pageView = new Viewbox { Stretch = Stretch.Uniform, Child = _canvas };
-        Grid.SetRow(pageView, 2);
+        if (!template.FullBleed)
+        {
+            aperture.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto });
+            aperture.RowDefinitions.Add(new RowDefinition { Height = new GridLength(42) });
+            aperture.RowDefinitions.Add(new RowDefinition { Height = new GridLength(1, GridUnitType.Star) });
+            _pageButtons.Margin = new Thickness(12, 24, 12, 0);
+            aperture.Children.Add(_pageButtons);
+            Grid.SetRow(_alerts, 1);
+            Grid.SetRow(pageView, 2);
+        }
         aperture.Children.Add(pageView);
-        Grid.SetRow(_alerts, 1);
-        aperture.Children.Add(_alerts);
+        if (!template.FullBleed) aperture.Children.Add(_alerts);
         Content = new Viewbox
         {
             Stretch = Stretch.Uniform,
@@ -88,8 +93,36 @@ public sealed partial class MfdPanelWindow : Window
             Child = aperture
         };
 
+        if (fullscreen)
+            ((Viewbox)Content).SizeChanged += (_, _) => ApplyFit();
         SourceInitialized += (_, _) => PositionOnDisplay();
         Loaded += (_, _) => RefreshState();
+    }
+
+    public void SetFit(ApertureFit fit)
+    {
+        _fit = fit;
+        ApplyFit();
+    }
+
+    private void ApplyFit()
+    {
+        if (!_fullscreen || Content is not Viewbox view || view.ActualWidth <= 0 || view.ActualHeight <= 0) return;
+        var dpi = VisualTreeHelper.GetDpi(view);
+        var matrix = _fit.Transform(view.ActualWidth, view.ActualHeight, dpi.DpiScaleX, dpi.DpiScaleY);
+        view.RenderTransform = new MatrixTransform(matrix);
+    }
+
+    public void UseCalibrationOutline()
+    {
+        var view = (Viewbox)Content;
+        view.Child = new Border
+        {
+            Width = _template.DesignWidth, Height = _template.DesignHeight,
+            LayoutTransform = new RotateTransform(_rotation),
+            Background = System.Windows.Media.Brushes.Black, BorderBrush = System.Windows.Media.Brushes.White,
+            BorderThickness = new Thickness(2)
+        };
     }
 
     public void ClearAlerts() => _alerts.Update(null);
@@ -200,10 +233,13 @@ public sealed partial class MfdPanelWindow : Window
         _shieldRings.Clear();
         if (_state is null || _page is null) return;
 
-        var title = MakeText(_state.Title, 19, "accent", true);
-        Canvas.SetLeft(title, 44);
-        Canvas.SetTop(title, 34);
-        _canvas.Children.Add(title);
+        if (!_template.FullBleed)
+        {
+            var title = MakeText(_state.Title, 19, "accent", true);
+            Canvas.SetLeft(title, 44);
+            Canvas.SetTop(title, 34);
+            _canvas.Children.Add(title);
+        }
 
         foreach (var item in _page.Elements)
         {

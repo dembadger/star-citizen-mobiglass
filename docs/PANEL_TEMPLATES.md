@@ -2,6 +2,12 @@
 
 In **Set Up**, each enabled MFD has a **Layout pack** and a **Base template** selector. The Default pack includes Winwing (768 × 768) and Wide dashboard (1366 × 768). The design size controls the scaled panel surface. Floating windows can be resized. Each slot retains its placement, rotation, controls and remembered pages independently.
 
+## Check the Winwing bezel alignment
+
+In Set Up, select **Default → Winwing aperture test** for the Winwing slot, keep its normal display and rotation, then choose **Save & Open MFDs**. A two-pixel white outline marks the inside edge of the expected 768 × 768 aperture on black. Check all four edges from your seated position and note any gap or clipping for each display. Select your usual base template afterwards.
+
+A base template can use `fullBleed="true"` to draw its page across the aperture without the tab row, alert strip or automatic state title.
+
 ## Create and share a pack
 
 To make a pack, copy the shipped `Templates/default` folder into **Open packs folder** (`%LocalAppData%/StarCitizenMobiGlass/Templates`). Change the pack ID and name in `pack.xml`. Give each base template a unique panel ID within its pack and set its name and design dimensions. Keep IDs stable across revisions. For example, use `Templates/bridge/pack.xml` with `standard.xml`, `wide.xml`, the catalogue and the `Pages/` folder alongside the manifest. To share it, zip the entire `bridge` folder. Recipients extract it directly into **Open packs folder** so the manifest is exactly one folder below the packs directory.
@@ -67,3 +73,9 @@ Place `<suitWireframe x="274" y="166" width="220" height="454" color="#FF6599A6"
 Enable a slot in **MFD setup**, tick **Remote browser screen**, choose its layout pack and base template, and select the gaming PC's LAN address. Choose **Save & Open MFDs**. Open the displayed URL on a browser on the same trusted network, for example `http://192.168.1.20:2943/mfd2` for MFD 2. Allow the companion through Windows Firewall on the private network if prompted. The URL serves anyone who can reach it on that interface.
 
 Use **Fullscreen** (or the browser's own fullscreen mode) and tap the rendered tab buttons. Each slot has independent page selection. Two browsers on the same slot share its page. Browser mode needs no Windows monitor assignment. The browser reconnects when that slot reopens. Touch controls only select companion pages.
+
+## Fit a panel to its bezel
+
+In **MFD Setup**, select the physical display and **Fullscreen MFD** for the slot. Assign keyboard shortcuts or joystick buttons to **OffsetLeft**, **OffsetRight**, **OffsetUp** and **OffsetDown** in that slot’s binding list. Each press moves the complete panel one display pixel in the direction you see, including with a rotated layout.
+
+Choose **Calibrate bezel…** and adjust the live outline from your usual seat. The four insets shrink the visible rectangle independently. X and Y shift the whole rectangle at its current size. The assigned buttons also work in this dialog. **Reset** zeros the six values. Choose **Use calibration**, then **Save & Open MFDs** to keep them. With a fullscreen panel open, further bound nudges apply immediately and are saved for that slot.

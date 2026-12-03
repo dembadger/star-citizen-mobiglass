@@ -72,6 +72,8 @@
                                     <TextBlock Text="Display"/>
                                     <ComboBox ItemsSource="{Binding Displays}" SelectedValue="{Binding Display}" SelectedValuePath="DeviceName" DisplayMemberPath="DisplayLabel"/>
                                     <CheckBox Content="Fullscreen MFD" IsChecked="{Binding Fullscreen}" Foreground="{StaticResource MainText}" Margin="0,8"/>
+                                    <Button Content="Calibrate bezel…" Click="Calibrate_Click" IsEnabled="{Binding Fullscreen}"
+                                            HorizontalAlignment="Left" Padding="8,4" Margin="0,0,0,8"/>
                                     <CheckBox Content="Always on top" IsChecked="{Binding AlwaysOnTop}" IsEnabled="{Binding Floating}" Foreground="{StaticResource MainText}" Margin="0,0,0,8"/>
                                     <UniformGrid Columns="4">
                                         <StackPanel><TextBlock Text="Rotation"/><ComboBox ItemsSource="{Binding Rotations}" SelectedItem="{Binding Rotation}"/></StackPanel>
