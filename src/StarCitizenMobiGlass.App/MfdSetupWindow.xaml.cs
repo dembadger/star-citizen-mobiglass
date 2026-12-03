@@ -177,6 +177,22 @@ public sealed class SlotEditor : INotifyPropertyChanged
         }
     }
 
+    private readonly int _index;
+    private bool _remote;
+    private string? _address;
+    public string[] Addresses { get; } = RemoteScreenServer.Addresses();
+    public bool Remote
+    {
+        get => _remote;
+        set { _remote = value; Notify(nameof(Remote)); }
+    }
+    public string? Address
+    {
+        get => _address;
+        set { _address = value; Notify(nameof(RemoteUrl)); }
+    }
+    public string RemoteUrl => Address == null ? "Select a network address" : RemoteScreenServer.Url(Address, _index);
+
     private bool _fullscreen;
     public bool Fullscreen
     {
@@ -229,6 +245,9 @@ public sealed class SlotEditor : INotifyPropertyChanged
         Label = $"MFD {index + 1}";
         Displays = displays;
         _original = slot;
+        _index = index;
+        Remote = slot.RemoteAddress != null;
+        Address = slot.RemoteAddress ?? Addresses.FirstOrDefault();
         _display = slot.Display;
         _enabled = slot.Enabled;
         var display = displays.FirstOrDefault(d => d.DeviceName == slot.Display);
@@ -252,8 +271,10 @@ public sealed class SlotEditor : INotifyPropertyChanged
 
     public MfdSlot Save()
     {
-        PanelPlacement? placement = null;
-        if (!Fullscreen && !(string.IsNullOrWhiteSpace(X) && string.IsNullOrWhiteSpace(Y) && string.IsNullOrWhiteSpace(Size)))
+        if (Enabled && Remote && (Address == null || !Addresses.Contains(Address)))
+            throw new ArgumentException($"{Label}: select an available network address for the remote browser.");
+        PanelPlacement? placement = Remote ? _original.Placement : null;
+        if (!Remote && !Fullscreen && !(string.IsNullOrWhiteSpace(X) && string.IsNullOrWhiteSpace(Y) && string.IsNullOrWhiteSpace(Size)))
         {
             if (int.TryParse(string.IsNullOrWhiteSpace(X) ? "0" : X, out var x) &&
                 int.TryParse(string.IsNullOrWhiteSpace(Y) ? "0" : Y, out var y) && int.TryParse(Size, out var size))
@@ -262,7 +283,7 @@ public sealed class SlotEditor : INotifyPropertyChanged
                 throw new ArgumentException($"{Label}: enter whole pixels for placement or leave all three fields blank.");
             else placement = _original.Placement;
         }
-        return new MfdSlot(Enabled, Display ?? _original.Display, Fullscreen, Rotation, placement, Bindings: new(Bindings)) { Fit = Fit, PackId = Pack.Id, TemplateId = Template.Id, AlwaysOnTop = AlwaysOnTop, SelectedPages = _original.SelectedPages };
+        return new MfdSlot(Enabled, Display ?? _original.Display, Fullscreen, Rotation, placement, Bindings: new(Bindings)) { RemoteAddress = Remote ? Address : null, Fit = Fit, PackId = Pack.Id, TemplateId = Template.Id, AlwaysOnTop = AlwaysOnTop, SelectedPages = _original.SelectedPages };
     }
 
     public event PropertyChangedEventHandler? PropertyChanged;

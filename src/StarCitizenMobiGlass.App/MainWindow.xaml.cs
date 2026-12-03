@@ -12,6 +12,7 @@ public partial class MainWindow : Window
     private readonly CancellationTokenSource _cancellation = new();
     private readonly DispatcherTimer _displayTimer = new() { Interval = TimeSpan.FromSeconds(3) };
     private readonly Dictionary<int, MfdPanelWindow> _mfdWindows = [];
+    private readonly List<RemoteScreenServer> _remoteServers = [];
     private long? _lastGameplayTick;
     private bool _preview;
     private Forms.NotifyIcon? _trayIcon;
@@ -193,6 +194,25 @@ public partial class MainWindow : Window
             var assignments = _settings.Resolve(DisplayDiscovery.GetDisplays());
             var catalog = LayoutCatalog.Discover();
             CloseMfds();
+            var remotePanels = new Dictionary<string, Dictionary<int, MfdPanelWindow>>();
+            for (int index = 0; index < _settings.Slots.Length; index++)
+            {
+                var slot = _settings.Slots[index];
+                if (!slot.Enabled || slot.RemoteAddress is null) continue;
+                var template = catalog.Resolve(slot.PackId).Resolve(slot.TemplateId);
+                var bounds = new DisplayInfo("Browser", "", "", Visibility.Collapsed, 0, 0,
+                    template.DesignWidth, template.DesignHeight, false);
+                var window = new MfdPanelWindow(template, bounds, 0, false, slot.SelectedPages, _settings.Alerts);
+                _mfdWindows.Add(index, window);
+                window.PageRemembered += SavePanelSettings;
+                window.PrepareRemote();
+                if (_latestSnapshot != null) window.ApplySnapshot(_latestSnapshot);
+                if (!remotePanels.TryGetValue(slot.RemoteAddress, out var panels))
+                    remotePanels[slot.RemoteAddress] = panels = new();
+                panels.Add(index + 1, window);
+            }
+            foreach (var (address, panels) in remotePanels)
+                _remoteServers.Add(RemoteScreenServer.Start(address, panels));
             foreach (var (index, bounds, fullscreen) in assignments)
             {
                 var template = catalog.Resolve(_settings.Slots[index].PackId).Resolve(_settings.Slots[index].TemplateId);
@@ -246,6 +266,8 @@ public partial class MainWindow : Window
 
     private void CloseMfds()
     {
+        foreach (var server in _remoteServers) server.Dispose();
+        _remoteServers.Clear();
         foreach (var window in _mfdWindows.Values.ToArray())
             window.Close();
         _mfdWindows.Clear();
