@@ -1,0 +1,8 @@
+<pack id="calibration" name="Calibration" version="1">
+  <template src="winwing-alignment.xml" />
+  <template src="landscape-1280-alignment.xml" />
+  <template src="landscape-1280x780-alignment.xml" />
+  <template src="edge-rulers.xml" />
+  <template src="inset-outline.xml" />
+  <template src="corners.xml" />
+</pack>

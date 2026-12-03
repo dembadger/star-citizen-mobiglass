@@ -1,0 +1,42 @@
+<panel id="corners" name="Seated corner check" fullBleed="true" designWidth="768" designHeight="768" background="#FF000000" defaultAccent="#FFFFFFFF">
+  <state id="all" when="*" title="Check">
+    <page id="corners" title="Corners">
+      <rule x="12" y="4" width="60" height="5" color="#FFFFFFFF" />
+      <rule x="12" y="4" width="5" height="60" color="#FFFFFFFF" />
+      <rule x="12" y="739" width="60" height="5" color="#FFFFFFFF" />
+      <rule x="12" y="684" width="5" height="60" color="#FFFFFFFF" />
+      <rule x="696" y="4" width="60" height="5" color="#FFFFFFFF" />
+      <rule x="751" y="4" width="5" height="60" color="#FFFFFFFF" />
+      <rule x="696" y="739" width="60" height="5" color="#FFFFFFFF" />
+      <rule x="751" y="684" width="5" height="60" color="#FFFFFFFF" />
+      <rule x="28" y="20" width="60" height="5" color="#FF39DFFF" />
+      <rule x="28" y="20" width="5" height="60" color="#FF39DFFF" />
+      <rule x="28" y="723" width="60" height="5" color="#FF39DFFF" />
+      <rule x="28" y="668" width="5" height="60" color="#FF39DFFF" />
+      <rule x="680" y="20" width="60" height="5" color="#FF39DFFF" />
+      <rule x="735" y="20" width="5" height="60" color="#FF39DFFF" />
+      <rule x="680" y="723" width="60" height="5" color="#FF39DFFF" />
+      <rule x="735" y="668" width="5" height="60" color="#FF39DFFF" />
+      <rule x="44" y="36" width="60" height="5" color="#FFFFBF40" />
+      <rule x="44" y="36" width="5" height="60" color="#FFFFBF40" />
+      <rule x="44" y="707" width="60" height="5" color="#FFFFBF40" />
+      <rule x="44" y="652" width="5" height="60" color="#FFFFBF40" />
+      <rule x="664" y="36" width="60" height="5" color="#FFFFBF40" />
+      <rule x="719" y="36" width="5" height="60" color="#FFFFBF40" />
+      <rule x="664" y="707" width="60" height="5" color="#FFFFBF40" />
+      <rule x="719" y="652" width="5" height="60" color="#FFFFBF40" />
+      <rule x="60" y="52" width="60" height="5" color="#FFFF68BB" />
+      <rule x="60" y="52" width="5" height="60" color="#FFFF68BB" />
+      <rule x="60" y="691" width="60" height="5" color="#FFFF68BB" />
+      <rule x="60" y="636" width="5" height="60" color="#FFFF68BB" />
+      <rule x="648" y="52" width="60" height="5" color="#FFFF68BB" />
+      <rule x="703" y="52" width="5" height="60" color="#FFFF68BB" />
+      <rule x="648" y="691" width="60" height="5" color="#FFFF68BB" />
+      <rule x="703" y="636" width="5" height="60" color="#FFFF68BB" />
+      <text x="200" y="280" fontSize="25" value="WHITE   current inset" color="#FFFFFFFF" />
+      <text x="200" y="328" fontSize="25" value="CYAN    +16 px" color="#FF39DFFF" />
+      <text x="200" y="376" fontSize="25" value="AMBER   +32 px" color="#FFFFBF40" />
+      <text x="200" y="424" fontSize="25" value="PINK    +48 px" color="#FFFF68BB" />
+    </page>
+  </state>
+</panel>

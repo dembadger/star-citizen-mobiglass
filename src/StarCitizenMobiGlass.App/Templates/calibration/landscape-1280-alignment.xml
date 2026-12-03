@@ -1,0 +1,10 @@
+<panel id="landscape-1280-alignment" name="Landscape edge test" designWidth="1280" designHeight="800" defaultAccent="#FFFFFFFF" fullBleed="true" background="#FF000000">
+  <state id="all" when="*" title="Alignment">
+    <page id="outline" title="Outline">
+      <rule x="0" y="0" width="1280" height="2" color="#FFFFFFFF" />
+      <rule x="0" y="798" width="1280" height="2" color="#FFFFFFFF" />
+      <rule x="0" y="0" width="2" height="800" color="#FFFFFFFF" />
+      <rule x="1278" y="0" width="2" height="800" color="#FFFFFFFF" />
+    </page>
+  </state>
+</panel>

@@ -483,13 +483,29 @@ internal static class SelfTest
         }
 
         var directory = Path.Combine(AppContext.BaseDirectory, "Templates");
-        var pack = LayoutCatalog.Discover(directory, Path.Combine(directory, "missing")).Resolve("default");
-        Require(pack.Templates.Count == 3 && pack.Resolve("missing").Id == "standard", "Default pack and fallback");
-        var alignment = pack.Resolve("winwing-alignment");
+        var catalogues = LayoutCatalog.Discover(directory, Path.Combine(directory, "missing"));
+        var pack = catalogues.Resolve("default");
+        var calibration = catalogues.Resolve("calibration");
+        Require(calibration.Id == "calibration" && calibration.Templates.Count == 6 &&
+            calibration.Templates.All(t => t.FullBleed) && pack.Templates.All(t => !t.FullBleed),
+            "All six diagnostic layouts belong in Calibration.");
+        var migrated = AppSettingsStore.Parse("""{"Slots":[{"PackId":"default","TemplateId":"winwing-alignment"}]}""");
+        Require(migrated.Slots[0].PackId == "calibration" && migrated.Slots[0].TemplateId == "winwing-alignment",
+            "Keep a previously selected edge test when its pack moves.");
+        Require(pack.Templates.Count == 4 && pack.Resolve("missing").Id == "standard", "Default pack and fallback");
+        var alignment = calibration.Resolve("winwing-alignment");
         Require(alignment.FullBleed && alignment.DesignWidth == 768 && alignment.DesignHeight == 768 &&
             alignment.States.Single().When == "*" && alignment.States.Single().Pages.Single().Elements.Count == 4,
             "Winwing alignment needs the full square aperture in every telemetry state.");
-        foreach (var template in pack.Templates.Where(t => t.Id != alignment.Id))
+        foreach (var (id, height) in new[] { ("landscape-1280-alignment", 800), ("landscape-1280x780-alignment", 780) })
+        {
+            var edgeTest = calibration.Resolve(id);
+            Require(edgeTest.FullBleed && edgeTest.DesignWidth == 1280 && edgeTest.DesignHeight == height &&
+                edgeTest.States.Single().Pages.Single().Elements.Select(e => (e.X, e.Y, e.Width, e.Height))
+                    .SequenceEqual(new[] { (0, 0, 1280, 2), (0, height - 2, 1280, 2), (0, 0, 2, height), (1278, 0, 2, height) }),
+                $"{id} must mark all four inside edges.");
+        }
+        foreach (var template in pack.Templates.Where(t => !t.FullBleed))
         {
             var name = template.Id;
             var defaultPage = template.States.Single(state => state.When == "on-foot").DefaultPageId;
@@ -514,7 +530,7 @@ internal static class SelfTest
             foreach (var binding in new[] { "player.health", "player.oxygen", "player.hunger", "player.thirst", "player.bodyTemperature", "player.heartRate" })
                 Require(vitals.Elements.Any(element => element.Binding == binding), $"Missing EVA vital {binding}.");
             Require(eva.Pages.Any(page => page.Id == "environment"), $"{name} needs an EVA environment page.");
-            Require(template.DesignWidth == (name == "standard" ? 768 : 1366) && template.DesignHeight == 768, $"{name} design dimensions.");
+            Require((template.DesignWidth, template.DesignHeight) == (name switch { "standard" => (768, 768), "wide" => (1366, 768), "landscape-1280" => (1280, 800), "landscape-1280x780" => (1280, 780), _ => (0, 0) }), $"{name} design dimensions.");
             Require(template.States.Any(state => state.When == "ship"), $"{name} must define a ship state.");
             Require(template.States.Any(state => state.When == "on-foot"), $"{name} must define an on-foot state.");
             Require(template.States.Any(state => state.When == "eva"), $"{name} must define an EVA state.");

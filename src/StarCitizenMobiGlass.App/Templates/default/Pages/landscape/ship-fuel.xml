@@ -1,0 +1,6 @@
+<page id="fuel" title="FUEL">
+  <text value="04 / FUEL" x="48" y="84" fontSize="22" color="accent" bold="true" />
+  <rule x="48" y="132" width="1184" color="line" />
+  <metric label="HYDROGEN" bind="ship.hydrogenFuel" x="60" y="184" fontSize="34" color="text" />
+  <metric label="QUANTUM FUEL" bind="ship.quantumFuel" x="676" y="184" fontSize="34" color="text" />
+</page>

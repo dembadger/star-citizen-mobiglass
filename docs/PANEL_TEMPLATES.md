@@ -2,11 +2,17 @@
 
 In **Set Up**, each enabled MFD has a **Layout pack** and a **Base template** selector. The Default pack includes Winwing (768 × 768) and Wide dashboard (1366 × 768). The design size controls the scaled panel surface. Floating windows can be resized. Each slot retains its placement, rotation, controls and remembered pages independently.
 
+The bundled **Calibration** pack contains the Winwing aperture test, edge rulers, inset outline, seated corner check and both landscape edge tests. To extend it, place the diagnostic template in `Templates/calibration/` and register it in that folder’s `pack.xml`.
+
 ## Check the Winwing bezel alignment
 
-In Set Up, select **Default → Winwing aperture test** for the Winwing slot, keep its normal display and rotation, then choose **Save & Open MFDs**. A two-pixel white outline marks the inside edge of the expected 768 × 768 aperture on black. Check all four edges from your seated position and note any gap or clipping for each display. Select your usual base template afterwards.
+In Set Up, select **Calibration → Winwing aperture test** for the Winwing slot, keep its normal display and rotation, then choose **Save & Open MFDs**. A two-pixel white outline marks the inside edge of the expected 768 × 768 aperture on black. Check all four edges from your seated position and note any gap or clipping for each display. Select your usual base template afterwards.
 
 A base template can use `fullBleed="true"` to draw its page across the aperture without the tab row, alert strip or automatic state title.
+
+## 1280 × 800 and 1280 × 780 landscape displays
+
+In the Default pack select the **Landscape dashboard** matching the display’s resolution for normal use or switch to the Calibration pack and select the matching **Landscape edge test** to see a two-pixel white perimeter on black. The dashboard includes ship, ground, on-foot and EVA pages. For a browser screen, enter fullscreen before checking the edges.
 
 ## Create and share a pack
 

@@ -65,7 +65,7 @@ A standalone, local Star Citizen companion display that recreates the feel and i
 
 ## Configuration
 
-- Each MFD slot saves its display, layout pack and base template independently. The bundled Default pack includes Winwing and Wide dashboard. Users can install additional pack folders and refresh the list in Set Up. See [the template guide](PANEL_TEMPLATES.md).
+- Each MFD slot saves its display, layout pack and base template independently. Default contains the operating dashboards and Calibration contains the display alignment tests. Users can install additional pack folders and refresh the list in Set Up. See [the template guide](PANEL_TEMPLATES.md).
 - Adjust layout, scale, rotation, margins, colors, alert thresholds and enabled telemetry fields.
 - Configure ship-class-to-layout mappings and default behavior for unknown ships.
 - Remember display arrangement and user overrides across restarts.

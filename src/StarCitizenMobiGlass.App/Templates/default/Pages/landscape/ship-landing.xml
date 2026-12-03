@@ -1,0 +1,8 @@
+<page id="landing" title="LANDING">
+  <text value="05 / LANDING" x="48" y="84" fontSize="22" color="accent" bold="true" />
+  <rule x="48" y="132" width="1184" color="line" />
+  <metric label="RADAR ALT" bind="ship.radarAltitude" x="60" y="184" fontSize="34" color="text" />
+  <metric label="VERTICAL SPEED" bind="ship.verticalSpeed" x="676" y="184" fontSize="34" color="text" />
+  <metric label="LANDING GEAR" bind="ship.gear" x="60" y="370" fontSize="34" color="text" />
+  <metric label="SPEED" bind="ship.speed" x="676" y="370" fontSize="34" color="text" />
+</page>

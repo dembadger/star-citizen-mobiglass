@@ -123,7 +123,13 @@ public static class AppSettingsStore
         {
             int index = 0;
             foreach (var slot in slots.EnumerateArray().Take(AppSettings.SlotCount))
-                settings.Slots[index++] = slot.Deserialize<MfdSlot>() ?? new MfdSlot();
+            {
+                var saved = slot.Deserialize<MfdSlot>() ?? new MfdSlot();
+                if (saved.PackId == "default" && saved.TemplateId is
+                    ("winwing-alignment" or "landscape-1280-alignment" or "landscape-1280x780-alignment"))
+                    saved = saved with { PackId = "calibration" };
+                settings.Slots[index++] = saved;
+            }
             return settings;
         }
         for (int i = 0; i < 2; i++)
