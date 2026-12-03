@@ -53,6 +53,9 @@ jobs:
     permissions:
       contents: write
     steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
       - uses: actions/download-artifact@v4
         with:
           name: org-rc
@@ -67,5 +70,9 @@ jobs:
           test -s release/releases.org-rc.json
           test -s release/*-Setup.exe
           test -s release/*-full.nupkg
-          gh release create "v$RC_VERSION" release/* --target "$GITHUB_SHA" --title "Org test $RC_VERSION" --notes "Install the Windows x64 Setup.exe. Existing org RC installs update on the next launch after download." --prerelease --draft
+          notes=(--generate-notes --notes "Install the Windows x64 Setup.exe. Existing org RC installs update on the next launch after download.")
+          if test -s "docs/releases/$RC_VERSION.md"; then
+            notes=(--notes-file "docs/releases/$RC_VERSION.md")
+          fi
+          gh release create "v$RC_VERSION" release/* --target "$GITHUB_SHA" --title "Org test $RC_VERSION" "${notes[@]}" --prerelease --draft
           gh release edit "v$RC_VERSION" --draft=false --prerelease
