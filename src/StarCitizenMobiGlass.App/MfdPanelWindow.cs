@@ -17,6 +17,8 @@ public sealed class MfdPanelWindow : Window
     private readonly DisplayInfo _display;
     private readonly int _rotation;
     private readonly Canvas _canvas;
+    private readonly bool _fullscreen;
+    private ApertureFit _fit = new();
     private readonly PlayerAlertStrip _alerts;
     private Dictionary<string, string> _colors;
     private readonly List<ShieldRing> _shieldRings = [];
@@ -38,6 +40,7 @@ public sealed class MfdPanelWindow : Window
         _colors = template.DefaultPalette;
         _alerts.SetPalette(BrushFrom);
         _display = display;
+        _fullscreen = fullscreen;
         _rotation = rotation is 0 or 90 or 180 or 270 ? rotation : 0;
 
         Title = $"mobiGlas · {template.Id}";
@@ -90,8 +93,36 @@ public sealed class MfdPanelWindow : Window
             Child = aperture
         };
 
+        if (fullscreen)
+            ((Viewbox)Content).SizeChanged += (_, _) => ApplyFit();
         SourceInitialized += (_, _) => PositionOnDisplay();
         Loaded += (_, _) => RefreshState();
+    }
+
+    public void SetFit(ApertureFit fit)
+    {
+        _fit = fit;
+        ApplyFit();
+    }
+
+    private void ApplyFit()
+    {
+        if (!_fullscreen || Content is not Viewbox view || view.ActualWidth <= 0 || view.ActualHeight <= 0) return;
+        var dpi = VisualTreeHelper.GetDpi(view);
+        var matrix = _fit.Transform(view.ActualWidth, view.ActualHeight, dpi.DpiScaleX, dpi.DpiScaleY);
+        view.RenderTransform = new MatrixTransform(matrix);
+    }
+
+    public void UseCalibrationOutline()
+    {
+        var view = (Viewbox)Content;
+        view.Child = new Border
+        {
+            Width = _template.DesignWidth, Height = _template.DesignHeight,
+            LayoutTransform = new RotateTransform(_rotation),
+            Background = System.Windows.Media.Brushes.Black, BorderBrush = System.Windows.Media.Brushes.White,
+            BorderThickness = new Thickness(2)
+        };
     }
 
     public void ClearAlerts() => _alerts.Update(null);

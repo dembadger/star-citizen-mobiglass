@@ -3,12 +3,13 @@ using System.Text.Json;
 
 namespace StarCitizenMobiGlass.App;
 
-public enum TabAction { Next, Previous, Tab1, Tab2, Tab3, Tab4, Tab5 }
+public enum TabAction { Next, Previous, Tab1, Tab2, Tab3, Tab4, Tab5, OffsetLeft, OffsetRight, OffsetUp, OffsetDown }
 
 public sealed record MfdSlot(bool Enabled = false, string? Display = null, bool? Fullscreen = null,
     int Rotation = 0, PanelPlacement? Placement = null, PageBinding? NextPage = null,
     Dictionary<TabAction, PageBinding>? Bindings = null)
 {
+    public ApertureFit Fit { get; init; } = new();
     public bool AlwaysOnTop { get; init; }
     public string PackId { get; init; } = "default";
     public string TemplateId { get; init; } = "standard";
@@ -121,7 +122,13 @@ public static class AppSettingsStore
         {
             int index = 0;
             foreach (var slot in slots.EnumerateArray().Take(AppSettings.SlotCount))
-                settings.Slots[index++] = slot.Deserialize<MfdSlot>() ?? new MfdSlot();
+            {
+                var saved = slot.Deserialize<MfdSlot>() ?? new MfdSlot();
+                if (saved.PackId == "default" && saved.TemplateId is
+                    ("winwing-alignment" or "landscape-1280-alignment" or "landscape-1280x780-alignment"))
+                    saved = saved with { PackId = "calibration" };
+                settings.Slots[index++] = saved;
+            }
             return settings;
         }
         for (int i = 0; i < 2; i++)

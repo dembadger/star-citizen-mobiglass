@@ -1,0 +1,10 @@
+<panel id="inset-outline" name="Inset outline" designWidth="768" designHeight="768" fullBleed="true" background="#FF000000" defaultAccent="#FFFFFFFF">
+  <state id="all" when="*" title="Alignment">
+    <page id="outline" title="Outline">
+      <rule x="12" y="4" width="744" height="2" color="#FFFFFFFF" />
+      <rule x="12" y="742" width="744" height="2" color="#FFFFFFFF" />
+      <rule x="12" y="4" width="2" height="740" color="#FFFFFFFF" />
+      <rule x="754" y="4" width="2" height="740" color="#FFFFFFFF" />
+    </page>
+  </state>
+</panel>

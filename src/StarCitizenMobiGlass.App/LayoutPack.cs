@@ -24,6 +24,7 @@ public sealed class LayoutCatalog
         var catalog = new LayoutCatalog();
         var palette = Path.Combine(bundled, "palettes.xml");
         catalog.Packs.Add(ReadPack(Path.Combine(bundled, "default"), palette));
+        catalog.Packs.Add(ReadPack(Path.Combine(bundled, "calibration"), palette));
         try
         {
             if (Directory.Exists(user))
