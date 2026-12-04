@@ -1,6 +1,4 @@
 using System.IO;
-using System.Runtime.CompilerServices;
-using System.Threading.Channels;
 using System.Windows;
 using FleetLink.Desktop;
 
@@ -17,7 +15,7 @@ public partial class MainWindow
         try
         {
             _fleetLink = new FleetLinkWindow(directory, $"MobiGlass FleetLink - {Environment.MachineName}",
-                FleetLinkFrames, embedded: true) { Owner = this };
+                _telemetry.WatchRawFramesAsync, embedded: true) { Owner = this };
             _fleetLink.UpdateAvailable += () => PluginsButton.Content = "Plugins · update";
         }
         catch (Exception error)
@@ -34,25 +32,6 @@ public partial class MainWindow
         _fleetLink.Show();
         _fleetLink.Activate();
         PluginsButton.Content = "Plugins";
-    }
-
-    private async IAsyncEnumerable<ReadOnlyMemory<byte>> FleetLinkFrames(
-        [EnumeratorCancellation] CancellationToken token)
-    {
-        var input = Channel.CreateBounded<ReadOnlyMemory<byte>>(new BoundedChannelOptions(64)
-        {
-            SingleReader = true,
-            SingleWriter = true,
-            FullMode = BoundedChannelFullMode.DropOldest
-        });
-        void Forward(byte[] frame) => input.Writer.TryWrite(frame);
-        _telemetry.FrameReceived += Forward;
-        try
-        {
-            await foreach (var frame in input.Reader.ReadAllAsync(token).ConfigureAwait(false))
-                yield return frame;
-        }
-        finally { _telemetry.FrameReceived -= Forward; }
     }
 
     private async Task StopPluginsAndCloseAsync()
