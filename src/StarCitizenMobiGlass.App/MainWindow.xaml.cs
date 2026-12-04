@@ -43,6 +43,7 @@ public partial class MainWindow : Window
         Loaded += (_, _) =>
         {
             if (_controls != null) return;
+            InitializeFleetLink();
             _ = CheckForUpdateAsync(_cancellation.Token);
             _controls = new PanelControls(new System.Windows.Interop.WindowInteropHelper(this).Handle);
             _controls.SetBindings(_settings.Slots);
@@ -366,7 +367,15 @@ public partial class MainWindow : Window
     protected override void OnClosing(CancelEventArgs e)
     {
         base.OnClosing(e);
-        if (_quitting || !_settings.MinimiseOnClose || e.Cancel) return;
+        if (e.Cancel) return;
+        if (_quitting || !_settings.MinimiseOnClose)
+        {
+            if (_fleetLink is null) return;
+            e.Cancel = true;
+            _quitting = true;
+            _ = StopPluginsAndCloseAsync();
+            return;
+        }
         e.Cancel = true;
         Dispatcher.InvokeAsync(() =>
         {
