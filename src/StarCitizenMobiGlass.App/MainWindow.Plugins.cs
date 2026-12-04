@@ -8,6 +8,7 @@ public partial class MainWindow
 {
     private FleetLinkWindow? _fleetLink;
     private bool _stoppingPlugins;
+    private bool _fleetLinkUpdate;
 
     private void InitializeFleetLink()
     {
@@ -16,10 +17,17 @@ public partial class MainWindow
         {
             _fleetLink = new FleetLinkWindow(directory, $"MobiGlass FleetLink - {Environment.MachineName}",
                 _telemetry.WatchRawFramesAsync, embedded: true) { Owner = this };
-            _fleetLink.UpdateAvailable += () => PluginsButton.Content = "Plugins · update";
+            _fleetLink.SharingStatusChanged += RefreshFleetLinkStatus;
+            _fleetLink.UpdateAvailable += () =>
+            {
+                _fleetLinkUpdate = true;
+                RefreshFleetLinkStatus();
+            };
+            RefreshFleetLinkStatus();
         }
         catch (Exception error)
         {
+            PluginsButton.Content = "FleetLink · unavailable";
             PluginsButton.IsEnabled = false;
             PluginsButton.ToolTip = error.Message;
             System.Windows.Automation.AutomationProperties.SetHelpText(PluginsButton, error.Message);
@@ -31,7 +39,15 @@ public partial class MainWindow
         if (_fleetLink is null) return;
         _fleetLink.Show();
         _fleetLink.Activate();
-        PluginsButton.Content = "Plugins";
+        _fleetLinkUpdate = false;
+        RefreshFleetLinkStatus();
+    }
+
+    private void RefreshFleetLinkStatus()
+    {
+        if (_fleetLink is null) return;
+        PluginsButton.Content = $"FleetLink · {_fleetLink.SharingSummary}" + (_fleetLinkUpdate ? " ↑" : "");
+        PluginsButton.ToolTip = _fleetLink.SharingDetails;
     }
 
     private async Task StopPluginsAndCloseAsync()
