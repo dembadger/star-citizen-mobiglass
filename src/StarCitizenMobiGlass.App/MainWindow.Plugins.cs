@@ -51,6 +51,7 @@ public partial class MainWindow
         FleetLinkStatus.Text = _fleetLink.SharingDetails;
         FleetLinkShareButton.Content = _fleetLink.IsSharingRequested ? "Pause sharing" : "Start sharing";
         FleetLinkShareButton.IsEnabled = !_stoppingPlugins && _fleetLink.CanToggleSharing;
+        FleetLinkCheckButton.IsEnabled = !_stoppingPlugins && _fleetLink.CanCheckLiveFleets;
         PluginsButton.Content = _fleetLinkUpdate ? "Update available…" : "Settings…";
     }
 
@@ -58,9 +59,17 @@ public partial class MainWindow
     {
         if (_fleetLink is null) return;
         _fleetNames = _fleetLink.AvailableFleets.Select(fleet => fleet.Name.ReplaceLineEndings(" ")).ToArray();
-        FleetLinkRoster.Text = _fleetNames.Count > 0 ? string.Join(", ", _fleetNames) : "";
-        FleetLinkRoster.Visibility = _fleetNames.Count > 0 ? Visibility.Visible : Visibility.Collapsed;
+        FleetLinkRoster.Text = string.IsNullOrEmpty(_fleetLink.FleetDiscoveryStatus)
+            ? string.Join(", ", _fleetNames)
+            : _fleetLink.FleetDiscoveryStatus;
+        FleetLinkRoster.Visibility = FleetLinkRoster.Text.Length > 0 ? Visibility.Visible : Visibility.Collapsed;
         foreach (var window in _mfdWindows.Values) window.SetFleetNames(_fleetNames);
+    }
+
+    private async void FleetLinkCheck_Click(object sender, RoutedEventArgs e)
+    {
+        if (_fleetLink is { CanCheckLiveFleets: true } && !_stoppingPlugins)
+            await _fleetLink.CheckLiveFleetsAsync();
     }
 
     private async void FleetLinkShare_Click(object sender, RoutedEventArgs e)

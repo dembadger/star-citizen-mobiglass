@@ -47,6 +47,9 @@
                         <Button x:Name="FleetLinkShareButton" Content="Start sharing" DockPanel.Dock="Right"
                                 Click="FleetLinkShare_Click" IsEnabled="False" Padding="10,5" Margin="8,0,0,0"
                                 VerticalAlignment="Center"/>
+                        <Button x:Name="FleetLinkCheckButton" Content="Check for live fleets" DockPanel.Dock="Right"
+                                Click="FleetLinkCheck_Click" IsEnabled="False" Padding="10,5" Margin="8,0,0,0"
+                                VerticalAlignment="Center"/>
                         <StackPanel Orientation="Vertical">
                             <TextBlock Text="FleetLink" FontWeight="SemiBold" Foreground="{StaticResource AccentCyan}"/>
                             <TextBlock x:Name="FleetLinkStatus" Text="Starting…" TextWrapping="Wrap"
