@@ -44,9 +44,16 @@ A standalone, local Star Citizen companion display that recreates the feel and i
 - Include adjustable safe-area margins and offsets so content fits inside the physical bezel/aperture.
 - Keep layouts and display assignments configurable. If Windows cannot uniquely identify a screen, offer a one-time selection and remember it rather than requiring coordinate setup every launch.
 
-## Future remote MFD screens
+## Remote MFD screens
 
-- Let a device on the same local network, such as an older iPad or Android tablet, display one of the five MFD slots alongside the PC’s other panels. Explore a browser-based view hosted by the companion, with touch controls for switching that slot’s pages independently.
+- A slot can serve its display to a browser on the same local network. Choose a remote browser screen in Setup, open that slot’s URL, and switch pages using the browser’s touch targets. Each slot has an independent page selection.
+- The Default pack includes 1280×800 and 1280×780 landscape templates. The Calibration pack includes matching edge guides and the Winwing alignment tests. See the [template guide](PANEL_TEMPLATES.md).
+
+## FleetLink
+
+- The main window has a FleetLink panel for forwarding status and Start/Pause controls. Pairing and independent plugin updates are available under **Settings…**.
+- FleetLink uses the companion’s existing read-only telemetry stream. Sharing starts paused and continues when the plugin settings window closes.
+- The companion and standalone forwarder use the same shared plugin. Fleet discovery, membership, orders, crew feeds, FleetView break-in and optional log ingestion are tracked in the [KFSC handoff](https://github.com/dembadger/star-citizen-fleetlink-plugin/blob/9286dacec484a7d8058f916464a97fb952225e03/docs/KFSC-HANDOFF.md).
 
 ## Interaction
 
