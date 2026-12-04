@@ -89,6 +89,10 @@ The companion’s original code is available under the [MIT License](LICENSE). T
 
 The companion bundles the [shared FleetLink plugin](https://github.com/dembadger/star-citizen-fleetlink-plugin). It uses the companion’s existing local telemetry stream. The FleetLink card in the control window shows the forwarding status separately from the game connection and provides **Start sharing**, **Pause sharing** and **Settings…**.
 
+If your server offers fleet discovery, open **Settings… → Check for live fleets** to see operations available to your paired account. Enable **Notify me when fleets become available** for background discovery and desktop alerts. Discovery also works with the game closed and sharing paused.
+
+To dedicate a local or browser MFD to the roster, select **Default → FleetView** for that slot and open **OPEN MFDs**. A browser using that slot can read the displayed fleet names. The full list is also available in FleetLink Settings.
+
 1. Open **Settings…**, enter your KFSC server address and choose **Find server**.
 2. On the site, open **Live → Connect your game** and generate a one-time pairing code. Enter it in the companion to pair this device.
 3. Choose **Start sharing** on the card, then check your game or simulator readings on the KFSC Live board. Closing Settings leaves forwarding active. Use **Pause sharing** to stop.

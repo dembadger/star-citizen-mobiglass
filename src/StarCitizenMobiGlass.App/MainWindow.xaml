@@ -51,6 +51,8 @@
                             <TextBlock Text="FleetLink" FontWeight="SemiBold" Foreground="{StaticResource AccentCyan}"/>
                             <TextBlock x:Name="FleetLinkStatus" Text="Starting…" TextWrapping="Wrap"
                                        Foreground="{StaticResource MutedText}" AutomationProperties.LiveSetting="Polite"/>
+                            <TextBlock x:Name="FleetLinkRoster" TextWrapping="Wrap" Visibility="Collapsed" Margin="0,4,0,0"
+                                       Foreground="{StaticResource AccentCyan}" AutomationProperties.LiveSetting="Polite"/>
                         </StackPanel>
                     </DockPanel>
                 </Border>

@@ -31,6 +31,9 @@ public sealed partial class MfdPanelWindow : Window
     private PanelState? _state;
     private PanelPage? _page;
     private TelemetrySnapshot? _snapshot;
+    private string _fleetRoster = NoFleetRoster;
+    private const string NoFleetRoster = "Check for live fleets in FleetLink Settings.";
+    private const int FleetRosterRows = 12;
 
     public MfdPanelWindow(PanelTemplate template, DisplayInfo display, int rotation, bool fullscreen, Dictionary<string, string>? selectedPages = null, AlertThresholds? thresholds = null, bool alwaysOnTop = false)
     {
@@ -123,6 +126,14 @@ public sealed partial class MfdPanelWindow : Window
             Background = System.Windows.Media.Brushes.Black, BorderBrush = System.Windows.Media.Brushes.White,
             BorderThickness = new Thickness(2)
         };
+    }
+
+    internal void SetFleetNames(IReadOnlyList<string> names)
+    {
+        _fleetRoster = names.Count == 0 ? NoFleetRoster : string.Join("\n", names.Take(FleetRosterRows));
+        if (names.Count > FleetRosterRows) _fleetRoster += $"\n+ {names.Count - FleetRosterRows} more in FleetLink Settings";
+        foreach (var (text, binding) in _boundText)
+            if (binding == "fleetlink.roster") text.Text = _fleetRoster;
     }
 
     public void ClearAlerts() => _alerts.Update(null);
@@ -336,14 +347,18 @@ public sealed partial class MfdPanelWindow : Window
     }
 
     private string Resolve(string binding, string fallback) =>
-        string.IsNullOrWhiteSpace(binding) ? fallback : _snapshot?.GetValue(binding) ?? "—";
+        string.IsNullOrWhiteSpace(binding) ? fallback : binding switch
+        {
+            "fleetlink.roster" => _fleetRoster,
+            _ => _snapshot?.GetValue(binding) ?? "—"
+        };
 
     private void UpdateBindings()
     {
         foreach (var ring in _shieldRings) ring.SetLevel(_snapshot?.ShieldPercent);
         foreach (var view in _shipViews) view.SetShip(_snapshot?.ShipClass);
         foreach (var (text, binding) in _boundText)
-            text.Text = _snapshot?.GetValue(binding) ?? "—";
+            text.Text = Resolve(binding, "—");
     }
 
     private void PositionOnDisplay()

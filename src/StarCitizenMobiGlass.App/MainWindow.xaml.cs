@@ -205,6 +205,7 @@ public partial class MainWindow : Window
                     template.DesignWidth, template.DesignHeight, false);
                 var window = new MfdPanelWindow(template, bounds, 0, false, slot.SelectedPages, _settings.Alerts);
                 _mfdWindows.Add(index, window);
+                window.SetFleetNames(_fleetNames);
                 window.PageRemembered += SavePanelSettings;
                 window.PrepareRemote();
                 if (_latestSnapshot != null) window.ApplySnapshot(_latestSnapshot);
@@ -223,6 +224,7 @@ public partial class MainWindow : Window
                 };
                 window.SetFit(_settings.Slots[index].Fit ?? new());
                 _mfdWindows.Add(index, window);
+                window.SetFleetNames(_fleetNames);
                 window.PageRemembered += SavePanelSettings;
                 window.Closed += (_, _) => _mfdWindows.Remove(index);
                 window.ShowActivated = false;
