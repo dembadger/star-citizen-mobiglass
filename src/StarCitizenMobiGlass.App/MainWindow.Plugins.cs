@@ -50,7 +50,7 @@ public partial class MainWindow
     {
         if (_fleetLink is null) return;
         FleetLinkStatus.Text = _fleetLink.SharingDetails;
-        FleetLinkShareButton.Content = _fleetLink.IsSharingRequested ? "Pause sharing" : "Start sharing";
+        FleetLinkShareButton.Content = _fleetLink.IsSharingRequested ? "Pause sharing" : "Start org sharing";
         FleetLinkShareButton.IsEnabled = !_stoppingPlugins && _fleetLink.CanToggleSharing;
         FleetLinkCheckButton.IsEnabled = !_stoppingPlugins && _fleetLink.CanCheckLiveFleets;
         FleetLinkFleets.IsEnabled = !_stoppingPlugins && _fleetLink.CanCheckLiveFleets;

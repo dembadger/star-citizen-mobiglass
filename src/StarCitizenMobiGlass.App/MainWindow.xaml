@@ -45,7 +45,7 @@
                         <DockPanel LastChildFill="True">
                             <Button x:Name="PluginsButton" Content="Settings…" DockPanel.Dock="Right" Click="Plugins_Click"
                                     Padding="10,5" Margin="8,0,0,0" VerticalAlignment="Center"/>
-                            <Button x:Name="FleetLinkShareButton" Content="Start sharing" DockPanel.Dock="Right"
+                            <Button x:Name="FleetLinkShareButton" Content="Start org sharing" DockPanel.Dock="Right"
                                     Click="FleetLinkShare_Click" IsEnabled="False" Padding="10,5" Margin="8,0,0,0"
                                     VerticalAlignment="Center"/>
                             <Button x:Name="FleetLinkCheckButton" Content="Check for live fleets" DockPanel.Dock="Right"
