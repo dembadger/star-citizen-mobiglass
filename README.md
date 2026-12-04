@@ -14,11 +14,11 @@ For a first test, start the simulator with the game closed. Check the on-foot En
 
 ## Download the Windows build
 
-Open the repository's **Actions** tab, choose **Build → Run workflow**, and select `main` or the feature branch you want to test. When the run succeeds, download the `StarCitizenMobiGlass-win-x64` artifact. Extract the ZIP and run `StarCitizenMobiGlass.exe`. The artifact is self-contained and does not require installing the .NET runtime. Workflow artifacts are retained for 14 days.
+Open the repository's **Actions** tab, choose **Build → Run workflow**, and select `main` or the feature branch you want to test. When the run succeeds, download the `StarCitizenMobiGlass-win-x64` artifact. Extract the entire ZIP and run `StarCitizenMobiGlass.exe` with its adjacent folders in place. The artifact is self-contained and does not require installing the .NET runtime. Workflow artifacts are retained for 14 days.
 
 ## Run from source
 
-Install the .NET 10 SDK, clone this repository, then run:
+Install the .NET 10 SDK and clone with `--recurse-submodules`. For an existing checkout, initialise the bundled plugin with `git submodule update --init --recursive`. Then run the app.
 
 ```powershell
 dotnet run --project src/StarCitizenMobiGlass.App/StarCitizenMobiGlass.App.csproj
@@ -87,8 +87,12 @@ The companion’s original code is available under the [MIT License](LICENSE). T
 
 ## FleetLink plugin
 
-Use the **FleetLink** panel in the control window. Choose **Settings…** to configure and pair the plugin. FleetLink is bundled and sharing starts paused. Enter your FleetLink server address, find the service, and pair the companion with a one-time website code. The companion has its own pairing so it can detect when the standalone forwarder is already sharing for your account. Use **Start sharing** or **Pause sharing** directly on the panel. Closing the plugin window leaves it running.
+The companion bundles the [shared FleetLink plugin](https://github.com/dembadger/star-citizen-fleetlink-plugin). It uses the companion’s existing local telemetry stream. The FleetLink card in the control window shows the forwarding status separately from the game connection and provides **Start sharing**, **Pause sharing** and **Settings…**.
 
-The plugin checks for compatible updates on launch and every four hours. If an update is offered, choose **Install plugin update** and restart the companion to apply it. The bundled version is available if the downloaded plugin fails to load.
+1. Open **Settings…**, enter your KFSC server address and choose **Find server**.
+2. On the site, open **Live → Connect your game** and generate a one-time pairing code. Enter it in the companion to pair this device.
+3. Choose **Start sharing** on the card, then check your game or simulator readings on the KFSC Live board. Closing Settings leaves forwarding active. Use **Pause sharing** to stop.
 
-For source builds, clone with `git clone --recurse-submodules` or run `git submodule update --init --recursive` after updating the checkout.
+Sharing starts paused at every launch. The companion pairs separately from the standalone forwarder. KFSC accepts one active source per member, so a second app waits and retries when the first source releases the connection.
+
+The plugin checks for newer compatible releases at launch and every four hours. Choose **Install plugin update** when prompted, then restart the companion to activate the download. The loader can fall back to the bundled version. See the [KFSC handoff](https://github.com/dembadger/star-citizen-fleetlink-plugin/blob/9286dacec484a7d8058f916464a97fb952225e03/docs/KFSC-HANDOFF.md) for the planned fleet features and their test gates.
