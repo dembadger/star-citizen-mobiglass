@@ -1,5 +1,6 @@
 using System.IO;
 using System.Windows;
+using FleetLink.Contracts;
 using FleetLink.Desktop;
 
 namespace StarCitizenMobiGlass.App;
@@ -52,6 +53,7 @@ public partial class MainWindow
         FleetLinkShareButton.Content = _fleetLink.IsSharingRequested ? "Pause sharing" : "Start sharing";
         FleetLinkShareButton.IsEnabled = !_stoppingPlugins && _fleetLink.CanToggleSharing;
         FleetLinkCheckButton.IsEnabled = !_stoppingPlugins && _fleetLink.CanCheckLiveFleets;
+        FleetLinkFleets.IsEnabled = !_stoppingPlugins && _fleetLink.CanCheckLiveFleets;
         PluginsButton.Content = _fleetLinkUpdate ? "Update available…" : "Settings…";
     }
 
@@ -59,9 +61,9 @@ public partial class MainWindow
     {
         if (_fleetLink is null) return;
         _fleetNames = _fleetLink.AvailableFleets.Select(fleet => fleet.Name.ReplaceLineEndings(" ")).ToArray();
-        FleetLinkRoster.Text = string.IsNullOrEmpty(_fleetLink.FleetDiscoveryStatus)
-            ? string.Join(", ", _fleetNames)
-            : _fleetLink.FleetDiscoveryStatus;
+        FleetLinkFleets.ItemsSource = _fleetLink.AvailableFleets;
+        FleetLinkFleetList.Visibility = _fleetNames.Count > 0 ? Visibility.Visible : Visibility.Collapsed;
+        FleetLinkRoster.Text = _fleetLink.FleetDiscoveryStatus;
         FleetLinkRoster.Visibility = FleetLinkRoster.Text.Length > 0 ? Visibility.Visible : Visibility.Collapsed;
         foreach (var window in _mfdWindows.Values) window.SetFleetNames(_fleetNames);
     }
@@ -70,6 +72,15 @@ public partial class MainWindow
     {
         if (_fleetLink is { CanCheckLiveFleets: true } && !_stoppingPlugins)
             await _fleetLink.CheckLiveFleetsAsync();
+    }
+
+    private async void FleetLinkMembership_Click(object sender, RoutedEventArgs e)
+    {
+        if (_fleetLink is { } fleetLink && !_stoppingPlugins &&
+            sender is FrameworkElement { DataContext: DiscoverableFleet fleet })
+        {
+            await fleetLink.ChangeFleetMembershipAsync(fleet.Id);
+        }
     }
 
     private async void FleetLinkShare_Click(object sender, RoutedEventArgs e)
