@@ -27,10 +27,8 @@ public partial class MainWindow
         }
         catch (Exception error)
         {
-            PluginsButton.Content = "FleetLink · unavailable";
             PluginsButton.IsEnabled = false;
-            PluginsButton.ToolTip = error.Message;
-            System.Windows.Automation.AutomationProperties.SetHelpText(PluginsButton, error.Message);
+            FleetLinkStatus.Text = $"FleetLink unavailable. {error.Message}";
         }
     }
 
@@ -46,8 +44,16 @@ public partial class MainWindow
     private void RefreshFleetLinkStatus()
     {
         if (_fleetLink is null) return;
-        PluginsButton.Content = $"FleetLink · {_fleetLink.SharingSummary}" + (_fleetLinkUpdate ? " ↑" : "");
-        PluginsButton.ToolTip = _fleetLink.SharingDetails;
+        FleetLinkStatus.Text = _fleetLink.SharingDetails;
+        FleetLinkShareButton.Content = _fleetLink.IsSharingRequested ? "Pause sharing" : "Start sharing";
+        FleetLinkShareButton.IsEnabled = !_stoppingPlugins && _fleetLink.CanToggleSharing;
+        PluginsButton.Content = _fleetLinkUpdate ? "Update available…" : "Settings…";
+    }
+
+    private async void FleetLinkShare_Click(object sender, RoutedEventArgs e)
+    {
+        if (_fleetLink is not null && !_stoppingPlugins)
+            await _fleetLink.ToggleSharingAsync();
     }
 
     private async Task StopPluginsAndCloseAsync()

@@ -87,7 +87,7 @@ The companion’s original code is available under the [MIT License](LICENSE). T
 
 ## FleetLink plugin
 
-Open **Plugins** in the control window. FleetLink is bundled and sharing starts paused. Enter your FleetLink server address, find the service, and pair the companion with a one-time website code. The companion has its own pairing so it can detect when the standalone forwarder is already sharing for your account. Enable sharing from the same window. Closing the plugin window leaves it running.
+Use the **FleetLink** panel in the control window. Choose **Settings…** to configure and pair the plugin. FleetLink is bundled and sharing starts paused. Enter your FleetLink server address, find the service, and pair the companion with a one-time website code. The companion has its own pairing so it can detect when the standalone forwarder is already sharing for your account. Use **Start sharing** or **Pause sharing** directly on the panel. Closing the plugin window leaves it running.
 
 The plugin checks for compatible updates on launch and every four hours. If an update is offered, choose **Install plugin update** and restart the companion to apply it. The bundled version is available if the downloaded plugin fails to load.
 
