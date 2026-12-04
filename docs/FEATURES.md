@@ -4,6 +4,10 @@
 
 A standalone, local Star Citizen companion display that recreates the feel and information hierarchy of mobiGlas and ship cockpit MFDs. It reads the local telemetry stream and renders its own views.
 
+MobiGlass supports solo play out of the box. Local telemetry, MFD setup, and normal cockpit use must work with FleetLink and Discord disabled, without an account or a fleet server. FleetLink and any future Discord features are optional.
+
+KarmaFleet is the first org using the fleet integration. Keep org names and branding, server addresses, and future Discord settings configurable so another org can deploy and rebrand the full stack.
+
 ## Core modes
 
 ### In a ship
