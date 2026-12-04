@@ -1,5 +1,6 @@
 using System.ComponentModel;
 using System.IO;
+using System.Reflection;
 using Forms = System.Windows.Forms;
 using System.Windows;
 using System.Windows.Threading;
@@ -28,6 +29,13 @@ public partial class MainWindow : Window
     public MainWindow()
     {
         InitializeComponent();
+        var version = typeof(MainWindow).Assembly
+            .GetCustomAttribute<AssemblyInformationalVersionAttribute>()?.InformationalVersion;
+        if (!string.IsNullOrWhiteSpace(version))
+        {
+            var build = version.Split('+', 2);
+            Title += build.Length == 2 ? $" · {build[0]} ({build[1][..Math.Min(8, build[1].Length)]})" : $" · {build[0]}";
+        }
         RefreshDisplays();
         _displayTimer.Tick += (_, _) =>
         {
