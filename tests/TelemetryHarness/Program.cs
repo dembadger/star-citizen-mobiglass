@@ -491,12 +491,17 @@ internal static class SelfTest
         var pack = catalogues.Resolve("default");
         var calibration = catalogues.Resolve("calibration");
         Require(calibration.Id == "calibration" && calibration.Templates.Count == 6 &&
-            calibration.Templates.All(t => t.FullBleed) && pack.Templates.All(t => !t.FullBleed),
+            calibration.Templates.All(t => t.FullBleed),
             "All six diagnostic layouts belong in Calibration.");
         var migrated = AppSettingsStore.Parse("""{"Slots":[{"PackId":"default","TemplateId":"winwing-alignment"}]}""");
         Require(migrated.Slots[0].PackId == "calibration" && migrated.Slots[0].TemplateId == "winwing-alignment",
             "Keep a previously selected edge test when its pack moves.");
-        Require(pack.Templates.Count == 4 && pack.Resolve("missing").Id == "standard", "Default pack and fallback");
+        Require(pack.Templates.Select(t => t.Id).SequenceEqual(new[] { "standard", "wide", "landscape-1280", "landscape-1280x780", "fleet-view" }) &&
+            pack.Resolve("missing").Id == "standard", "Default pack and fallback");
+        var fleetView = pack.Resolve("fleet-view");
+        Require(fleetView.FullBleed && fleetView.States.Single().When == "*" &&
+            fleetView.States.Single().Pages.Single().Elements.Any(e => e.Binding == "fleetlink.roster"),
+            "FleetView needs a fleet roster in every telemetry state.");
         var alignment = calibration.Resolve("winwing-alignment");
         Require(alignment.FullBleed && alignment.DesignWidth == 768 && alignment.DesignHeight == 768 &&
             alignment.States.Single().When == "*" && alignment.States.Single().Pages.Single().Elements.Count == 4,
@@ -509,9 +514,10 @@ internal static class SelfTest
                     .SequenceEqual(new[] { (0, 0, 1280, 2), (0, height - 2, 1280, 2), (0, 0, 2, height), (1278, 0, 2, height) }),
                 $"{id} must mark all four inside edges.");
         }
-        foreach (var template in pack.Templates.Where(t => !t.FullBleed))
+        foreach (var template in pack.Templates.Where(t => t.Id != fleetView.Id))
         {
             var name = template.Id;
+            Require(!template.FullBleed, $"{name} must keep the standard page controls.");
             var defaultPage = template.States.Single(state => state.When == "on-foot").DefaultPageId;
             Require(defaultPage == "vitals",
                 $"{name} must restore its assigned on-foot page.");
