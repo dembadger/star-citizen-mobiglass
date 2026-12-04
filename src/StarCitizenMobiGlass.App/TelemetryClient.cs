@@ -1,3 +1,5 @@
+using System.Runtime.CompilerServices;
+using System.Threading.Channels;
 using Google.Protobuf;
 using Grpc.Core;
 using Grpc.Net.Client;
@@ -14,6 +16,11 @@ public sealed class TelemetryClient : IDisposable
         Marshallers.Create<byte[]>(bytes => bytes, bytes => bytes));
 
     public event Action<byte[]>? FrameReceived;
+    private readonly object _frameGate = new();
+    private readonly List<ChannelWriter<ReadOnlyMemory<byte>>> _frameSubscribers = [];
+    private byte[]? _latestFrame;
+    private long _latestFrameTick;
+
     private readonly string _address;
     private readonly GrpcChannel _channel;
     private readonly GameTelemetryService.GameTelemetryServiceClient _client;
@@ -35,6 +42,31 @@ public sealed class TelemetryClient : IDisposable
             deadline: DateTime.UtcNow.AddSeconds(5), cancellationToken: token);
         var response = await call.ResponseAsync;
         return response.Actions.OrderBy(action => action.Category).ThenBy(action => action.ActionName).ToArray();
+    }
+
+    public async IAsyncEnumerable<ReadOnlyMemory<byte>> WatchRawFramesAsync(
+        [EnumeratorCancellation] CancellationToken cancellationToken)
+    {
+        var frames = Channel.CreateBounded<ReadOnlyMemory<byte>>(new BoundedChannelOptions(64)
+        {
+            SingleReader = true,
+            FullMode = BoundedChannelFullMode.DropOldest
+        });
+        lock (_frameGate)
+        {
+            if (_latestFrame is not null && Environment.TickCount64 - _latestFrameTick < 3_000)
+                frames.Writer.TryWrite(_latestFrame);
+            _frameSubscribers.Add(frames.Writer);
+        }
+        try
+        {
+            await foreach (var frame in frames.Reader.ReadAllAsync(cancellationToken).ConfigureAwait(false))
+                yield return frame;
+        }
+        finally
+        {
+            lock (_frameGate) _frameSubscribers.Remove(frames.Writer);
+        }
     }
 
     public async Task RunAsync(CancellationToken cancellationToken)
@@ -59,6 +91,12 @@ public sealed class TelemetryClient : IDisposable
                         StatusChanged?.Invoke("Streaming telemetry");
                     }
 
+                    lock (_frameGate)
+                    {
+                        _latestFrame = message;
+                        _latestFrameTick = Environment.TickCount64;
+                        foreach (var subscriber in _frameSubscribers) subscriber.TryWrite(message);
+                    }
                     FrameReceived?.Invoke(message);
                     SnapshotReceived?.Invoke(TelemetrySnapshot.From(TelemetryStreamResponse.Parser.ParseFrom(message)));
                 }
@@ -73,9 +111,14 @@ public sealed class TelemetryClient : IDisposable
             }
             catch (Exception ex)
             {
+                lock (_frameGate) _latestFrame = null;
                 StatusChanged?.Invoke($"Telemetry unavailable · retrying ({ex.GetType().Name})");
                 await Task.Delay(delay, cancellationToken).ContinueWith(_ => { }, TaskScheduler.Default);
                 delay = TimeSpan.FromSeconds(Math.Min(delay.TotalSeconds * 2, 15));
+            }
+            finally
+            {
+                lock (_frameGate) _latestFrame = null;
             }
         }
 

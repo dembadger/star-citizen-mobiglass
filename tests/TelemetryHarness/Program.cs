@@ -130,6 +130,10 @@ internal static class SelfTest
         try
         {
             await allStates.Task.WaitAsync(TimeSpan.FromSeconds(15));
+            await using var pluginFeed = client.WatchRawFramesAsync(cancellation.Token).GetAsyncEnumerator();
+            Require(await pluginFeed.MoveNextAsync(), "FleetLink subscriber must see an already running telemetry stream.");
+            var forwarded = StarCitizenMobiGlass.Telemetry.Generated.TelemetryStreamResponse.Parser.ParseFrom(pluginFeed.Current.Span);
+            Require(TelemetrySnapshot.From(forwarded).HasGameplayData, "FleetLink subscriber must receive the original game frame.");
         }
         finally
         {
