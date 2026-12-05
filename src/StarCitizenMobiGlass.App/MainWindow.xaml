@@ -39,6 +39,8 @@
                            FontWeight="Bold" FontSize="15"/>
             </Border>
 
+            <TextBlock x:Name="LocalGameLogEvent" Visibility="Collapsed" Margin="0,0,0,8"
+                       Foreground="{StaticResource MutedText}" AutomationProperties.LiveSetting="Polite"/>
             <StackPanel x:Name="PluginPanels">
                 <Border Background="{StaticResource CardBackground}" CornerRadius="8" Padding="14,10" Margin="0,0,0,16">
                     <StackPanel>

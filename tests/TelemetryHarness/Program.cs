@@ -102,6 +102,7 @@ internal static class SelfTest
     public static async Task RunAsync(string fixtureClass)
     {
         Require(!TelemetrySnapshot.From(new()).HasGameplayData, "An empty frame must keep automatic panels idle.");
+        VerifyGameLogReader();
         VerifyTemplates();
         VerifyPanelWindows(fixtureClass);
         var port = ServerHost.FindFreePort();
@@ -448,6 +449,36 @@ internal static class SelfTest
         thread.Start();
         thread.Join();
         if (failure is not null) throw new InvalidOperationException("Panel window checks failed.", failure);
+    }
+
+    private static void VerifyGameLogReader()
+    {
+        var folder = Directory.CreateTempSubdirectory();
+        try
+        {
+            var path = Path.Combine(folder.FullName, "Game.log");
+            var events = new List<GameLogEvent>();
+            var reader = new GameLogReader(path);
+            File.WriteAllText(path, "<Quantum Drive Arrived - old event>\n");
+            reader.ReadAvailable(events.Add);
+            Require(events.Count == 0, "Existing log history must not surface as live events.");
+
+            File.AppendAllText(path, "<Unrelated player event>\n<Quantum Drive ");
+            reader.ReadAvailable(events.Add);
+            Require(events.Count == 0, "Ignore unrelated and partial lines.");
+            File.AppendAllText(path, "Arrived - Arrived at Final Destination>\r\n");
+            reader.ReadAvailable(events.Add);
+            reader.ReadAvailable(events.Add);
+            Require(events.SequenceEqual([GameLogEvent.QuantumArrival]), "A complete arrival should be emitted once.");
+
+            File.WriteAllText(path, "<Quantum Drive Arrived - " + new string('x', 200) + ">\n");
+            reader.ReadAvailable(events.Add);
+            Require(events.Count == 2, "A replaced log can already be larger than the previous file.");
+        }
+        finally
+        {
+            folder.Delete(recursive: true);
+        }
     }
 
     private static void VerifyTemplates()

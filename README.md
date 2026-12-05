@@ -85,6 +85,17 @@ Restart the app to load your changes. Only the display name is required. Shield 
 
 The companion’s original code is available under the [MIT License](LICENSE). Third-party materials, including ship artwork, retain their respective terms.
 
+## Local Game.log events
+
+MobiGlass follows new lines in `Game.log` and shows the latest quantum arrival
+on the main window. This works with FleetLink disabled. The reader starts at the
+end of the existing file, and reads without locking it against the game.
+
+The default file is
+`C:\Program Files\Roberts Space Industries\StarCitizen\LIVE\Game.log`.
+Set `SCMOBIGLAS_GAME_LOG` to the full file path before launching MobiGlass if
+your installation is elsewhere or you are using a test log.
+
 ## FleetLink plugin
 
 The companion bundles the [shared FleetLink plugin](https://github.com/dembadger/star-citizen-fleetlink-plugin). It uses the companion’s existing local telemetry stream. The FleetLink card in the control window shows the forwarding status separately from the game connection and provides **Start sharing**, **Pause sharing** and **Settings…**.

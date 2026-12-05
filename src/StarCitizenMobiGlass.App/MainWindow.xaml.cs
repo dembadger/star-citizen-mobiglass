@@ -51,6 +51,7 @@ public partial class MainWindow : Window
         Loaded += (_, _) =>
         {
             if (_controls != null) return;
+            StartLocalGameLog();
             InitializeFleetLink();
             _ = CheckForUpdateAsync(_cancellation.Token);
             _controls = new PanelControls(new System.Windows.Interop.WindowInteropHelper(this).Handle);
@@ -74,6 +75,25 @@ public partial class MainWindow : Window
         _recorder.Failed += error => Dispatcher.InvokeAsync(() => SetRecording(false, $"Capture interrupted: {error}"));
 
         _ = _telemetry.RunAsync(_cancellation.Token);
+    }
+
+    private void StartLocalGameLog()
+    {
+        var path = Environment.GetEnvironmentVariable("SCMOBIGLAS_GAME_LOG");
+        if (string.IsNullOrWhiteSpace(path))
+            path = Path.Combine(GameLogReader.DefaultFolder, "Game.log");
+
+        var reader = new GameLogReader(path);
+        var token = _cancellation.Token;
+        _ = Task.Run(() => reader.RunAsync(gameEvent =>
+        {
+            _ = Dispatcher.InvokeAsync(() =>
+            {
+                if (token.IsCancellationRequested || gameEvent != GameLogEvent.QuantumArrival) return;
+                LocalGameLogEvent.Text = $"Quantum arrival · {DateTime.Now:T}";
+                LocalGameLogEvent.Visibility = Visibility.Visible;
+            }, DispatcherPriority.DataBind);
+        }, token), token);
     }
 
     private void Record_Click(object sender, RoutedEventArgs e)
