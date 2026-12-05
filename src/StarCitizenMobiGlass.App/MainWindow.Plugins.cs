@@ -50,7 +50,7 @@ public partial class MainWindow
     {
         if (_fleetLink is null) return;
         FleetLinkStatus.Text = _fleetLink.SharingDetails;
-        FleetLinkShareButton.Content = _fleetLink.IsSharingRequested ? "Pause sharing" : "Start org sharing";
+        FleetLinkShareButton.Content = _fleetLink.SharingButtonText;
         FleetLinkShareButton.IsEnabled = !_stoppingPlugins && _fleetLink.CanToggleSharing;
         FleetLinkCheckButton.IsEnabled = !_stoppingPlugins && _fleetLink.CanCheckLiveFleets;
         FleetLinkFleets.IsEnabled = !_stoppingPlugins && _fleetLink.CanCheckLiveFleets;
@@ -61,6 +61,7 @@ public partial class MainWindow
     {
         if (_fleetLink is null) return;
         _fleetNames = _fleetLink.AvailableFleets.Select(fleet => fleet.Name.ReplaceLineEndings(" ")).ToArray();
+        FleetLinkShareButton.Content = _fleetLink.SharingButtonText;
         FleetLinkFleets.ItemsSource = _fleetLink.AvailableFleets;
         FleetLinkFleetList.Visibility = _fleetNames.Count > 0 ? Visibility.Visible : Visibility.Collapsed;
         FleetLinkRoster.Text = _fleetLink.FleetDiscoveryStatus;
