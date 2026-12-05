@@ -1,5 +1,6 @@
 using System.IO;
 using System.Windows;
+using FleetLink.Contracts;
 using FleetLink.Desktop;
 
 namespace StarCitizenMobiGlass.App;
@@ -9,6 +10,7 @@ public partial class MainWindow
     private FleetLinkWindow? _fleetLink;
     private bool _stoppingPlugins;
     private bool _fleetLinkUpdate;
+    private IReadOnlyList<string> _fleetNames = Array.Empty<string>();
 
     private void InitializeFleetLink()
     {
@@ -18,6 +20,9 @@ public partial class MainWindow
             _fleetLink = new FleetLinkWindow(directory, $"MobiGlass FleetLink - {Environment.MachineName}",
                 _telemetry.WatchRawFramesAsync, embedded: true) { Owner = this };
             _fleetLink.SharingStatusChanged += RefreshFleetLinkStatus;
+            _fleetLink.FleetListChanged += RefreshFleetView;
+            _fleetLink.FleetsAvailable += names => _trayIcon?.ShowBalloonTip(5000,
+                "FleetLink · live fleets", names, System.Windows.Forms.ToolTipIcon.Info);
             _fleetLink.UpdateAvailable += () =>
             {
                 _fleetLinkUpdate = true;
@@ -45,9 +50,38 @@ public partial class MainWindow
     {
         if (_fleetLink is null) return;
         FleetLinkStatus.Text = _fleetLink.SharingDetails;
-        FleetLinkShareButton.Content = _fleetLink.IsSharingRequested ? "Pause sharing" : "Start sharing";
+        FleetLinkShareButton.Content = _fleetLink.SharingButtonText;
         FleetLinkShareButton.IsEnabled = !_stoppingPlugins && _fleetLink.CanToggleSharing;
+        FleetLinkCheckButton.IsEnabled = !_stoppingPlugins && _fleetLink.CanCheckLiveFleets;
+        FleetLinkFleets.IsEnabled = !_stoppingPlugins && _fleetLink.CanCheckLiveFleets;
         PluginsButton.Content = _fleetLinkUpdate ? "Update available…" : "Settings…";
+    }
+
+    private void RefreshFleetView()
+    {
+        if (_fleetLink is null) return;
+        _fleetNames = _fleetLink.AvailableFleets.Select(fleet => fleet.Name.ReplaceLineEndings(" ")).ToArray();
+        FleetLinkShareButton.Content = _fleetLink.SharingButtonText;
+        FleetLinkFleets.ItemsSource = _fleetLink.AvailableFleets;
+        FleetLinkFleetList.Visibility = _fleetNames.Count > 0 ? Visibility.Visible : Visibility.Collapsed;
+        FleetLinkRoster.Text = _fleetLink.FleetDiscoveryStatus;
+        FleetLinkRoster.Visibility = FleetLinkRoster.Text.Length > 0 ? Visibility.Visible : Visibility.Collapsed;
+        foreach (var window in _mfdWindows.Values) window.SetFleetNames(_fleetNames);
+    }
+
+    private async void FleetLinkCheck_Click(object sender, RoutedEventArgs e)
+    {
+        if (_fleetLink is { CanCheckLiveFleets: true } && !_stoppingPlugins)
+            await _fleetLink.CheckLiveFleetsAsync();
+    }
+
+    private async void FleetLinkMembership_Click(object sender, RoutedEventArgs e)
+    {
+        if (_fleetLink is { } fleetLink && !_stoppingPlugins &&
+            sender is FrameworkElement { DataContext: DiscoverableFleet fleet })
+        {
+            await fleetLink.ChangeFleetMembershipAsync(fleet.Id);
+        }
     }
 
     private async void FleetLinkShare_Click(object sender, RoutedEventArgs e)
