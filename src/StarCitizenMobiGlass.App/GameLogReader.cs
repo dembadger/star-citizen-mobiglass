@@ -95,7 +95,7 @@ internal sealed class GameLogReader(string path)
     {
         Span<byte> current = stackalloc byte[32];
         stream.Position = offset - anchorLength;
-        return stream.ReadAtLeast(current[..anchorLength], anchorLength, throwIfEndOfStream: false) == anchorLength
+        return stream.ReadAtLeast(current[..anchorLength], anchorLength, false) == anchorLength
             && current[..anchorLength].SequenceEqual(anchor.AsSpan(0, anchorLength));
     }
 
@@ -103,6 +103,6 @@ internal sealed class GameLogReader(string path)
     {
         anchorLength = (int)Math.Min(offset, anchor.Length);
         stream.Position = offset - anchorLength;
-        anchorLength = stream.ReadAtLeast(anchor.AsSpan(0, anchorLength), anchorLength, throwIfEndOfStream: false);
+        anchorLength = stream.ReadAtLeast(anchor.AsSpan(0, anchorLength), anchorLength, false);
     }
 }
