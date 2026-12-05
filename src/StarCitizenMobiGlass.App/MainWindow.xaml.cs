@@ -90,7 +90,9 @@ public partial class MainWindow : Window
             _ = Dispatcher.InvokeAsync(() =>
             {
                 if (token.IsCancellationRequested || gameEvent != GameLogEvent.QuantumArrival) return;
-                LocalGameLogEvent.Text = $"Quantum arrival · {DateTime.Now:T}";
+                var arrival = DateTimeOffset.UtcNow;
+                LocalGameLogEvent.Text = $"Quantum arrival · {arrival.ToLocalTime():T}";
+                _fleetLink?.ReportQuantumArrival(arrival);
                 LocalGameLogEvent.Visibility = Visibility.Visible;
             }, DispatcherPriority.DataBind);
         }, token), token);
