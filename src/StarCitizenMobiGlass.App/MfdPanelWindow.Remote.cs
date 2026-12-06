@@ -13,8 +13,10 @@ public sealed partial class MfdPanelWindow
     private double _remoteScale;
     private Viewbox _remoteView = null!;
 
-    internal void PrepareRemote()
+    internal void PrepareRemote(bool fillPageWidth = false)
     {
+        if (!_template.FullBleed && fillPageWidth)
+            _pageView.Stretch = Stretch.Fill;
         // Bound the rendered bitmap even for very large custom design canvases.
         _remoteScale = Math.Min(1, 1600d / Math.Max(_template.DesignWidth, _template.DesignHeight));
         _remoteView = (Viewbox)Content;

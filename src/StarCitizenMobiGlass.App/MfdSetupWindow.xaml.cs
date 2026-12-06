@@ -191,6 +191,7 @@ public sealed class SlotEditor : INotifyPropertyChanged
         get => _address;
         set { _address = value; Notify(nameof(RemoteUrl)); }
     }
+    public bool RemoteFillPageWidth { get; set; }
     public string RemoteUrl => Address == null ? "Select a network address" : RemoteScreenServer.Url(Address, _index);
 
     private bool _fullscreen;
@@ -247,6 +248,7 @@ public sealed class SlotEditor : INotifyPropertyChanged
         _original = slot;
         _index = index;
         Remote = slot.RemoteAddress != null;
+        RemoteFillPageWidth = slot.RemoteFillPageWidth;
         Address = slot.RemoteAddress ?? Addresses.FirstOrDefault();
         _display = slot.Display;
         _enabled = slot.Enabled;
@@ -283,7 +285,7 @@ public sealed class SlotEditor : INotifyPropertyChanged
                 throw new ArgumentException($"{Label}: enter whole pixels for placement or leave all three fields blank.");
             else placement = _original.Placement;
         }
-        return new MfdSlot(Enabled, Display ?? _original.Display, Fullscreen, Rotation, placement, Bindings: new(Bindings)) { RemoteAddress = Remote ? Address : null, Fit = Fit, PackId = Pack.Id, TemplateId = Template.Id, AlwaysOnTop = AlwaysOnTop, SelectedPages = _original.SelectedPages };
+        return new MfdSlot(Enabled, Display ?? _original.Display, Fullscreen, Rotation, placement, Bindings: new(Bindings)) { RemoteAddress = Remote ? Address : null, RemoteFillPageWidth = RemoteFillPageWidth, Fit = Fit, PackId = Pack.Id, TemplateId = Template.Id, AlwaysOnTop = AlwaysOnTop, SelectedPages = _original.SelectedPages };
     }
 
     public event PropertyChangedEventHandler? PropertyChanged;
