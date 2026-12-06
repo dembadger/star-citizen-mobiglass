@@ -29,6 +29,7 @@ if (args.Contains("--probe-simulator", StringComparer.OrdinalIgnoreCase))
 
 if (args.Contains("--self-test", StringComparer.OrdinalIgnoreCase))
 {
+    await ParityScenarioCheck.RunAsync();
     string fixtureClass = $"Harness_{Guid.NewGuid():N}";
     string fixture = Path.Combine(ShipCatalog.DirectoryPath, "ships.json");
     var original = File.ReadAllBytes(fixture);
@@ -61,7 +62,17 @@ if (args.Length is 2 or 3 && args[0] == "--replay")
 if (args.Contains("--serve", StringComparer.OrdinalIgnoreCase))
 {
     var port = args.Length > 1 && int.TryParse(args[1], out var requestedPort) ? requestedPort : 2943;
-    await using var server = await ServerHost.StartAsync(port);
+    int logArg = Array.IndexOf(args, "--parity-log");
+    if (logArg >= 0 && logArg + 1 == args.Length)
+        throw new ArgumentException("Use --parity-log with a new test Game.log path.");
+    var parity = logArg >= 0 ? new ParityScenario(args[logArg + 1]) : null;
+    var wallet = new SyntheticWallet();
+    await using var server = await ServerHost.StartAsync(port, wallet: wallet);
+    if (parity is not null)
+    {
+        _ = parity.PlayAsync(wallet.Change, server.Lifetime.ApplicationStopping);
+        Console.WriteLine($"Synthetic Game.log at {Path.GetFullPath(args[logArg + 1])}");
+    }
     Console.WriteLine($"Synthetic Star Citizen telemetry is streaming on http://127.0.0.1:{port}");
     Console.WriteLine("Set SCMOBIGLAS_TELEMETRY_ADDRESS to this URL before launching the app. Press Ctrl+C to stop.");
     await server.WaitForShutdownAsync();
@@ -70,17 +81,18 @@ if (args.Contains("--serve", StringComparer.OrdinalIgnoreCase))
 
 Console.WriteLine("Usage:");
 Console.WriteLine("  TelemetryHarness --self-test");
-Console.WriteLine("  TelemetryHarness --serve [port]");
+Console.WriteLine("  TelemetryHarness --serve [port] [--parity-log path]");
 Console.WriteLine("  TelemetryHarness --replay file.jsonl.gz [port]");
 
 internal static class ServerHost
 {
-    public static async Task<WebApplication> StartAsync(int port, CapturePlayback? capture = null)
+    public static async Task<WebApplication> StartAsync(int port, CapturePlayback? capture = null, SyntheticWallet? wallet = null)
     {
         var builder = WebApplication.CreateBuilder();
         builder.Logging.ClearProviders();
         builder.WebHost.ConfigureKestrel(options => options.Listen(IPAddress.Loopback, port, listen => listen.Protocols = HttpProtocols.Http2));
         builder.Services.AddGrpc();
+        builder.Services.AddSingleton(wallet ?? new SyntheticWallet());
         if (capture != null) builder.Services.AddSingleton(capture);
         var app = builder.Build();
         if (capture == null) app.MapGrpcService<SyntheticTelemetryService>();
