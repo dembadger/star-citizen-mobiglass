@@ -64,6 +64,9 @@
                                         <TextBlock Text="Gaming PC network address"/>
                                         <ComboBox ItemsSource="{Binding Addresses}" SelectedItem="{Binding Address}"/>
                                         <TextBox Text="{Binding RemoteUrl, Mode=OneWay}" IsReadOnly="True" Margin="0,4"/>
+                                        <CheckBox Content="Fill page width below tabs and alerts" IsChecked="{Binding RemoteFillPageWidth}"
+                                                  Foreground="{StaticResource MainText}" Margin="0,4,0,8"
+                                                  ToolTip="Fit the page to the full space below the tabs and alerts. The page can change aspect ratio."/>
                                     </StackPanel>
                                     <StackPanel>
                                         <StackPanel.Style><Style TargetType="StackPanel">

@@ -19,6 +19,7 @@ public sealed partial class MfdPanelWindow : Window
     private readonly Canvas _canvas;
     private readonly bool _fullscreen;
     private ApertureFit _fit = new();
+    private readonly Viewbox _pageView;
     private readonly PlayerAlertStrip _alerts;
     private Dictionary<string, string> _colors;
     private readonly List<ShieldRing> _shieldRings = [];
@@ -72,7 +73,7 @@ public sealed partial class MfdPanelWindow : Window
             ClipToBounds = true,
             LayoutTransform = new RotateTransform(_rotation)
         };
-        var pageView = new Viewbox { Stretch = Stretch.Uniform, Child = _canvas };
+        _pageView = new Viewbox { Stretch = Stretch.Uniform, Child = _canvas };
         if (!template.FullBleed)
         {
             aperture.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto });
@@ -81,9 +82,9 @@ public sealed partial class MfdPanelWindow : Window
             _pageButtons.Margin = new Thickness(12, 24, 12, 0);
             aperture.Children.Add(_pageButtons);
             Grid.SetRow(_alerts, 1);
-            Grid.SetRow(pageView, 2);
+            Grid.SetRow(_pageView, 2);
         }
-        aperture.Children.Add(pageView);
+        aperture.Children.Add(_pageView);
         if (!template.FullBleed) aperture.Children.Add(_alerts);
         Content = new Viewbox
         {

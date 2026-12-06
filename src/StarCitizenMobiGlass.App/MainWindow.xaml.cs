@@ -214,7 +214,7 @@ public partial class MainWindow : Window
                 var window = new MfdPanelWindow(template, bounds, 0, false, slot.SelectedPages, _settings.Alerts);
                 _mfdWindows.Add(index, window);
                 window.PageRemembered += SavePanelSettings;
-                window.PrepareRemote();
+                window.PrepareRemote(slot.RemoteFillPageWidth);
                 if (_latestSnapshot != null) window.ApplySnapshot(_latestSnapshot);
                 if (!remotePanels.TryGetValue(slot.RemoteAddress, out var panels))
                     remotePanels[slot.RemoteAddress] = panels = new();

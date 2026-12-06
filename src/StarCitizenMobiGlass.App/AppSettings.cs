@@ -10,6 +10,7 @@ public sealed record MfdSlot(bool Enabled = false, string? Display = null, bool?
     Dictionary<TabAction, PageBinding>? Bindings = null)
 {
     public string? RemoteAddress { get; init; }
+    public bool RemoteFillPageWidth { get; init; }
     public ApertureFit Fit { get; init; } = new();
     public bool AlwaysOnTop { get; init; }
     public string PackId { get; init; } = "default";
