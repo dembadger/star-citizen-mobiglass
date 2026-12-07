@@ -51,6 +51,7 @@ public partial class MainWindow : Window
         Loaded += (_, _) =>
         {
             if (_controls != null) return;
+            StartLocalGameLog();
             InitializeFleetLink();
             _ = CheckForUpdateAsync(_cancellation.Token);
             _controls = new PanelControls(new System.Windows.Interop.WindowInteropHelper(this).Handle);
@@ -74,6 +75,27 @@ public partial class MainWindow : Window
         _recorder.Failed += error => Dispatcher.InvokeAsync(() => SetRecording(false, $"Capture interrupted: {error}"));
 
         _ = _telemetry.RunAsync(_cancellation.Token);
+    }
+
+    private void StartLocalGameLog()
+    {
+        var path = Environment.GetEnvironmentVariable("SCMOBIGLAS_GAME_LOG");
+        if (string.IsNullOrWhiteSpace(path))
+            path = Path.Combine(GameLogReader.DefaultFolder, "Game.log");
+
+        var reader = new GameLogReader(path);
+        var token = _cancellation.Token;
+        _ = Task.Run(() => reader.RunAsync(gameEvent =>
+        {
+            _ = Dispatcher.InvokeAsync(() =>
+            {
+                if (token.IsCancellationRequested || gameEvent != GameLogEvent.QuantumArrival) return;
+                var arrival = DateTimeOffset.UtcNow;
+                LocalGameLogEvent.Text = $"Quantum arrival · {arrival.ToLocalTime():T}";
+                _fleetLink?.ReportQuantumArrival(arrival);
+                LocalGameLogEvent.Visibility = Visibility.Visible;
+            }, DispatcherPriority.DataBind);
+        }, token), token);
     }
 
     private void Record_Click(object sender, RoutedEventArgs e)
@@ -213,6 +235,7 @@ public partial class MainWindow : Window
                     template.DesignWidth, template.DesignHeight, false);
                 var window = new MfdPanelWindow(template, bounds, 0, false, slot.SelectedPages, _settings.Alerts);
                 _mfdWindows.Add(index, window);
+                window.SetFleetNames(_fleetNames);
                 window.PageRemembered += SavePanelSettings;
                 window.PrepareRemote(slot.RemoteFillPageWidth);
                 if (_latestSnapshot != null) window.ApplySnapshot(_latestSnapshot);
@@ -231,6 +254,7 @@ public partial class MainWindow : Window
                 };
                 window.SetFit(_settings.Slots[index].Fit ?? new());
                 _mfdWindows.Add(index, window);
+                window.SetFleetNames(_fleetNames);
                 window.PageRemembered += SavePanelSettings;
                 window.Closed += (_, _) => _mfdWindows.Remove(index);
                 window.ShowActivated = false;

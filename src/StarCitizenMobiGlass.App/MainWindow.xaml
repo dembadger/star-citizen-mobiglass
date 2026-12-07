@@ -39,20 +39,57 @@
                            FontWeight="Bold" FontSize="15"/>
             </Border>
 
+            <TextBlock x:Name="LocalGameLogEvent" Visibility="Collapsed" Margin="0,0,0,8"
+                       Foreground="{StaticResource MutedText}" AutomationProperties.LiveSetting="Polite"/>
             <StackPanel x:Name="PluginPanels">
                 <Border Background="{StaticResource CardBackground}" CornerRadius="8" Padding="14,10" Margin="0,0,0,16">
-                    <DockPanel LastChildFill="True">
-                        <Button x:Name="PluginsButton" Content="Settings…" DockPanel.Dock="Right" Click="Plugins_Click"
-                                Padding="10,5" Margin="8,0,0,0" VerticalAlignment="Center"/>
-                        <Button x:Name="FleetLinkShareButton" Content="Start sharing" DockPanel.Dock="Right"
-                                Click="FleetLinkShare_Click" IsEnabled="False" Padding="10,5" Margin="8,0,0,0"
-                                VerticalAlignment="Center"/>
-                        <StackPanel Orientation="Vertical">
-                            <TextBlock Text="FleetLink" FontWeight="SemiBold" Foreground="{StaticResource AccentCyan}"/>
-                            <TextBlock x:Name="FleetLinkStatus" Text="Starting…" TextWrapping="Wrap"
-                                       Foreground="{StaticResource MutedText}" AutomationProperties.LiveSetting="Polite"/>
-                        </StackPanel>
-                    </DockPanel>
+                    <StackPanel>
+                        <DockPanel LastChildFill="True">
+                            <Button x:Name="PluginsButton" Content="Settings…" DockPanel.Dock="Right" Click="Plugins_Click"
+                                    Padding="10,5" Margin="8,0,0,0" VerticalAlignment="Center"/>
+                            <Button x:Name="FleetLinkShareButton" Content="Start org sharing" DockPanel.Dock="Right"
+                                    Click="FleetLinkShare_Click" IsEnabled="False" Padding="10,5" Margin="8,0,0,0"
+                                    VerticalAlignment="Center"/>
+                            <Button x:Name="FleetLinkCheckButton" Content="Check for live fleets" DockPanel.Dock="Right"
+                                    Click="FleetLinkCheck_Click" IsEnabled="False" Padding="10,5" Margin="8,0,0,0"
+                                    VerticalAlignment="Center"/>
+                            <StackPanel Orientation="Vertical">
+                                <TextBlock Text="FleetLink" FontWeight="SemiBold" Foreground="{StaticResource AccentCyan}"/>
+                                <TextBlock x:Name="FleetLinkStatus" Text="Starting…" TextWrapping="Wrap"
+                                           Foreground="{StaticResource MutedText}" AutomationProperties.LiveSetting="Polite"/>
+                                <TextBlock x:Name="FleetLinkRoster" TextWrapping="Wrap" Visibility="Collapsed" Margin="0,4,0,0"
+                                           Foreground="{StaticResource AccentCyan}" AutomationProperties.LiveSetting="Polite"/>
+                            </StackPanel>
+                        </DockPanel>
+                        <ScrollViewer x:Name="FleetLinkFleetList" Visibility="Collapsed" MaxHeight="160"
+                                      VerticalScrollBarVisibility="Auto" Margin="0,6,0,0">
+                            <ItemsControl x:Name="FleetLinkFleets" IsEnabled="False">
+                                <ItemsControl.ItemTemplate>
+                                    <DataTemplate>
+                                        <DockPanel Margin="0,4">
+                                            <Button DockPanel.Dock="Right" Content="{Binding MembershipAction}"
+                                                    Click="FleetLinkMembership_Click" Padding="10,4" Margin="8,0,0,0">
+                                                <Button.Style>
+                                                    <Style TargetType="Button">
+                                                        <Style.Triggers>
+                                                            <DataTrigger Binding="{Binding MembershipAction}" Value="{x:Null}">
+                                                                <Setter Property="Visibility" Value="Collapsed"/>
+                                                            </DataTrigger>
+                                                        </Style.Triggers>
+                                                    </Style>
+                                                </Button.Style>
+                                            </Button>
+                                            <StackPanel>
+                                                <TextBlock Text="{Binding Name}" TextWrapping="Wrap"/>
+                                                <TextBlock Text="{Binding MembershipLabel}" Foreground="{StaticResource MutedText}"
+                                                           AutomationProperties.LiveSetting="Polite"/>
+                                            </StackPanel>
+                                        </DockPanel>
+                                    </DataTemplate>
+                                </ItemsControl.ItemTemplate>
+                            </ItemsControl>
+                        </ScrollViewer>
+                    </StackPanel>
                 </Border>
             </StackPanel>
         </StackPanel>

@@ -1,0 +1,9 @@
+<panel id="fleet-view" name="FleetView" designWidth="768" designHeight="768" fullBleed="true">
+  <state id="fleet" when="*" title="FleetLink">
+    <page id="fleet" title="Live fleets">
+      <text value="LIVE FLEETS" x="52" y="54" fontSize="31" bold="true" color="accent" />
+      <rule x="52" y="109" width="664" height="2" color="line" />
+      <text bind="fleetlink.roster" x="52" y="145" width="664" fontSize="25" />
+    </page>
+  </state>
+</panel>
