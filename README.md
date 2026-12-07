@@ -51,6 +51,8 @@ To watch the synthetic values in the app manually, start the harness:
 ```powershell
 dotnet run --project tests/TelemetryHarness/TelemetryHarness.csproj -- --serve 2943
 ```
+To test FleetLink with the same synthetic stream, add `--parity-log <new-path-ending-in-Game.log>` and set `SCMOBIGLAS_GAME_LOG` to that path before launching the client. Use port 2942 when testing the standalone Forwarder. The sequence runs once and sends a 25,000 → 26,500 → 26,100 aUEC balance, plus shard, location, downed, recovery and quantum events. The harness self-test verifies the gRPC balance sequence and the separate synthetic log.
+
 
 Then, in the PowerShell window used to launch the app:
 
