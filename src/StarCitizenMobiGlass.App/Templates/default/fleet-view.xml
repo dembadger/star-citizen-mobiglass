@@ -12,7 +12,7 @@
       <text bind="fleetlink.name" x="52" y="54" width="664" fontSize="31" bold="true" color="accent" />
       <rule x="52" y="109" width="664" height="2" color="line" />
       <text value="FLEET TELEMETRY" x="52" y="132" fontSize="18" bold="true" color="muted" />
-      <text value="No fleet telemetry available" x="52" y="174" fontSize="20" />
+      <text bind="fleetlink.telemetry" x="52" y="174" width="664" height="206" fontSize="20" />
       <rule x="52" y="408" width="664" height="2" color="line" />
       <text bind="fleetlink.ordersTitle" x="52" y="431" fontSize="18" bold="true" color="muted" />
       <text bind="fleetlink.order" x="52" y="470" width="664" height="172" fontSize="20" />
