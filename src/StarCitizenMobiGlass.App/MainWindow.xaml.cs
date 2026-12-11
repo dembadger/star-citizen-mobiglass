@@ -257,12 +257,12 @@ public partial class MainWindow : Window
                 };
                 window.SetFit(_settings.Slots[index].Fit ?? new());
                 _mfdWindows.Add(index, window);
-                UpdateFleetPanel(index, window);
                 window.PageRemembered += SavePanelSettings;
                 window.Closed += (_, _) => _mfdWindows.Remove(index);
                 window.ShowActivated = false;
-                window.Show();
                 if (_latestSnapshot != null) window.ApplySnapshot(_latestSnapshot);
+                UpdateFleetPanel(index, window);
+                if (!IsFleetOnlyMfd(index)) window.Show();
             }
         }
         catch (Exception ex)

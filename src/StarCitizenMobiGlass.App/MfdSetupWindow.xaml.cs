@@ -29,6 +29,7 @@ public partial class MfdSetupWindow : Window
         _fleetPanel = new SlotEditor(0, new MfdSlot { PackId = settings.FleetPanelPackId, TemplateId = settings.FleetPanelTemplateId }, displays, catalog);
         FleetPanelSettings.DataContext = _fleetPanel;
         FleetBreakInEnabled.IsChecked = settings.FleetBreakInSlot.HasValue;
+        FleetPanelOnly.IsChecked = settings.FleetPanelOnly;
         FleetBreakInDisplay.ItemsSource = _slots;
         FleetBreakInDisplay.SelectedIndex = settings.FleetBreakInSlot ?? 0;
         controls.JoystickPressed += CaptureJoystick;
@@ -130,12 +131,13 @@ public partial class MfdSetupWindow : Window
                 Alerts = new(hunger, thirst, oxygen),
                 FleetPanelPackId = _fleetPanel.Pack.Id,
                 FleetPanelTemplateId = _fleetPanel.Template.Id,
+                FleetPanelOnly = FleetBreakInEnabled.IsChecked == true && FleetPanelOnly.IsChecked == true,
                 FleetBreakInSlot = FleetBreakInEnabled.IsChecked == true ? FleetBreakInDisplay.SelectedIndex : null,
                 Slots = _slots.Select(slot => slot.Save()).ToArray()
             };
             if (settings.FleetBreakInSlot is int index &&
                 (index < 0 || !settings.Slots[index].Enabled || settings.Slots[index].RemoteAddress is not null))
-                throw new ArgumentException("Choose an enabled local MFD for FleetLink break-in.");
+                throw new ArgumentException("Choose an enabled local MFD for the fleet panel.");
             settings.Resolve(DisplayDiscovery.GetDisplays());
             AppSettingsStore.Save(settings);
             SavedSettings = settings;
