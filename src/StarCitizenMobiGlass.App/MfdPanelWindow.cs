@@ -18,6 +18,8 @@ public sealed partial class MfdPanelWindow : Window
     private PanelTemplate _template;
     private readonly Grid _aperture;
     private IReadOnlyList<DiscoverableFleet> _fleets = [];
+    private DiscoverableFleet? _joinedFleet;
+    private bool _fleetJoined;
     internal Func<string, Task>? JoinFleet { get; set; }
     internal Func<string, string, Task>? AcknowledgeOrder { get; set; }
     private readonly DisplayInfo _display;
@@ -153,11 +155,16 @@ public sealed partial class MfdPanelWindow : Window
             if (binding is "fleetlink.roster" or "fleetlink.discoveryStatus") text.Text = Resolve(binding, "");
     }
 
-    internal void SetFleetPanel(IReadOnlyList<DiscoverableFleet> fleets, PanelTemplate? breakIn)
+    internal void SetFleetPanel(IReadOnlyList<DiscoverableFleet> fleets, PanelTemplate? breakIn,
+        DiscoverableFleet? joinedFleet = null, bool remoteJoined = false)
     {
         var template = breakIn ?? _standardTemplate;
-        var changed = !_fleets.SequenceEqual(fleets);
+        var joined = joinedFleet is not null || remoteJoined;
+        var membershipChanged = _fleetJoined != joined;
+        var changed = !_fleets.SequenceEqual(fleets) || _joinedFleet != joinedFleet;
         _fleets = fleets;
+        _joinedFleet = joinedFleet;
+        _fleetJoined = joined;
         if (_template != template)
         {
             _template = template;
@@ -166,17 +173,22 @@ public sealed partial class MfdPanelWindow : Window
             RefreshRemoteTemplate();
             RefreshState();
         }
-        else if (changed && _page?.Elements.Any(item => item.Binding.StartsWith("fleetlink.")) == true)
+        else if (membershipChanged && _template.States.Any(state => state.When == "fleet-joined"))
+        {
+            RefreshRemoteTemplate();
+            RefreshState();
+        }
+        else if (changed && _page?.Elements.Any(item => item.Binding.StartsWith("fleetlink.", StringComparison.Ordinal)) == true)
             RenderPage();
     }
-
-    private DiscoverableFleet? OrderedFleet => _fleets.FirstOrDefault(fleet => fleet.Order is not null);
 
     private (string Label, Func<Task> Execute)? GetFleetAction(string binding)
     {
         if (binding == "fleetlink.ack" && AcknowledgeOrder is { } acknowledge &&
-            OrderedFleet is { Order: { AcknowledgedAt: null } order } ordered)
+            _joinedFleet is { Order: { AcknowledgedAt: null } order } ordered)
             return ("Acknowledge order", () => acknowledge(ordered.Id, order.Id));
+        if (binding == "fleetlink.leave" && JoinFleet is { } leave && _joinedFleet is { } joined)
+            return ("Leave fleet", () => leave(joined.Id));
 
         const string prefix = "fleetlink.join.";
         if (JoinFleet is not { } change || !binding.StartsWith(prefix, StringComparison.Ordinal) ||
@@ -205,8 +217,9 @@ public sealed partial class MfdPanelWindow : Window
     private void RefreshState()
     {
         var mode = _snapshot?.ViewState ?? "on-foot";
-        var state = ResolveState(mode);
-        var context = mode == "ship" ? $"ship/{_snapshot!.ShipClass.ToUpperInvariant()}" : mode;
+        var joinedState = _fleetJoined ? _template.States.FirstOrDefault(state => state.When == "fleet-joined") : null;
+        var state = joinedState ?? ResolveState(mode);
+        var context = joinedState?.When ?? (mode == "ship" ? $"ship/{_snapshot!.ShipClass.ToUpperInvariant()}" : mode);
         var colors = mode == "ship" ? _template.Palette(_snapshot?.Manufacturer, _snapshot?.ShipClass) : _template.DefaultPalette;
         bool recolour = colors != _colors;
         _colors = colors;
@@ -448,8 +461,10 @@ public sealed partial class MfdPanelWindow : Window
             "fleetlink.roster" => _fleetRoster,
             "fleetlink.discoveryStatus" => JoinFleet is not null && _fleets.Count > 0 ? "" : _fleetRoster,
             "fleetlink.order" when JoinFleet is null => "",
-            "fleetlink.order" => OrderedFleet is { Order: { } order } fleet ? $"{fleet.Name}: {order.Text}" : "No fleet order",
-            "fleetlink.orderStatus" => OrderedFleet?.Order?.AcknowledgedAt is not null ? "Acknowledged" : "",
+            "fleetlink.name" => _joinedFleet?.Name.ReplaceLineEndings(" ") ?? "FLEET INFORMATION",
+            "fleetlink.ordersTitle" => JoinFleet is null ? "" : "ORDERS",
+            "fleetlink.order" => _joinedFleet?.Order?.Text ?? "No fleet order",
+            "fleetlink.orderStatus" => _joinedFleet?.Order?.AcknowledgedAt is not null ? "Acknowledged" : "",
             _ => _snapshot?.GetValue(binding) ?? "—"
         };
 

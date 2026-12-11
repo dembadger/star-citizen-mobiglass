@@ -77,16 +77,18 @@ public partial class MainWindow
     {
         window.SetFleetNames(_fleetNames);
         var showFleetPanel = index == _settings.FleetBreakInSlot && _fleetNames.Count > 0;
+        var fleets = _fleetLink?.AvailableFleets ?? [];
+        var joined = fleets.FirstOrDefault(fleet => fleet.Membership == "joined");
+        var breakIn = showFleetPanel ? _fleetBreakInTemplate : null;
         if (_settings.Slots[index].RemoteAddress is not null)
         {
-            window.SetFleetPanel([], showFleetPanel ? _fleetBreakInTemplate : null);
+            window.SetFleetPanel([], breakIn, remoteJoined: joined is not null);
             return;
         }
         if (_fleetLink is not { } fleetLink) return;
         window.JoinFleet = fleetLink.ChangeFleetMembershipAsync;
         window.AcknowledgeOrder = fleetLink.AcknowledgeFleetOrderAsync;
-        var fleets = fleetLink.AvailableFleets;
-        window.SetFleetPanel(fleets, showFleetPanel ? _fleetBreakInTemplate : null);
+        window.SetFleetPanel(fleets, breakIn, joined);
         if (!IsFleetOnlyMfd(index)) return;
         if (showFleetPanel && !window.IsVisible) window.Show();
         if (!showFleetPanel && window.IsVisible) window.Hide();
