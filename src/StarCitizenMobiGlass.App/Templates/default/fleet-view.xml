@@ -3,7 +3,12 @@
     <page id="fleet" title="Live fleets">
       <text value="LIVE FLEETS" x="52" y="54" fontSize="31" bold="true" color="accent" />
       <rule x="52" y="109" width="664" height="2" color="line" />
-      <text bind="fleetlink.roster" x="52" y="145" width="664" fontSize="25" />
+      <text bind="fleetlink.discoveryStatus" x="52" y="132" width="664" height="145" fontSize="20" />
+      <fleetAction bind="fleetlink.actions" x="52" y="132" width="664" height="304" fontSize="20" />
+      <rule x="52" y="462" width="664" height="2" color="line" />
+      <text bind="fleetlink.order" x="52" y="488" width="664" height="120" fontSize="22" />
+      <text bind="fleetlink.orderStatus" x="52" y="685" width="664" fontSize="18" color="accent" />
+      <fleetAction bind="fleetlink.ack" x="52" y="672" width="280" height="44" fontSize="20" />
     </page>
   </state>
 </panel>

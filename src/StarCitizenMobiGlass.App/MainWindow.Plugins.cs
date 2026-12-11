@@ -9,6 +9,7 @@ public partial class MainWindow
 {
     private FleetLinkWindow? _fleetLink;
     private bool _stoppingPlugins;
+    private PanelTemplate? _fleetBreakInTemplate;
     private bool _fleetLinkUpdate;
     private IReadOnlyList<string> _fleetNames = Array.Empty<string>();
 
@@ -67,7 +68,17 @@ public partial class MainWindow
         FleetLinkFleetList.Visibility = _fleetNames.Count > 0 ? Visibility.Visible : Visibility.Collapsed;
         FleetLinkRoster.Text = _fleetLink.FleetDiscoveryStatus;
         FleetLinkRoster.Visibility = FleetLinkRoster.Text.Length > 0 ? Visibility.Visible : Visibility.Collapsed;
-        foreach (var window in _mfdWindows.Values) window.SetFleetNames(_fleetNames);
+        foreach (var (index, window) in _mfdWindows) UpdateFleetPanel(index, window);
+    }
+
+    private void UpdateFleetPanel(int index, MfdPanelWindow window)
+    {
+        window.SetFleetNames(_fleetNames);
+        if (_fleetLink is not { } fleetLink || _settings.Slots[index].RemoteAddress is not null) return;
+        window.JoinFleet = fleetLink.ChangeFleetMembershipAsync;
+        window.AcknowledgeOrder = fleetLink.AcknowledgeFleetOrderAsync;
+        var fleets = fleetLink.AvailableFleets;
+        window.SetFleetPanel(fleets, index == _settings.FleetBreakInSlot && fleets.Count > 0 ? _fleetBreakInTemplate : null);
     }
 
     private async void FleetLinkCheck_Click(object sender, RoutedEventArgs e)

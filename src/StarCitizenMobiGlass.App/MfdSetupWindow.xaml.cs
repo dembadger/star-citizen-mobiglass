@@ -7,6 +7,7 @@ public partial class MfdSetupWindow : Window
 {
     public AppSettings? SavedSettings { get; private set; }
     private readonly SlotEditor[] _slots;
+    private readonly SlotEditor _fleetPanel;
     private readonly PanelControls _controls;
     private SlotEditor? _capture;
     private TabAction _action;
@@ -25,6 +26,11 @@ public partial class MfdSetupWindow : Window
         PackWarnings.Text = string.Join(Environment.NewLine, catalog.Warnings);
         _slots = settings.Slots.Select((slot, i) => new SlotEditor(i, slot, displays, catalog)).ToArray();
         SlotsList.ItemsSource = _slots;
+        _fleetPanel = new SlotEditor(0, new MfdSlot { PackId = settings.FleetPanelPackId, TemplateId = settings.FleetPanelTemplateId }, displays, catalog);
+        FleetPanelSettings.DataContext = _fleetPanel;
+        FleetBreakInEnabled.IsChecked = settings.FleetBreakInSlot.HasValue;
+        FleetBreakInDisplay.ItemsSource = _slots;
+        FleetBreakInDisplay.SelectedIndex = settings.FleetBreakInSlot ?? 0;
         controls.JoystickPressed += CaptureJoystick;
         Closed += (_, _) => controls.JoystickPressed -= CaptureJoystick;
         PreviewKeyDown += CaptureKey;
@@ -34,6 +40,7 @@ public partial class MfdSetupWindow : Window
     {
         var catalog = LayoutCatalog.Discover();
         foreach (var slot in _slots) slot.RefreshPacks(catalog);
+        _fleetPanel.RefreshPacks(catalog);
         PackWarnings.Text = string.Join(Environment.NewLine, catalog.Warnings);
     }
 
@@ -121,8 +128,14 @@ public partial class MfdSetupWindow : Window
                 MinimiseOnClose = MinimiseOnClose.IsChecked == true,
                 MinimiseToTray = MinimiseToTray.IsChecked == true,
                 Alerts = new(hunger, thirst, oxygen),
+                FleetPanelPackId = _fleetPanel.Pack.Id,
+                FleetPanelTemplateId = _fleetPanel.Template.Id,
+                FleetBreakInSlot = FleetBreakInEnabled.IsChecked == true ? FleetBreakInDisplay.SelectedIndex : null,
                 Slots = _slots.Select(slot => slot.Save()).ToArray()
             };
+            if (settings.FleetBreakInSlot is int index &&
+                (index < 0 || !settings.Slots[index].Enabled || settings.Slots[index].RemoteAddress is not null))
+                throw new ArgumentException("Choose an enabled local MFD for FleetLink break-in.");
             settings.Resolve(DisplayDiscovery.GetDisplays());
             AppSettingsStore.Save(settings);
             SavedSettings = settings;
