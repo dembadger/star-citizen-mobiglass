@@ -9,7 +9,8 @@
   </state>
   <state id="joined" when="fleet-joined" title="Fleet information">
     <page id="joined" title="Fleet information">
-      <text bind="fleetlink.name" x="52" y="54" width="664" fontSize="31" bold="true" color="accent" />
+      <text bind="fleetlink.name" x="52" y="42" width="664" fontSize="31" bold="true" color="accent" />
+      <text bind="fleetlink.squad" x="52" y="83" width="664" fontSize="17" color="muted" />
       <rule x="52" y="109" width="664" height="2" color="line" />
       <text bind="fleetlink.sharingNotice" x="52" y="122" width="664" height="64" fontSize="18" color="warning" />
       <text value="FLEET TELEMETRY" x="52" y="192" fontSize="18" bold="true" color="muted" />
