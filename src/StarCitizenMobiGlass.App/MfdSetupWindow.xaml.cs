@@ -135,9 +135,13 @@ public partial class MfdSetupWindow : Window
                 FleetBreakInSlot = FleetBreakInEnabled.IsChecked == true ? FleetBreakInDisplay.SelectedIndex : null,
                 Slots = _slots.Select(slot => slot.Save()).ToArray()
             };
-            if (settings.FleetBreakInSlot is int index &&
-                (index < 0 || !settings.Slots[index].Enabled || settings.Slots[index].RemoteAddress is not null))
-                throw new ArgumentException("Choose an enabled local MFD for the fleet panel.");
+            if (settings.FleetBreakInSlot is int index)
+            {
+                if (index < 0 || !settings.Slots[index].Enabled)
+                    throw new ArgumentException("Choose an enabled MFD for the fleet panel.");
+                if (settings.FleetPanelOnly && settings.Slots[index].RemoteAddress is not null)
+                    throw new ArgumentException("The hide-until-live option requires a local MFD. Remote MFDs can switch pages on the same address.");
+            }
             settings.Resolve(DisplayDiscovery.GetDisplays());
             AppSettingsStore.Save(settings);
             SavedSettings = settings;

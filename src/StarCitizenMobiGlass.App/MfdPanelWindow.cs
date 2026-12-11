@@ -163,6 +163,7 @@ public sealed partial class MfdPanelWindow : Window
             _template = template;
             _state = null;
             ConfigureAperture();
+            RefreshRemoteTemplate();
             RefreshState();
         }
         else if (changed && _page?.Elements.Any(item => item.Binding.StartsWith("fleetlink.")) == true)
@@ -446,6 +447,7 @@ public sealed partial class MfdPanelWindow : Window
         {
             "fleetlink.roster" => _fleetRoster,
             "fleetlink.discoveryStatus" => JoinFleet is not null && _fleets.Count > 0 ? "" : _fleetRoster,
+            "fleetlink.order" when JoinFleet is null => "",
             "fleetlink.order" => OrderedFleet is { Order: { } order } fleet ? $"{fleet.Name}: {order.Text}" : "No fleet order",
             "fleetlink.orderStatus" => OrderedFleet?.Order?.AcknowledgedAt is not null ? "Acknowledged" : "",
             _ => _snapshot?.GetValue(binding) ?? "—"
