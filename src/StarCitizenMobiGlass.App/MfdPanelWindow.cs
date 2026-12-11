@@ -161,6 +161,8 @@ public sealed partial class MfdPanelWindow : Window
         var template = breakIn ?? _standardTemplate;
         var joined = joinedFleet is not null || remoteJoined;
         var membershipChanged = _fleetJoined != joined;
+        var sameJoinedActions = _joinedFleet is { } previous && joinedFleet is not null &&
+            previous.Id == joinedFleet.Id && previous.Order == joinedFleet.Order;
         var changed = !_fleets.SequenceEqual(fleets) || _joinedFleet != joinedFleet;
         _fleets = fleets;
         _joinedFleet = joinedFleet;
@@ -179,7 +181,10 @@ public sealed partial class MfdPanelWindow : Window
             RefreshState();
         }
         else if (changed && _page?.Elements.Any(item => item.Binding.StartsWith("fleetlink.", StringComparison.Ordinal)) == true)
-            RenderPage();
+        {
+            if (sameJoinedActions && _state?.When == "fleet-joined") UpdateBindings();
+            else RenderPage();
+        }
     }
 
     private (string Label, Func<Task> Execute)? GetFleetAction(string binding)
@@ -432,9 +437,12 @@ public sealed partial class MfdPanelWindow : Window
             var text = MakeText(Resolve(item.Binding, item.Value), item.FontSize, item.Color, item.Bold);
             if (item.Width > 0) text.Width = item.Width;
             if (item.Height > 0) text.TextWrapping = TextWrapping.Wrap;
-            Canvas.SetLeft(text, item.X);
-            Canvas.SetTop(text, item.Y);
-            _canvas.Children.Add(text);
+            FrameworkElement content = item.Binding == "fleetlink.telemetry"
+                ? new ScrollViewer { Width = item.Width, Height = item.Height, Content = text }
+                : text;
+            Canvas.SetLeft(content, item.X);
+            Canvas.SetTop(content, item.Y);
+            _canvas.Children.Add(content);
             Bind(text, item.Binding);
         }
     }
@@ -462,11 +470,25 @@ public sealed partial class MfdPanelWindow : Window
             "fleetlink.discoveryStatus" => JoinFleet is not null && _fleets.Count > 0 ? "" : _fleetRoster,
             "fleetlink.order" when JoinFleet is null => "",
             "fleetlink.name" => _joinedFleet?.Name.ReplaceLineEndings(" ") ?? "FLEET INFORMATION",
+            "fleetlink.telemetry" => FormatFleetTelemetry(),
             "fleetlink.ordersTitle" => JoinFleet is null ? "" : "ORDERS",
             "fleetlink.order" => _joinedFleet?.Order?.Text ?? "No fleet order",
             "fleetlink.orderStatus" => _joinedFleet?.Order?.AcknowledgedAt is not null ? "Acknowledged" : "",
             _ => _snapshot?.GetValue(binding) ?? "—"
         };
+
+    private string FormatFleetTelemetry()
+    {
+        if (_joinedFleet is not { Telemetry.Count: > 0 } fleet) return "No fleet telemetry available";
+        return string.Join("\n", fleet.Telemetry.Select(member =>
+        {
+            var ship = ShipCatalog.Find(member.Ship)?.Name ?? member.Ship;
+            var details = new[] { member.Name.ReplaceLineEndings(" "), ship?.ReplaceLineEndings(" "),
+                member.Speed is double speed ? $"{speed:0} m/s" : null,
+                member.Heading is double heading ? $"{heading:000}°" : null };
+            return string.Join(" · ", details.OfType<string>());
+        }));
+    }
 
     private void UpdateBindings()
     {
