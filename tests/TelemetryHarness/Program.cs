@@ -556,10 +556,13 @@ internal static class SelfTest
         Require(pack.Templates.Select(t => t.Id).SequenceEqual(new[] { "standard", "wide", "landscape-1280", "landscape-1280x780", "fleet-view" }) &&
             pack.Resolve("missing").Id == "standard", "Default pack and fallback");
         var fleetView = pack.Resolve("fleet-view");
-        Require(fleetView.FullBleed && fleetView.States.Single().When == "*" &&
-            fleetView.States.Single().Pages.Single().Elements.Any(e => e.Binding == "fleetlink.actions" && e.Type == "fleetAction") &&
-            fleetView.States.Single().Pages.Single().Elements.Any(e => e.Binding == "fleetlink.ack" && e.Type == "fleetAction"),
-            "FleetView needs join and order acknowledgement bindings in every telemetry state.");
+        var discovery = fleetView.States.Single(state => state.When == "*").Pages.Single().Elements;
+        var joined = fleetView.States.Single(state => state.When == "fleet-joined").Pages.Single().Elements;
+        Require(fleetView.FullBleed && discovery.Any(e => e.Binding == "fleetlink.actions" && e.Type == "fleetAction") &&
+            joined.Any(e => e.Binding == "fleetlink.ack" && e.Type == "fleetAction") &&
+            joined.Any(e => e.Binding == "fleetlink.leave" && e.Type == "fleetAction") &&
+            joined.All(e => e.Binding != "fleetlink.actions"),
+            "FleetView needs separate discovery and joined panels with the appropriate actions.");
         var fleetSettings = AppSettingsStore.Parse("""{"FleetBreakInSlot":2,"FleetPanelOnly":true,"FleetPanelPackId":"custom","FleetPanelTemplateId":"fleet-wide"}""");
         fleetSettings = AppSettingsStore.Parse(System.Text.Json.JsonSerializer.Serialize(fleetSettings));
         Require(fleetSettings.FleetBreakInSlot == 2 && fleetSettings.FleetPanelOnly && fleetSettings.FleetPanelPackId == "custom" &&
