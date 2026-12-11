@@ -560,9 +560,9 @@ internal static class SelfTest
             fleetView.States.Single().Pages.Single().Elements.Any(e => e.Binding == "fleetlink.actions" && e.Type == "fleetAction") &&
             fleetView.States.Single().Pages.Single().Elements.Any(e => e.Binding == "fleetlink.ack" && e.Type == "fleetAction"),
             "FleetView needs join and order acknowledgement bindings in every telemetry state.");
-        var fleetSettings = AppSettingsStore.Parse("""{"FleetBreakInSlot":2,"FleetPanelPackId":"custom","FleetPanelTemplateId":"fleet-wide"}""");
+        var fleetSettings = AppSettingsStore.Parse("""{"FleetBreakInSlot":2,"FleetPanelOnly":true,"FleetPanelPackId":"custom","FleetPanelTemplateId":"fleet-wide"}""");
         fleetSettings = AppSettingsStore.Parse(System.Text.Json.JsonSerializer.Serialize(fleetSettings));
-        Require(fleetSettings.FleetBreakInSlot == 2 && fleetSettings.FleetPanelPackId == "custom" &&
+        Require(fleetSettings.FleetBreakInSlot == 2 && fleetSettings.FleetPanelOnly && fleetSettings.FleetPanelPackId == "custom" &&
             fleetSettings.FleetPanelTemplateId == "fleet-wide" && new AppSettings().FleetBreakInSlot is null,
             "The fleet break-in is opt-in and remembers its slot and layout.");
         var alignment = calibration.Resolve("winwing-alignment");

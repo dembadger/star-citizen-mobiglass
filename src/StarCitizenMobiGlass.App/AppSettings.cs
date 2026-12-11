@@ -29,6 +29,7 @@ public sealed class AppSettings
     public const int SlotCount = 5;
     public string FleetPanelPackId { get; set; } = "default";
     public string FleetPanelTemplateId { get; set; } = "fleet-view";
+    public bool FleetPanelOnly { get; set; }
     public int? FleetBreakInSlot { get; set; }
     public MfdSlot[] Slots { get; set; } = Enumerable.Range(0, SlotCount).Select(_ => new MfdSlot()).ToArray();
 
@@ -127,6 +128,8 @@ public static class AppSettingsStore
             settings.FleetPanelPackId = fleetPack.GetString()!;
         if (root.TryGetProperty(nameof(AppSettings.FleetPanelTemplateId), out var fleetTemplate) && fleetTemplate.ValueKind == JsonValueKind.String)
             settings.FleetPanelTemplateId = fleetTemplate.GetString()!;
+        settings.FleetPanelOnly = root.TryGetProperty(nameof(AppSettings.FleetPanelOnly), out var fleetOnly) &&
+            fleetOnly.ValueKind == JsonValueKind.True;
         if (root.TryGetProperty(nameof(AppSettings.FleetBreakInSlot), out var breakIn) &&
             breakIn.ValueKind == JsonValueKind.Number && breakIn.TryGetInt32(out var indexOfSlot) && indexOfSlot >= 0 && indexOfSlot < AppSettings.SlotCount)
             settings.FleetBreakInSlot = indexOfSlot;

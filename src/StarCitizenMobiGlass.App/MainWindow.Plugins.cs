@@ -71,6 +71,8 @@ public partial class MainWindow
         foreach (var (index, window) in _mfdWindows) UpdateFleetPanel(index, window);
     }
 
+    private bool IsFleetOnlyMfd(int index) => _settings.FleetPanelOnly && _settings.FleetBreakInSlot == index;
+
     private void UpdateFleetPanel(int index, MfdPanelWindow window)
     {
         window.SetFleetNames(_fleetNames);
@@ -78,7 +80,11 @@ public partial class MainWindow
         window.JoinFleet = fleetLink.ChangeFleetMembershipAsync;
         window.AcknowledgeOrder = fleetLink.AcknowledgeFleetOrderAsync;
         var fleets = fleetLink.AvailableFleets;
-        window.SetFleetPanel(fleets, index == _settings.FleetBreakInSlot && fleets.Count > 0 ? _fleetBreakInTemplate : null);
+        var showFleetPanel = index == _settings.FleetBreakInSlot && fleets.Count > 0;
+        window.SetFleetPanel(fleets, showFleetPanel ? _fleetBreakInTemplate : null);
+        if (!IsFleetOnlyMfd(index)) return;
+        if (showFleetPanel && !window.IsVisible) window.Show();
+        if (!showFleetPanel && window.IsVisible) window.Hide();
     }
 
     private async void FleetLinkCheck_Click(object sender, RoutedEventArgs e)
