@@ -31,6 +31,26 @@
             </StackPanel>
         </StackPanel>
         <ScrollViewer VerticalScrollBarVisibility="Auto">
+            <StackPanel>
+            <StackPanel x:Name="FleetPanelSettings" Margin="0,0,0,12">
+                <TextBlock Text="Fleet panel" Foreground="{StaticResource MainText}" FontWeight="Bold"/>
+                <UniformGrid Columns="2" Margin="0,4">
+                    <StackPanel Margin="0,0,8,0">
+                        <TextBlock Text="Layout pack"/>
+                        <ComboBox ItemsSource="{Binding Packs}" SelectedItem="{Binding Pack}" DisplayMemberPath="Name"/>
+                    </StackPanel>
+                    <StackPanel>
+                        <TextBlock Text="Panel template"/>
+                        <ComboBox ItemsSource="{Binding Templates}" SelectedItem="{Binding Template}" DisplayMemberPath="DisplayLabel"/>
+                    </StackPanel>
+                </UniformGrid>
+                <StackPanel Orientation="Horizontal">
+                    <CheckBox x:Name="FleetBreakInEnabled" Content="Use an existing MFD for fleet break-in"
+                              Foreground="{StaticResource MainText}" VerticalAlignment="Center" Margin="0,0,8,0"/>
+                    <ComboBox x:Name="FleetBreakInDisplay" DisplayMemberPath="Label"
+                              IsEnabled="{Binding IsChecked, ElementName=FleetBreakInEnabled}" MinWidth="100"/>
+                </StackPanel>
+            </StackPanel>
             <ItemsControl x:Name="SlotsList">
                 <ItemsControl.ItemTemplate>
                     <DataTemplate>
@@ -96,6 +116,7 @@
                     </DataTemplate>
                 </ItemsControl.ItemTemplate>
             </ItemsControl>
+            </StackPanel>
         </ScrollViewer>
     </DockPanel>
 </Window>

@@ -557,8 +557,14 @@ internal static class SelfTest
             pack.Resolve("missing").Id == "standard", "Default pack and fallback");
         var fleetView = pack.Resolve("fleet-view");
         Require(fleetView.FullBleed && fleetView.States.Single().When == "*" &&
-            fleetView.States.Single().Pages.Single().Elements.Any(e => e.Binding == "fleetlink.roster"),
-            "FleetView needs a fleet roster in every telemetry state.");
+            fleetView.States.Single().Pages.Single().Elements.Any(e => e.Binding == "fleetlink.actions" && e.Type == "fleetAction") &&
+            fleetView.States.Single().Pages.Single().Elements.Any(e => e.Binding == "fleetlink.ack" && e.Type == "fleetAction"),
+            "FleetView needs join and order acknowledgement bindings in every telemetry state.");
+        var fleetSettings = AppSettingsStore.Parse("""{"FleetBreakInSlot":2,"FleetPanelPackId":"custom","FleetPanelTemplateId":"fleet-wide"}""");
+        fleetSettings = AppSettingsStore.Parse(System.Text.Json.JsonSerializer.Serialize(fleetSettings));
+        Require(fleetSettings.FleetBreakInSlot == 2 && fleetSettings.FleetPanelPackId == "custom" &&
+            fleetSettings.FleetPanelTemplateId == "fleet-wide" && new AppSettings().FleetBreakInSlot is null,
+            "The fleet break-in is opt-in and remembers its slot and layout.");
         var alignment = calibration.Resolve("winwing-alignment");
         Require(alignment.FullBleed && alignment.DesignWidth == 768 && alignment.DesignHeight == 768 &&
             alignment.States.Single().When == "*" && alignment.States.Single().Pages.Single().Elements.Count == 4,
