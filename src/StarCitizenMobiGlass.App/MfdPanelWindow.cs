@@ -20,6 +20,8 @@ public sealed partial class MfdPanelWindow : Window
     private IReadOnlyList<DiscoverableFleet> _fleets = [];
     private DiscoverableFleet? _joinedFleet;
     private bool _fleetJoined;
+    private string? _selectedFleetId;
+    private readonly Dictionary<string, System.Windows.Controls.Button> _fleetButtons = new();
     internal Func<string, Task>? JoinFleet { get; set; }
     internal Func<string, string, Task>? AcknowledgeOrder { get; set; }
     private readonly DisplayInfo _display;
@@ -163,7 +165,9 @@ public sealed partial class MfdPanelWindow : Window
         var membershipChanged = _fleetJoined != joined;
         var sameJoinedActions = _joinedFleet is { } previous && joinedFleet is not null &&
             previous.Id == joinedFleet.Id && previous.Order == joinedFleet.Order;
-        var changed = !_fleets.SequenceEqual(fleets) || _joinedFleet != joinedFleet;
+        var changed = !_fleets.Select(fleet => (fleet.Id, fleet.Name, fleet.MembershipAction, fleet.MembershipLabel))
+            .SequenceEqual(fleets.Select(fleet => (fleet.Id, fleet.Name, fleet.MembershipAction, fleet.MembershipLabel)))
+            || _joinedFleet != joinedFleet;
         _fleets = fleets;
         _joinedFleet = joinedFleet;
         _fleetJoined = joined;
@@ -184,6 +188,30 @@ public sealed partial class MfdPanelWindow : Window
         {
             if (sameJoinedActions && _state?.When == "fleet-joined") UpdateBindings();
             else RenderPage();
+        }
+    }
+
+    internal async Task HandleFleetBindingAsync(TabAction action)
+    {
+        if (JoinFleet is not { } join || _page?.Elements.Any(item => item.Binding == "fleetlink.actions") != true) return;
+        var available = _fleets.Where(fleet => fleet.Membership == "none").ToList();
+        if (available.Count == 0) return;
+        var index = available.FindIndex(fleet => fleet.Id == _selectedFleetId);
+        if (action == TabAction.FleetNext)
+            SelectFleet(available[(index + 1) % available.Count].Id, scroll: true);
+        else
+            await join(available[Math.Max(0, index)].Id);
+    }
+
+    private void SelectFleet(string? fleetId, bool scroll = false)
+    {
+        _selectedFleetId = fleetId;
+        foreach (var (id, button) in _fleetButtons)
+        {
+            bool selected = id == fleetId;
+            button.Background = BrushFrom(selected ? "accent" : "surface");
+            button.Foreground = BrushFrom(selected ? "onAccent" : "text");
+            if (selected && scroll) button.BringIntoView();
         }
     }
 
@@ -222,10 +250,10 @@ public sealed partial class MfdPanelWindow : Window
     private void RefreshState()
     {
         var mode = _snapshot?.ViewState ?? "on-foot";
-        var joinedState = _fleetJoined ? _template.States.FirstOrDefault(state => state.When == "fleet-joined") : null;
-        var state = joinedState ?? ResolveState(mode);
-        var context = joinedState?.When ?? (mode == "ship" ? $"ship/{_snapshot!.ShipClass.ToUpperInvariant()}" : mode);
-        var colors = mode == "ship" ? _template.Palette(_snapshot?.Manufacturer, _snapshot?.ShipClass) : _template.DefaultPalette;
+        var fleetState = _template.States.FirstOrDefault(state => state.When == (_fleetJoined ? "fleet-joined" : "fleet-discovery"));
+        var state = fleetState ?? ResolveState(mode);
+        var context = fleetState?.When ?? (mode == "ship" ? $"ship/{_snapshot!.ShipClass.ToUpperInvariant()}" : mode);
+        var colors = fleetState is null && mode == "ship" ? _template.Palette(_snapshot?.Manufacturer, _snapshot?.ShipClass) : _template.DefaultPalette;
         bool recolour = colors != _colors;
         _colors = colors;
         if (recolour)
@@ -313,6 +341,7 @@ public sealed partial class MfdPanelWindow : Window
     {
         _canvas.Children.Clear();
         _boundText.Clear();
+        _fleetButtons.Clear();
         _shipViews.Clear();
         _shieldRings.Clear();
         if (_state is null || _page is null) return;
@@ -341,9 +370,18 @@ public sealed partial class MfdPanelWindow : Window
                             Margin = new Thickness(0, 0, 0, 6),
                             Background = BrushFrom("surface"), Foreground = BrushFrom("text")
                         };
-                        button.Click += async (_, _) => await action.Execute();
+                        string fleetId = _fleets[row - 1].Id;
+                        _fleetButtons.Add(fleetId, button);
+                        button.Click += async (_, _) =>
+                        {
+                            SelectFleet(fleetId);
+                            await action.Execute();
+                        };
                         buttons.Children.Add(button);
                     }
+                    if (!_fleets.Any(fleet => fleet.Id == _selectedFleetId && fleet.Membership == "none"))
+                        _selectedFleetId = _fleets.FirstOrDefault(fleet => fleet.Membership == "none")?.Id;
+                    SelectFleet(_selectedFleetId);
                     var list = new ScrollViewer { Content = buttons, Width = item.Width, Height = item.Height };
                     Canvas.SetLeft(list, item.X);
                     Canvas.SetTop(list, item.Y);
@@ -467,7 +505,7 @@ public sealed partial class MfdPanelWindow : Window
         string.IsNullOrWhiteSpace(binding) ? fallback : binding switch
         {
             "fleetlink.roster" => _fleetRoster,
-            "fleetlink.discoveryStatus" => JoinFleet is not null && _fleets.Count > 0 ? "" : _fleetRoster,
+            "fleetlink.discoveryStatus" => JoinFleet is not null && _fleets.Any(fleet => fleet.MembershipAction is not null) ? "" : _fleetRoster,
             "fleetlink.order" when JoinFleet is null => "",
             "fleetlink.name" => _joinedFleet?.Name.ReplaceLineEndings(" ") ?? "FLEET INFORMATION",
             "fleetlink.telemetry" => FormatFleetTelemetry(),
@@ -485,7 +523,8 @@ public sealed partial class MfdPanelWindow : Window
             var ship = ShipCatalog.Find(member.Ship)?.Name ?? member.Ship;
             var details = new[] { member.Name.ReplaceLineEndings(" "), ship?.ReplaceLineEndings(" "),
                 member.Speed is double speed ? $"{speed:0} m/s" : null,
-                member.Heading is double heading ? $"{heading:000}°" : null };
+                member.Heading is double heading ? $"{heading:000}°" : null,
+                member.Health is double health ? $"HP {health:P0}" : null };
             return string.Join(" · ", details.OfType<string>());
         }));
     }
