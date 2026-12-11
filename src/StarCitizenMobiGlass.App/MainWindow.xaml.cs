@@ -273,9 +273,14 @@ public partial class MainWindow : Window
         }
     }
 
-    private void HandlePanelControl(int index, TabAction action)
+    private async void HandlePanelControl(int index, TabAction action)
     {
         if (!_mfdWindows.TryGetValue(index, out var window)) return;
+        if (action is TabAction.FleetNext or TabAction.FleetJoin)
+        {
+            await window.HandleFleetBindingAsync(action);
+            return;
+        }
         var slot = _settings.Slots[index];
         var fit = slot.Fit ?? new();
         if (!ApertureFit.IsNudge(action))

@@ -3,7 +3,7 @@ using System.Text.Json;
 
 namespace StarCitizenMobiGlass.App;
 
-public enum TabAction { Next, Previous, Tab1, Tab2, Tab3, Tab4, Tab5, OffsetLeft, OffsetRight, OffsetUp, OffsetDown }
+public enum TabAction { Next, Previous, Tab1, Tab2, Tab3, Tab4, Tab5, OffsetLeft, OffsetRight, OffsetUp, OffsetDown, FleetNext, FleetJoin }
 
 public sealed record MfdSlot(bool Enabled = false, string? Display = null, bool? Fullscreen = null,
     int Rotation = 0, PanelPlacement? Placement = null, PageBinding? NextPage = null,

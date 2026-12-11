@@ -33,6 +33,8 @@ public partial class MfdBindingsWindow : Window
         TabAction.OffsetRight => "Move panel right",
         TabAction.OffsetUp => "Move panel up",
         TabAction.OffsetDown => "Move panel down",
+        TabAction.FleetNext => "Select next fleet",
+        TabAction.FleetJoin => "Request to join fleet",
         _ => $"Tab {(int)action - (int)TabAction.Tab1 + 1}",
     };
 
