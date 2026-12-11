@@ -509,6 +509,7 @@ public sealed partial class MfdPanelWindow : Window
             "fleetlink.order" when JoinFleet is null => "",
             "fleetlink.name" => _joinedFleet?.Name.ReplaceLineEndings(" ") ?? "FLEET INFORMATION",
             "fleetlink.telemetry" => FormatFleetTelemetry(),
+            "fleetlink.sharingNotice" => _joinedFleet?.SharingRequirementNotice ?? "",
             "fleetlink.ordersTitle" => JoinFleet is null ? "" : "ORDERS",
             "fleetlink.order" => _joinedFleet?.Order?.Text ?? "No fleet order",
             "fleetlink.orderStatus" => _joinedFleet?.Order?.AcknowledgedAt is not null ? "Acknowledged" : "",
