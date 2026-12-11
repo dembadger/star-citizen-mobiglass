@@ -9,8 +9,6 @@ public partial class MfdSetupWindow : Window
     private readonly SlotEditor[] _slots;
     private readonly SlotEditor _fleetPanel;
     private readonly PanelControls _controls;
-    private SlotEditor? _capture;
-    private TabAction _action;
 
     public MfdSetupWindow(AppSettings settings, PanelControls controls)
     {
@@ -32,9 +30,6 @@ public partial class MfdSetupWindow : Window
         FleetPanelOnly.IsChecked = settings.FleetPanelOnly;
         FleetBreakInDisplay.ItemsSource = _slots;
         FleetBreakInDisplay.SelectedIndex = settings.FleetBreakInSlot ?? 0;
-        controls.JoystickPressed += CaptureJoystick;
-        Closed += (_, _) => controls.JoystickPressed -= CaptureJoystick;
-        PreviewKeyDown += CaptureKey;
     }
 
     private void RefreshPacks_Click(object sender, RoutedEventArgs e)
@@ -63,58 +58,15 @@ public partial class MfdSetupWindow : Window
         var slot = (SlotEditor)((FrameworkElement)sender).DataContext;
         var display = DisplayDiscovery.GetDisplays().FirstOrDefault(d => d.DeviceName == slot.Display);
         if (display == null) { ErrorText.Text = $"{slot.Label}: select a connected display first."; return; }
-        _capture = null;
         var editor = new ApertureEditor(slot, display, _controls) { Owner = this };
         if (editor.ShowDialog() == true) slot.Fit = editor.Fit;
     }
 
-    private void Bind_Click(object sender, RoutedEventArgs e)
-    {
-        _capture = (SlotEditor)((FrameworkElement)sender).DataContext;
-        _action = _capture.SelectedAction;
-        ErrorText.Text = $"{_capture.Label}, {_action}: press a joystick button or keyboard shortcut. Escape cancels.";
-    }
-
-    private void ClearBinding_Click(object sender, RoutedEventArgs e)
+    private void Bindings_Click(object sender, RoutedEventArgs e)
     {
         var slot = (SlotEditor)((FrameworkElement)sender).DataContext;
-        slot.SetBinding(slot.SelectedAction, null);
-        _capture = null;
-        ErrorText.Text = "";
-    }
-
-    private void CaptureJoystick(PageBinding binding)
-    {
-        if (_capture?.Enabled == true && IsActive) FinishCapture(binding);
-    }
-
-    private void CaptureKey(object sender, System.Windows.Input.KeyEventArgs e)
-    {
-        if (_capture?.Enabled != true) return;
-        e.Handled = true;
-        if (e.IsRepeat) return;
-        var key = e.Key == System.Windows.Input.Key.System ? e.SystemKey : e.Key;
-        int vk = System.Windows.Input.KeyInterop.VirtualKeyFromKey(key);
-        if (vk is 0 or 16 or 17 or 18 or 91 or 92 or >= 160 and <= 165) return;
-        if (vk == 27)
-        {
-            _capture = null;
-            ErrorText.Text = "";
-            return;
-        }
-        FinishCapture(new PageBinding(vk, (int)System.Windows.Input.Keyboard.Modifiers));
-    }
-
-    private void FinishCapture(PageBinding binding)
-    {
-        if (_slots.Any(slot => slot.Enabled && slot.Bindings.Any(pair => (slot != _capture || pair.Key != _action) && binding.Matches(pair.Value))))
-        {
-            ErrorText.Text = "That input is assigned to another enabled action.";
-            return;
-        }
-        _capture!.SetBinding(_action, binding);
-        _capture = null;
-        ErrorText.Text = "";
+        var bindings = new MfdBindingsWindow(slot, _slots, _controls) { Owner = this };
+        bindings.ShowDialog();
     }
 
     private void SaveAndOpen_Click(object sender, RoutedEventArgs e)
@@ -166,15 +118,7 @@ public sealed class SlotEditor : INotifyPropertyChanged
     public string X { get; set; }
     public string Y { get; set; }
     public string Size { get; set; }
-    public TabAction[] Actions { get; } = Enum.GetValues<TabAction>();
     public Dictionary<TabAction, PageBinding> Bindings { get; } = new();
-    private TabAction _selectedAction;
-    public TabAction SelectedAction
-    {
-        get => _selectedAction;
-        set { _selectedAction = value; Notify(nameof(Caption)); }
-    }
-    public string Caption => Bindings.GetValueOrDefault(SelectedAction)?.Caption ?? "Assign…";
 
     private bool _enabled;
     public bool Enabled
@@ -287,7 +231,6 @@ public sealed class SlotEditor : INotifyPropertyChanged
     {
         if (binding is null) Bindings.Remove(action);
         else Bindings[action] = binding;
-        Notify(nameof(Caption));
     }
 
     public MfdSlot Save()
