@@ -220,7 +220,7 @@ public sealed class SlotEditor : INotifyPropertyChanged
         Rotation = slot.Rotation;
         Fit = slot.Fit ?? new();
         AlwaysOnTop = slot.AlwaysOnTop;
-        foreach (var action in Actions)
+        foreach (var action in Enum.GetValues<TabAction>())
             if (slot.BindingFor(action) is { } binding) Bindings[action] = binding;
         X = slot.Placement?.X.ToString() ?? "";
         Y = slot.Placement?.Y.ToString() ?? "";
