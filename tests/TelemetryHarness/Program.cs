@@ -560,6 +560,7 @@ internal static class SelfTest
         var joined = fleetView.States.Single(state => state.When == "fleet-joined").Pages.Single().Elements;
         Require(fleetView.FullBleed && discovery.Any(e => e.Binding == "fleetlink.actions" && e.Type == "fleetAction") &&
             joined.Any(e => e.Binding == "fleetlink.ack" && e.Type == "fleetAction") &&
+            joined.Any(e => e.Binding == "fleetlink.squad") &&
             joined.Any(e => e.Binding == "fleetlink.sharingNotice") &&
             joined.Any(e => e.Binding == "fleetlink.telemetry") &&
             joined.Any(e => e.Binding == "fleetlink.leave" && e.Type == "fleetAction") &&
