@@ -76,11 +76,16 @@ public partial class MainWindow
     private void UpdateFleetPanel(int index, MfdPanelWindow window)
     {
         window.SetFleetNames(_fleetNames);
-        if (_fleetLink is not { } fleetLink || _settings.Slots[index].RemoteAddress is not null) return;
+        var showFleetPanel = index == _settings.FleetBreakInSlot && _fleetNames.Count > 0;
+        if (_settings.Slots[index].RemoteAddress is not null)
+        {
+            window.SetFleetPanel([], showFleetPanel ? _fleetBreakInTemplate : null);
+            return;
+        }
+        if (_fleetLink is not { } fleetLink) return;
         window.JoinFleet = fleetLink.ChangeFleetMembershipAsync;
         window.AcknowledgeOrder = fleetLink.AcknowledgeFleetOrderAsync;
         var fleets = fleetLink.AvailableFleets;
-        var showFleetPanel = index == _settings.FleetBreakInSlot && fleets.Count > 0;
         window.SetFleetPanel(fleets, showFleetPanel ? _fleetBreakInTemplate : null);
         if (!IsFleetOnlyMfd(index)) return;
         if (showFleetPanel && !window.IsVisible) window.Show();
