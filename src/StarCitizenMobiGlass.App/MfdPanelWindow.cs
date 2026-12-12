@@ -363,14 +363,6 @@ public sealed partial class MfdPanelWindow : Window
         _vitalGauges.Clear();
         if (_state is null || _page is null) return;
 
-        if (!_template.FullBleed)
-        {
-            var title = MakeText(_state.Title, 19, "accent", true);
-            Canvas.SetLeft(title, 44);
-            Canvas.SetTop(title, 34);
-            _canvas.Children.Add(title);
-        }
-
         foreach (var item in _page.Elements)
         {
             if (item.Type == "fleetAction" && item.Binding == "fleetlink.actions")
