@@ -65,8 +65,9 @@ Each base template can list states inline or reference a catalogue in its folder
 | `ship.masterMode` | Current master mode |
 | `player.mode`, `player.health`, `player.oxygen` | Player state and vitals |
 | `player.hunger`, `player.thirst` | Player needs |
-| `player.bodyTemperature`, `player.heartRate` | Player vitals |
+| `player.bodyTemperature`, `player.heartRate`, `player.intoxication` | Player vitals. Intoxication is the reported level. |
 | `environment.atmosphere` | Breathable-atmosphere state |
+| `environment.radiation`, `environment.pressure`, `environment.gravity` | Raw readings, with no unit conversion. Missing readings show a dash. |
 
 Unknown bindings render as an em dash. Add new elements or binding names in the renderer only when the template needs a new control or telemetry field.
 

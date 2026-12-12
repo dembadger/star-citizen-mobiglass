@@ -19,11 +19,14 @@ public static class SyntheticScenarios
                     Thirst = new Gauge { Current = 61, Max = 100 },
                     BodyTemperature = new Gauge { Current = 36.5f, Max = 100 },
                     HeartRate = 68,
-                    Pressure = 1
+                    Pressure = 1,
+                    Gravity = 0.5f,
+                    IntoxicationLevel = 0
                 },
                 Environment = new ActorEnvironment
                 {
                     ExternalTemperature = 21,
+                    AmbientRadiationRate = 0,
                     BreathableAtmosphere = true
                 }
             }

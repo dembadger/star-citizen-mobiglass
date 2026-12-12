@@ -133,10 +133,10 @@ message ActorVitals {
   Gauge hunger = 3;
   Gauge thirst = 4;
   Gauge body_temperature = 5;
-  float heart_rate = 7;
-  float gravity = 8;
-  float pressure = 9;
-  int32 intoxication_level = 10;
+  optional float heart_rate = 7;
+  optional float gravity = 8;
+  optional float pressure = 9;
+  optional int32 intoxication_level = 10;
 }
 
 message ActorState {
@@ -148,7 +148,7 @@ message ActorState {
 
 message ActorEnvironment {
   optional float external_temperature = 1;
-  float ambient_radiation_rate = 2;
+  optional float ambient_radiation_rate = 2;
   bool breathable_atmosphere = 3;
 }
 
