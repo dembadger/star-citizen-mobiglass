@@ -555,9 +555,15 @@ internal static class SelfTest
             "Keep a previously selected edge test when its pack moves.");
         Require(pack.Templates.Select(t => t.Id).SequenceEqual(new[] { "standard", "wide", "landscape-1280", "landscape-1280x780", "fleet-view" }) &&
             pack.Resolve("missing").Id == "standard", "Default pack and fallback");
+        var systems = pack.Resolve("standard").States.Single(state => state.When == "ship").Pages.Single(page => page.Id == "systems");
+        Require(systems.Elements.Single(element => element.Type == "shieldRing").AnimateMs == 200,
+            "The standard shield gauge must opt in to telemetry animation.");
         var fleetView = pack.Resolve("fleet-view");
         var discovery = fleetView.States.Single(state => state.When == "fleet-discovery").Pages.Single().Elements;
-        var joined = fleetView.States.Single(state => state.When == "fleet-joined").Pages.Single().Elements;
+        var joinedPage = fleetView.States.Single(state => state.When == "fleet-joined").Pages.Single();
+        Require(joinedPage.FadeInMs == 180 && fleetView.States.Single(state => state.When == "fleet-discovery").Pages.Single().FadeInMs == 0,
+            "Page entry animation must be opt-in.");
+        var joined = joinedPage.Elements;
         Require(fleetView.FullBleed && discovery.Any(e => e.Binding == "fleetlink.actions" && e.Type == "fleetAction") &&
             joined.Any(e => e.Binding == "fleetlink.ack" && e.Type == "fleetAction") &&
             joined.Any(e => e.Binding == "fleetlink.squad") &&
@@ -600,6 +606,13 @@ internal static class SelfTest
             {
                 var page = state.Pages.Single(page => page.Id == "vitals");
                 Require(state.Pages.Single(p => p.Id == "environment").Elements.Any(e => e.Binding == "environment.externalTemperature"), "Environment needs the ambient temperature binding.");
+                if (state.When == "on-foot")
+                    foreach (var vital in new[] { "health", "hunger", "thirst" })
+                        Require(page.Elements.Any(element => element.Type == "gauge" && element.Binding == $"player.{vital}"),
+                            $"{name} needs an on-foot gauge for {vital}.");
+                if (state.When == "on-foot")
+                    Require(state.Pages.Single(p => p.Id == "environment").Elements.Count(e => e.Type == "gauge") == 2,
+                        $"{name} needs temperature and oxygen dials on Environment.");
                 var suit = page.Elements.Single(element => element.Type == "suitWireframe");
                 Require(suit.Width > 0 && suit.Height > 0 && suit.X >= 0 && suit.Y >= 0
                     && suit.X + suit.Width <= template.DesignWidth && suit.Y + suit.Height <= template.DesignHeight,

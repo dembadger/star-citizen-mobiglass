@@ -5,6 +5,7 @@ using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Interop;
 using System.Windows.Media;
+using System.Windows.Media.Animation;
 
 namespace StarCitizenMobiGlass.App;
 
@@ -33,6 +34,7 @@ public sealed partial class MfdPanelWindow : Window
     private readonly PlayerAlertStrip _alerts;
     private Dictionary<string, string> _colors;
     private readonly List<ShieldRing> _shieldRings = [];
+    private readonly List<(VitalGauge Gauge, string Binding)> _vitalGauges = [];
     private readonly List<ShipTopView> _shipViews = [];
     private readonly System.Windows.Controls.Primitives.UniformGrid _pageButtons;
     private readonly List<(TextBlock Text, string Binding)> _boundText = [];
@@ -273,6 +275,7 @@ public sealed partial class MfdPanelWindow : Window
             return;
         }
 
+        var previousPage = _page;
         _context = context;
         _state = state;
         var saved = _selectedPages.GetValueOrDefault(context);
@@ -280,6 +283,7 @@ public sealed partial class MfdPanelWindow : Window
             ?? state.Pages.First(page => page.Id == state.DefaultPageId);
         BuildPageButtons();
         RenderPage();
+        if (previousPage != _page) AnimatePageEntry();
     }
 
     public string PanelId => _template.Id;
@@ -311,6 +315,18 @@ public sealed partial class MfdPanelWindow : Window
         }
         BuildPageButtons();
         RenderPage();
+        AnimatePageEntry();
+    }
+
+    private void AnimatePageEntry()
+    {
+        _canvas.BeginAnimation(OpacityProperty, null);
+        if (_page is not { FadeInMs: > 0 } page || _remoteView is not null || !SystemParameters.ClientAreaAnimation) return;
+        _canvas.BeginAnimation(OpacityProperty, new DoubleAnimation(0.2, 1, TimeSpan.FromMilliseconds(page.FadeInMs))
+        {
+            FillBehavior = FillBehavior.Stop,
+            EasingFunction = new QuadraticEase { EasingMode = EasingMode.EaseOut },
+        });
     }
 
     private void BuildPageButtons()
@@ -344,6 +360,7 @@ public sealed partial class MfdPanelWindow : Window
         _fleetButtons.Clear();
         _shipViews.Clear();
         _shieldRings.Clear();
+        _vitalGauges.Clear();
         if (_state is null || _page is null) return;
 
         if (!_template.FullBleed)
@@ -425,10 +442,10 @@ public sealed partial class MfdPanelWindow : Window
             }
             if (item.Type == "shieldRing")
             {
-                var ring = new ShieldRing(BrushFrom("accent"), BrushFrom("line")) { Width = item.Width, Height = item.Height };
+                var ring = new ShieldRing(BrushFrom("accent"), BrushFrom("line"), item.AnimateMs) { Width = item.Width, Height = item.Height };
                 Canvas.SetLeft(ring, item.X);
                 Canvas.SetTop(ring, item.Y);
-                ring.SetLevel(_snapshot?.ShieldPercent);
+                UpdateShieldRing(ring);
                 _canvas.Children.Add(ring);
                 _shieldRings.Add(ring);
                 continue;
@@ -458,7 +475,7 @@ public sealed partial class MfdPanelWindow : Window
                 continue;
             }
 
-            if (item.Type == "metric")
+            if (item.Type is "metric" or "gauge")
             {
                 var label = MakeText(item.Label, 13, "muted", true);
                 var value = MakeText(Resolve(item.Binding, item.Value), item.FontSize, item.Color, item.Bold);
@@ -469,6 +486,23 @@ public sealed partial class MfdPanelWindow : Window
                 _canvas.Children.Add(label);
                 _canvas.Children.Add(value);
                 Bind(value, item.Binding);
+                if (item.Type == "gauge")
+                {
+                    var gauge = new VitalGauge(BrushFrom(item.Color), BrushFrom("line"), item.AnimateMs)
+                    {
+                        Width = item.Width > 0 ? item.Width : 132,
+                        Height = item.Height > 0 ? item.Height : 112,
+                        IsHitTestVisible = false,
+                    };
+                    Canvas.SetLeft(gauge, item.X);
+                    Canvas.SetTop(gauge, item.Y + 23);
+                    label.Width = value.Width = gauge.Width;
+                    label.TextAlignment = value.TextAlignment = TextAlignment.Center;
+                    Canvas.SetTop(value, item.Y + 23 + (gauge.Height - item.FontSize * 1.2) / 2);
+                    gauge.SetReading(_snapshot?.VitalPercent(item.Binding), allowAnimation: _remoteView is null);
+                    _canvas.Children.Insert(_canvas.Children.IndexOf(value), gauge);
+                    _vitalGauges.Add((gauge, item.Binding));
+                }
                 continue;
             }
 
@@ -531,9 +565,14 @@ public sealed partial class MfdPanelWindow : Window
         }));
     }
 
+    private void UpdateShieldRing(ShieldRing ring) => ring.SetLevel(_snapshot?.ShieldPercent,
+        _snapshot?.GetValue("ship.shieldLayout") == "quadrant", allowAnimation: _remoteView is null);
+
     private void UpdateBindings()
     {
-        foreach (var ring in _shieldRings) ring.SetLevel(_snapshot?.ShieldPercent);
+        foreach (var ring in _shieldRings) UpdateShieldRing(ring);
+        foreach (var (gauge, binding) in _vitalGauges)
+            gauge.SetReading(_snapshot?.VitalPercent(binding), allowAnimation: _remoteView is null);
         foreach (var view in _shipViews) view.SetShip(_snapshot?.ShipClass);
         foreach (var (text, binding) in _boundText)
             text.Text = Resolve(binding, "—");
