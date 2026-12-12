@@ -8,7 +8,7 @@ The bundled **Calibration** pack contains the Winwing aperture test, edge rulers
 
 In Set Up, select **Calibration → Winwing aperture test** for the Winwing slot, keep its normal display and rotation, then choose **Save & Open MFDs**. A two-pixel white outline marks the inside edge of the expected 768 × 768 aperture on black. Check all four edges from your seated position and note any gap or clipping for each display. Select your usual base template afterwards.
 
-A base template can use `fullBleed="true"` to draw its page across the aperture without the tab row, alert strip or automatic state title.
+A base template can use `fullBleed="true"` to draw its page across the aperture without the tab row or alert strip. In tabbed layouts, the tab identifies the page.
 
 ## 1280 × 800 and 1280 × 780 landscape displays
 
