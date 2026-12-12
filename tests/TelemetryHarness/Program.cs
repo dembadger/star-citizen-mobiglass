@@ -157,10 +157,10 @@ internal static class SelfTest
         try
         {
             Require(received.Values.All(snapshot => snapshot.HasGameplayData), "On-foot, EVA and ship frames must activate automatic panels.");
-            var onFoot = received["on-foot"];
-            Require(onFoot.AmbientRadiationRate == 0 && onFoot.GetValue("environment.radiation") == "0" &&
-                onFoot.Pressure == 1 && onFoot.Gravity == 0.5f && onFoot.IntoxicationLevel == 0 &&
-                onFoot.HeartRate == "68 bpm", "The stream must preserve environmental readings and explicit zero values.");
+            var vitalsReading = received["on-foot"];
+            Require(vitalsReading.AmbientRadiationRate == 0 && vitalsReading.GetValue("environment.radiation") == "0" &&
+                vitalsReading.Pressure == 1 && vitalsReading.Gravity == 0.5f && vitalsReading.IntoxicationLevel == 0 &&
+                vitalsReading.HeartRate == "68 bpm", "The stream must preserve environmental readings and explicit zero values.");
             Require(received["eva"].GetValue("environment.radiation") == "—" &&
                 received["eva"].GetValue("environment.gravity") == "—" &&
                 received["eva"].GetValue("player.intoxication") == "—", "Omitted telemetry must remain unavailable.");
