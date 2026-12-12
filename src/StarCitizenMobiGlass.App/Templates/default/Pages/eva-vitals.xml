@@ -7,4 +7,5 @@
   <metric label="THIRST" bind="player.thirst" x="535" y="252" fontSize="36" color="text" />
   <metric label="BODY TEMP" bind="player.bodyTemperature" x="60" y="438" fontSize="30" color="text" />
   <metric label="HEART RATE" bind="player.heartRate" x="535" y="438" fontSize="30" color="text" />
+  <metric label="INTOXICATION" bind="player.intoxication" x="535" y="550" fontSize="26" color="text" />
 </page>

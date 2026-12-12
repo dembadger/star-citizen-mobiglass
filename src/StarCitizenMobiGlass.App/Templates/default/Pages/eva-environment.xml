@@ -3,4 +3,7 @@
   <metric label="ATMOSPHERE" bind="environment.atmosphere" x="60" y="48" width="660" fontSize="32" color="positive" />
   <metric label="EXTERNAL TEMP" bind="environment.externalTemperature" x="60" y="234" fontSize="34" color="text" />
   <metric label="OXYGEN" bind="player.oxygen" x="402" y="234" fontSize="34" color="accent" />
+  <metric label="RADIATION" bind="environment.radiation" x="60" y="437" fontSize="30" color="text" />
+  <metric label="PRESSURE" bind="environment.pressure" x="290" y="437" fontSize="30" color="text" />
+  <metric label="GRAVITY" bind="environment.gravity" x="520" y="437" fontSize="30" color="text" />
 </page>

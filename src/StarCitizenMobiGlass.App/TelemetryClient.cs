@@ -164,6 +164,10 @@ public sealed record TelemetrySnapshot(
     public bool HasGameplayData { get; init; }
     public float? HealthPercent { get; init; }
     public float? ExternalTemperatureC { get; init; }
+    public float? AmbientRadiationRate { get; init; }
+    public float? Pressure { get; init; }
+    public float? Gravity { get; init; }
+    public int? IntoxicationLevel { get; init; }
 
     public float? VitalPercent(string binding) => binding switch
     {
@@ -198,6 +202,10 @@ public sealed record TelemetrySnapshot(
         "player.thirst" => Thirst,
         "player.bodyTemperature" => BodyTemperature,
         "player.heartRate" => HeartRate,
+        "player.intoxication" => IntoxicationLevel is int level ? $"{level}" : "—",
+        "environment.radiation" => ReadingText(AmbientRadiationRate),
+        "environment.pressure" => ReadingText(Pressure),
+        "environment.gravity" => ReadingText(Gravity),
         "environment.externalTemperature" => ExternalTemperature,
         "environment.atmosphere" => Environment,
         "ship.name" => DisplayShipName,
@@ -241,7 +249,7 @@ public sealed record TelemetrySnapshot(
             GaugeText(vitals?.Hunger),
             GaugeText(vitals?.Thirst),
             vitals?.BodyTemperature is null ? "—" : $"{vitals.BodyTemperature.Current:0.#} °C",
-            vitals is null ? "—" : $"{vitals.HeartRate:0} bpm",
+            vitals?.HasHeartRate == true && float.IsFinite(vitals.HeartRate) ? $"{vitals.HeartRate:0} bpm" : "—",
             environment is null ? "—" : environment.BreathableAtmosphere ? "BREATHABLE" : "NOT BREATHABLE",
             vehicle?.Name ?? "No ship detected",
             vehicle?.ClassName ?? "—",
@@ -272,6 +280,10 @@ public sealed record TelemetrySnapshot(
             vehicle?.Power?.Weapons, vehicle?.Power?.Engines, vehicle?.Power?.ShieldGenerators, vehicle?.Power?.ShieldEmitters)
         {
             HealthPercent = GaugePercent(vitals?.Health),
+            AmbientRadiationRate = PresentReading(environment?.HasAmbientRadiationRate == true, environment?.AmbientRadiationRate),
+            Pressure = PresentReading(vitals?.HasPressure == true, vitals?.Pressure),
+            Gravity = PresentReading(vitals?.HasGravity == true, vitals?.Gravity),
+            IntoxicationLevel = vitals?.HasIntoxicationLevel == true ? vitals.IntoxicationLevel : null,
             ExternalTemperatureC = environment?.HasExternalTemperature == true && float.IsFinite(environment.ExternalTemperature)
                 ? environment.ExternalTemperature : null,
             HasGameplayData = actorState != null || vitals != null || vehicle != null
@@ -298,6 +310,11 @@ public sealed record TelemetrySnapshot(
         return $"Weapons {State(power.Weapons)} · Engines {State(power.Engines)}\n" +
                $"Shield generators {State(power.ShieldGenerators)} · Emitters {State(power.ShieldEmitters)}";
     }
+
+    private static float? PresentReading(bool present, float? value) =>
+        present && value is float reading && float.IsFinite(reading) ? reading : null;
+
+    private static string ReadingText(float? value) => value is float reading ? $"{reading:G4}" : "—";
 
     private static string GaugeText(Gauge? gauge) => GaugePercent(gauge) is float value ? $"{value:0}%" : "—";
 

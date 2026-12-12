@@ -6,4 +6,5 @@
   <gauge width="155" height="112" animateMs="200" label="THIRST" bind="player.thirst" x="535" y="168" fontSize="29" color="accent" />
   <metric label="BODY TEMP" bind="player.bodyTemperature" x="60" y="438" fontSize="30" color="text" />
   <metric label="HEART RATE" bind="player.heartRate" x="535" y="438" fontSize="30" color="text" />
+  <metric label="INTOXICATION" bind="player.intoxication" x="535" y="550" fontSize="26" color="text" />
 </page>
