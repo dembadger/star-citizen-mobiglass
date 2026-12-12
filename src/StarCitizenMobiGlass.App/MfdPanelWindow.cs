@@ -348,6 +348,7 @@ public sealed partial class MfdPanelWindow : Window
                 FontSize = 16,
                 Cursor = System.Windows.Input.Cursors.Hand
             };
+            System.Windows.Automation.AutomationProperties.SetItemStatus(button, active ? "Selected" : "");
             button.Click += (_, _) => SelectPage(page);
             _pageButtons.Children.Add(button);
         }

@@ -314,21 +314,21 @@ internal static class SelfTest
                         var secondCenter = second.TranslatePoint(new System.Windows.Point(second.ActualWidth / 2, 0), tabs).X;
                         Require(Math.Abs(secondCenter - tabs.ActualWidth * 0.3) < 2, "The second tab should stay in the second bezel position.");
                         var canvas = (System.Windows.Controls.Canvas)pageView.Child;
-                        string VisibleTitle() => canvas.Children.OfType<System.Windows.Controls.TextBlock>()
-                            .First(text => text.Text.Contains(" / ") && char.IsDigit(text.Text[0])).Text;
-                        var initialTitle = VisibleTitle();
+                        string ActiveTab() => (string)tabs.Children.OfType<System.Windows.Controls.Button>()
+                            .Single(button => System.Windows.Automation.AutomationProperties.GetItemStatus(button) == "Selected").Content;
+                        var initialTitle = ActiveTab();
                         window.Navigate(TabAction.Previous);
-                        var secondTitle = VisibleTitle();
+                        var secondTitle = ActiveTab();
                         Require(secondTitle != initialTitle, "Previous should wrap.");
                         window.Navigate(TabAction.Tab5);
-                        Require(VisibleTitle() == secondTitle, "Blank positions must leave the page unchanged.");
+                        Require(ActiveTab() == secondTitle, "Blank positions must leave the page unchanged.");
                         window.Navigate(TabAction.Tab1);
-                        Require(VisibleTitle() == initialTitle, "Direct selection should return to tab 1.");
+                        Require(ActiveTab() == initialTitle, "Direct selection should return to tab 1.");
                         window.Navigate(TabAction.Next);
-                        Require(VisibleTitle() != initialTitle, "Page cycling must show the next page.");
+                        Require(ActiveTab() != initialTitle, "Page cycling must show the next page.");
                         for (int i = 1; i < template.States.Single(state => state.When == "on-foot").Pages.Count; i++)
                             window.Navigate(TabAction.Next);
-                        Require(VisibleTitle() == initialTitle, "Page cycling must wrap.");
+                        Require(ActiveTab() == initialTitle, "Page cycling must wrap.");
                         var strip = aperture.Children.OfType<PlayerAlertStrip>().Single();
                         string[] ActiveAlerts() => strip.Children.OfType<System.Windows.Controls.TextBlock>()
                             .Where(item => item.Visibility == System.Windows.Visibility.Visible).Select(item => item.Text).ToArray();
@@ -340,12 +340,12 @@ internal static class SelfTest
                         window.Navigate(TabAction.Tab2);
                         Require(ActiveAlerts().SequenceEqual(new[] { "LOW OXYGEN", "ATMO NOT BREATHABLE", "EAT", "DRINK" }),
                             "Alerts must persist across tabs with oxygen first.");
-                        var alertPage = VisibleTitle();
+                        var alertPage = ActiveTab();
                         alertFrame.Actor.Vitals.Oxygen.Current = 21;
                         window.ApplySnapshot(TelemetrySnapshot.From(alertFrame));
                         Require(ActiveAlerts().Contains("LOW OXYGEN"), "Hold the oxygen warning near its threshold.");
                         window.ApplySnapshot(TelemetrySnapshot.From(PresetFrames.Apply(alertFrame, AlertPreset.Recover)));
-                        Require(ActiveAlerts().Length == 0 && VisibleTitle() == alertPage, "Recovery should clear alerts on the selected tab.");
+                        Require(ActiveAlerts().Length == 0 && ActiveTab() == alertPage, "Recovery should clear alerts on the selected tab.");
                         window.ApplySnapshot(TelemetrySnapshot.From(PresetFrames.Apply(SyntheticScenarios.Frames()[1], AlertPreset.Recover)));
                         Require(ActiveAlerts().SequenceEqual(new[] { "ATMO NOT BREATHABLE" }), "EVA recovery should retain the atmosphere indicator.");
                         window.ClearAlerts();
@@ -356,7 +356,7 @@ internal static class SelfTest
                         {
                             window.Navigate(action);
                             int position = (int)action - (int)TabAction.Tab1 + 1;
-                            Require(VisibleTitle().StartsWith($"{position:00} /"), $"Wrong ship page for {action}.");
+                            Require(ActiveTab() == template.States.Single(state => state.When == "ship").Pages[position - 1].Title, $"Wrong ship page for {action}.");
                         }
                         window.Navigate(TabAction.Tab3);
                         System.Windows.Controls.Image Art() => canvas.Children.OfType<System.Windows.Controls.Image>().Single();
@@ -424,7 +424,7 @@ internal static class SelfTest
                             var update = TelemetrySnapshot.From(indicatorFrame);
                             window.ApplySnapshot(update);
                             Require(update.ShieldPercent == percent && update.Shields == $"{percent}%" &&
-                                VisibleTitle().StartsWith("03 /"), "Shield charge should update on the active systems page.");
+                                ActiveTab() == "SELF STATUS", "Shield charge should update on the active systems page.");
                         }
                         indicatorFrame.Vehicle.State.Shields = null;
                         Require(TelemetrySnapshot.From(indicatorFrame).ShieldPercent == null, "Missing shields must remain unknown.");
@@ -448,15 +448,15 @@ internal static class SelfTest
                         window.ApplySnapshot(foot);
                         window.Navigate(TabAction.Tab2);
                         window.ApplySnapshot(snapshot);
-                        Require(VisibleTitle().StartsWith("03 /"), "Returning to the Pisces must restore Systems.");
+                        Require(ActiveTab() == "SELF STATUS", "Returning to the Pisces must restore Systems.");
                         window.ApplySnapshot(snapshot with { ShipClass = "DRAK_Vulture" });
                         window.Navigate(TabAction.Tab5);
                         window.ApplySnapshot(foot);
-                        Require(VisibleTitle().StartsWith("02 /"), "Returning on foot must restore Environment.");
+                        Require(ActiveTab() == "ENVIRONMENT", "Returning on foot must restore Environment.");
                         window.ApplySnapshot(snapshot with { ShipClass = "DRAK_Vulture" });
-                        Require(VisibleTitle().StartsWith("05 /"), "Reboarding the Vulture must restore Landing.");
+                        Require(ActiveTab() == "LANDING", "Reboarding the Vulture must restore Landing.");
                         window.ApplySnapshot(snapshot);
-                        Require(VisibleTitle().StartsWith("03 /"), "Switching directly between ships must restore each ship's page.");
+                        Require(ActiveTab() == "SELF STATUS", "Switching directly between ships must restore each ship's page.");
                         var restored = AppSettingsStore.Parse(System.Text.Json.JsonSerializer.Serialize(pageSettings));
                         Require(restored.Slots[0].SelectedPages["ship/DRAK_VULTURE"] == "landing" &&
                             restored.Slots[1].SelectedPages.Count == 0, "Restart must retain selections independently per MFD slot.");
