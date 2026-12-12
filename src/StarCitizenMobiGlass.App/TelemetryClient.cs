@@ -162,6 +162,18 @@ public sealed record TelemetrySnapshot(
     bool? WeaponsOn = null, bool? EnginesOn = null, bool? GeneratorsOn = null, bool? EmittersOn = null)
 {
     public bool HasGameplayData { get; init; }
+    public float? HealthPercent { get; init; }
+    public float? ExternalTemperatureC { get; init; }
+
+    public float? VitalPercent(string binding) => binding switch
+    {
+        "player.health" => HealthPercent,
+        "player.oxygen" => OxygenPercent,
+        "player.hunger" => HungerPercent,
+        "player.thirst" => ThirstPercent,
+        "environment.externalTemperature" when ExternalTemperatureC is float c => Math.Clamp((c + 100) / 2, 0, 100),
+        _ => null,
+    };
 
     public string DisplayShipName => ShipCatalog.Find(ShipClass)?.Name ?? ShipName;
 
@@ -259,6 +271,9 @@ public sealed record TelemetrySnapshot(
             vehicle?.Annunciators?.Thr ?? AnnunciatorState.Unspecified,
             vehicle?.Power?.Weapons, vehicle?.Power?.Engines, vehicle?.Power?.ShieldGenerators, vehicle?.Power?.ShieldEmitters)
         {
+            HealthPercent = GaugePercent(vitals?.Health),
+            ExternalTemperatureC = environment?.HasExternalTemperature == true && float.IsFinite(environment.ExternalTemperature)
+                ? environment.ExternalTemperature : null,
             HasGameplayData = actorState != null || vitals != null || vehicle != null
         };
     }
