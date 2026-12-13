@@ -1,15 +1,17 @@
+using FleetLink.Telemetry;
+using AnnunciatorState = FleetLink.Core.Wire.VehicleAnnunciator.Types.AnnunciatorState;
 using System.Runtime.CompilerServices;
 using System.Threading.Channels;
 using Google.Protobuf;
 using Grpc.Core;
 using Grpc.Net.Client;
-using StarCitizenMobiGlass.Telemetry.Generated;
+using FleetLink.Core.Wire;
 
 namespace StarCitizenMobiGlass.App;
 
 public sealed class TelemetryClient : IDisposable
 {
-    // Capture each decompressed protobuf payload before the partial client schema parses it.
+    // Capture each decompressed protobuf payload before the shared decoder parses it.
     private static readonly Method<TelemetryStreamRequest, byte[]> RawStream = new(
         MethodType.ServerStreaming, GameTelemetryService.Descriptor.FullName, "TelemetryStream",
         Marshallers.Create<TelemetryStreamRequest>(request => request.ToByteArray(), bytes => TelemetryStreamRequest.Parser.ParseFrom(bytes)),
@@ -98,7 +100,7 @@ public sealed class TelemetryClient : IDisposable
                         foreach (var subscriber in _frameSubscribers) subscriber.TryWrite(message);
                     }
                     FrameReceived?.Invoke(message);
-                    SnapshotReceived?.Invoke(TelemetrySnapshot.From(TelemetryStreamResponse.Parser.ParseFrom(message)));
+                    SnapshotReceived?.Invoke(TelemetrySnapshot.From(TelemetryDecoder.Decode(message)));
                 }
             }
             catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)
@@ -272,7 +274,7 @@ public sealed record TelemetrySnapshot(
             instruments?.HasHydrogenFuel == true && instruments.HydrogenFuel is >= 0 and <= 1
                 ? $"{instruments.HydrogenFuel * 100:0}%" : "—",
             shield.HasValue ? $"{shield:0.#}%" : "—",
-            (vehicle?.Annunciators?.HasMasterMode == true ? vehicle.Annunciators.MasterMode : vehicle?.MasterMode?.Mode) switch
+            vehicle?.MasterMode?.Mode switch
             {
                 VehicleMasterMode.Scm => "SCM",
                 VehicleMasterMode.Navigation => "NAV",

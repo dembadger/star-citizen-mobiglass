@@ -6,6 +6,35 @@ using Microsoft.AspNetCore.Server.Kestrel.Core;
 using StarCitizenMobiGlass.App;
 using StarCitizenMobiGlass.TelemetryHarness;
 
+if (args.Contains("--probe-full-schema", StringComparer.OrdinalIgnoreCase))
+{
+    using var deadline = new CancellationTokenSource(TimeSpan.FromSeconds(20));
+    using var client = new TelemetryClient();
+    var ready = new TaskCompletionSource<TelemetrySnapshot>(TaskCreationOptions.RunContinuationsAsynchronously);
+    client.SnapshotReceived += snapshot => ready.TrySetResult(snapshot);
+    var stream = client.RunAsync(deadline.Token);
+    try
+    {
+        var sample = await ready.Task.WaitAsync(deadline.Token);
+        if (sample.MasterMode != "SCM" || sample.AmbientRadiationRate != 0.25f || sample.Pressure != 0.75f ||
+            sample.Gravity != 0.4f || sample.IntoxicationLevel != 2 || sample.HeartRate != "92 bpm")
+            throw new InvalidOperationException("MobiGlass did not decode the expected full-schema simulator readings.");
+        await using var frames = FleetLink.Telemetry.TelemetryDecoder.DecodeFrames(
+            client.WatchRawFramesAsync(deadline.Token), deadline.Token).GetAsyncEnumerator(deadline.Token);
+        if (!await frames.MoveNextAsync() || frames.Current.Vehicle?.State?.Shields?.Faces.Count != 4 ||
+            frames.Current.Weapons?.Weapons.Count is not > 0 || frames.Current.Turret is null ||
+            frames.Current.ForceFeedback?.Angular?.X is null)
+            throw new InvalidOperationException("MobiGlass lost fields in the full-schema payload.");
+        Console.WriteLine("MobiGlass decoded the full-schema simulator fixture and preserved the raw feed.");
+    }
+    finally
+    {
+        deadline.Cancel();
+        await stream;
+    }
+    return;
+}
+
 if (args.Contains("--probe-simulator", StringComparer.OrdinalIgnoreCase))
 {
     using var timeout = new CancellationTokenSource(TimeSpan.FromSeconds(25));
@@ -145,7 +174,7 @@ internal static class SelfTest
             await allStates.Task.WaitAsync(TimeSpan.FromSeconds(15));
             await using var pluginFeed = client.WatchRawFramesAsync(cancellation.Token).GetAsyncEnumerator();
             Require(await pluginFeed.MoveNextAsync(), "FleetLink subscriber must see an already running telemetry stream.");
-            var forwarded = StarCitizenMobiGlass.Telemetry.Generated.TelemetryStreamResponse.Parser.ParseFrom(pluginFeed.Current.Span);
+            var forwarded = FleetLink.Core.Wire.TelemetryStreamResponse.Parser.ParseFrom(pluginFeed.Current.Span);
             Require(TelemetrySnapshot.From(forwarded).HasGameplayData, "FleetLink subscriber must receive the original game frame.");
         }
         finally
@@ -187,7 +216,7 @@ internal static class SelfTest
                     continue;
                 }
                 var bytes = entry.GetProperty("payload").GetBytesFromBase64();
-                var frame = StarCitizenMobiGlass.Telemetry.Generated.TelemetryStreamResponse.Parser.ParseFrom(bytes);
+                var frame = FleetLink.Core.Wire.TelemetryStreamResponse.Parser.ParseFrom(bytes);
                 states.Add(TelemetrySnapshot.From(frame).ViewState);
             }
             Require(marked && states.ToHashSet().SetEquals(received.Keys), "Capture lost a state or marker.");
@@ -392,7 +421,7 @@ internal static class SelfTest
                         }
                         void CheckFrame(string encoded, string wpn, string thr, string engines)
                         {
-                            var frame = StarCitizenMobiGlass.Telemetry.Generated.TelemetryStreamResponse.Parser
+                            var frame = FleetLink.Core.Wire.TelemetryStreamResponse.Parser
                                 .ParseFrom(Convert.FromBase64String(encoded));
                             frame.Vehicle.State.ClassName = "AEGS_Gladius";
                             frame.Vehicle.State.Name = "Gladius";
@@ -423,7 +452,7 @@ internal static class SelfTest
                             ("1A06120462020801", "NAV", "—")
                         })
                         {
-                            var liveFrame = StarCitizenMobiGlass.Telemetry.Generated.TelemetryStreamResponse.Parser
+                            var liveFrame = FleetLink.Core.Wire.TelemetryStreamResponse.Parser
                                 .ParseFrom(Convert.FromHexString(hex));
                             var live = TelemetrySnapshot.From(liveFrame);
                             Require(live.MasterMode == mode && live.HydrogenFuel == hydrogen && live.QuantumFuel == "—",
