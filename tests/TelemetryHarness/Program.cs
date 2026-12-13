@@ -147,7 +147,8 @@ internal static class SelfTest
         VerifyTemplates();
         VerifyPanelWindows(fixtureClass);
         var port = ServerHost.FindFreePort();
-        await using var server = await ServerHost.StartAsync(port);
+        var fixtureWallet = new SyntheticWallet();
+        await using var server = await ServerHost.StartAsync(port, wallet: fixtureWallet);
         using var client = new TelemetryClient($"http://127.0.0.1:{port}");
         using var cancellation = new CancellationTokenSource(TimeSpan.FromSeconds(20));
         var actions = await client.ListActionsAsync(cancellation.Token);
@@ -176,6 +177,7 @@ internal static class SelfTest
             Require(await pluginFeed.MoveNextAsync(), "FleetLink subscriber must see an already running telemetry stream.");
             var forwarded = FleetLink.Core.Wire.TelemetryStreamResponse.Parser.ParseFrom(pluginFeed.Current.Span);
             Require(TelemetrySnapshot.From(forwarded).HasGameplayData, "FleetLink subscriber must receive the original game frame.");
+            Require(fixtureWallet.StreamsOpened == 1, "MobiGlass and its FleetLink subscriber must share one game stream.");
         }
         finally
         {
