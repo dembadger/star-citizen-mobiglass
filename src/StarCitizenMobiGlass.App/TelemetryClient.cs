@@ -274,7 +274,7 @@ public sealed record TelemetrySnapshot(
             instruments?.HasHydrogenFuel == true && instruments.HydrogenFuel is >= 0 and <= 1
                 ? $"{instruments.HydrogenFuel * 100:0}%" : "—",
             shield.HasValue ? $"{shield:0.#}%" : "—",
-            vehicle?.MasterMode?.Mode switch
+            (vehicle?.MasterMode?.Mode ?? LegacyMasterMode(vehicle?.Annunciators)) switch
             {
                 VehicleMasterMode.Scm => "SCM",
                 VehicleMasterMode.Navigation => "NAV",
@@ -304,6 +304,10 @@ public sealed record TelemetrySnapshot(
             HasGameplayData = actorState != null || vitals != null || vehicle != null
         };
     }
+
+    // Older LIVE captures used annunciator tag 6 for SCM/NAV. Prefer the dedicated field when sent.
+    private static VehicleMasterMode LegacyMasterMode(VehicleAnnunciator? annunciators) =>
+        annunciators is null ? VehicleMasterMode.Unspecified : (VehicleMasterMode)(int)annunciators.Qdrv;
 
     private static string Lamp(AnnunciatorState state) => state switch
     {
