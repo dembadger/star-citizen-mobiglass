@@ -1,4 +1,4 @@
-using StarCitizenMobiGlass.Telemetry.Generated;
+using FleetLink.Core.Wire;
 
 namespace StarCitizenMobiGlass.TelemetryHarness;
 
@@ -75,7 +75,7 @@ public static class SyntheticScenarios
                     },
                     Power = new VehiclePowerState { Weapons = true, ShieldEmitters = true },
                     Shields = new VehicleShields { Level = 0.96f },
-                    Annunciators = new VehicleAnnunciator { MasterMode = VehicleMasterMode.Scm }
+                    MasterMode = new VehicleMasterModeState { Mode = VehicleMasterMode.Scm }
                 }
             },
             Actor = new ActorFrame

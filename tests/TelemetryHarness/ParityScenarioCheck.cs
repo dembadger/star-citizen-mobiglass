@@ -1,5 +1,5 @@
 using Grpc.Net.Client;
-using StarCitizenMobiGlass.Telemetry.Generated;
+using FleetLink.Core.Wire;
 
 namespace StarCitizenMobiGlass.TelemetryHarness;
 
