@@ -161,6 +161,11 @@ internal static class SelfTest
             Require(vitalsReading.AmbientRadiationRate == 0 && vitalsReading.GetValue("environment.radiation") == "0" &&
                 vitalsReading.Pressure == 1 && vitalsReading.Gravity == 0.5f && vitalsReading.IntoxicationLevel == 0 &&
                 vitalsReading.HeartRate == "68 bpm", "The stream must preserve environmental readings and explicit zero values.");
+            Require(vitalsReading.VitalPercent("environment.radiation") == 0 &&
+                vitalsReading.VitalPercent("environment.pressure") == 50 &&
+                vitalsReading.VitalPercent("environment.gravity") == 25 &&
+                received["eva"].VitalPercent("environment.radiation") is null,
+                "Provisional scales must distinguish zero from absent data.");
             Require(received["eva"].GetValue("environment.radiation") == "—" &&
                 received["eva"].GetValue("environment.gravity") == "—" &&
                 received["eva"].GetValue("player.intoxication") == "—", "Omitted telemetry must remain unavailable.");
@@ -613,13 +618,12 @@ internal static class SelfTest
             {
                 var page = state.Pages.Single(page => page.Id == "vitals");
                 Require(state.Pages.Single(p => p.Id == "environment").Elements.Any(e => e.Binding == "environment.externalTemperature"), "Environment needs the ambient temperature binding.");
-                if (state.When == "on-foot")
-                    foreach (var vital in new[] { "health", "hunger", "thirst" })
+                foreach (var vital in new[] { "health", "hunger", "thirst", "bodyTemperature", "heartRate", "intoxication" })
                         Require(page.Elements.Any(element => element.Type == "gauge" && element.Binding == $"player.{vital}"),
                             $"{name} needs an on-foot gauge for {vital}.");
-                if (state.When == "on-foot")
-                    Require(state.Pages.Single(p => p.Id == "environment").Elements.Count(e => e.Type == "gauge") == 2,
-                        $"{name} needs temperature and oxygen dials on Environment.");
+                foreach (var binding in new[] { "player.oxygen", "environment.externalTemperature", "environment.radiation", "environment.pressure", "environment.gravity" })
+                    Require(state.Pages.Single(p => p.Id == "environment").Elements.Any(e => e.Type == "gauge" && e.Binding == binding),
+                        $"{name} needs an Environment dial for {binding}.");
                 var suit = page.Elements.Single(element => element.Type == "suitWireframe");
                 Require(suit.Width > 0 && suit.Height > 0 && suit.X >= 0 && suit.Y >= 0
                     && suit.X + suit.Width <= template.DesignWidth && suit.Y + suit.Height <= template.DesignHeight,
