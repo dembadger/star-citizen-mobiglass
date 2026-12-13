@@ -163,6 +163,8 @@ public sealed record TelemetrySnapshot(
 {
     public bool HasGameplayData { get; init; }
     public float? HealthPercent { get; init; }
+    public float? BodyTemperatureC { get; init; }
+    public float? HeartRateBpm { get; init; }
     public float? ExternalTemperatureC { get; init; }
     public float? AmbientRadiationRate { get; init; }
     public float? Pressure { get; init; }
@@ -176,8 +178,17 @@ public sealed record TelemetrySnapshot(
         "player.hunger" => HungerPercent,
         "player.thirst" => ThirstPercent,
         "environment.externalTemperature" when ExternalTemperatureC is float c => Math.Clamp((c + 100) / 2, 0, 100),
+        "player.bodyTemperature" => ScaleDial(BodyTemperatureC, 25, 45),
+        "player.heartRate" => ScaleDial(HeartRateBpm, 0, 200),
+        "player.intoxication" => ScaleDial(IntoxicationLevel, 0, 5),
+        "environment.radiation" => ScaleDial(AmbientRadiationRate, 0, 1),
+        "environment.pressure" => ScaleDial(Pressure, 0, 2),
+        "environment.gravity" => ScaleDial(Gravity, 0, 2),
         _ => null,
     };
+
+    private static float? ScaleDial(float? reading, float minimum, float maximum) =>
+        reading is float value && float.IsFinite(value) ? Math.Clamp((value - minimum) / (maximum - minimum) * 100, 0, 100) : null;
 
     public string DisplayShipName => ShipCatalog.Find(ShipClass)?.Name ?? ShipName;
 
@@ -248,7 +259,7 @@ public sealed record TelemetrySnapshot(
             GaugeText(vitals?.Oxygen),
             GaugeText(vitals?.Hunger),
             GaugeText(vitals?.Thirst),
-            vitals?.BodyTemperature is null ? "—" : $"{vitals.BodyTemperature.Current:0.#} °C",
+            vitals?.BodyTemperature?.Current is float bodyTemp && float.IsFinite(bodyTemp) ? $"{bodyTemp:0.#} °C" : "—",
             vitals?.HasHeartRate == true && float.IsFinite(vitals.HeartRate) ? $"{vitals.HeartRate:0} bpm" : "—",
             environment is null ? "—" : environment.BreathableAtmosphere ? "BREATHABLE" : "NOT BREATHABLE",
             vehicle?.Name ?? "No ship detected",
@@ -280,6 +291,8 @@ public sealed record TelemetrySnapshot(
             vehicle?.Power?.Weapons, vehicle?.Power?.Engines, vehicle?.Power?.ShieldGenerators, vehicle?.Power?.ShieldEmitters)
         {
             HealthPercent = GaugePercent(vitals?.Health),
+            BodyTemperatureC = PresentReading(vitals?.BodyTemperature is not null, vitals?.BodyTemperature?.Current),
+            HeartRateBpm = PresentReading(vitals?.HasHeartRate == true, vitals?.HeartRate),
             AmbientRadiationRate = PresentReading(environment?.HasAmbientRadiationRate == true, environment?.AmbientRadiationRate),
             Pressure = PresentReading(vitals?.HasPressure == true, vitals?.Pressure),
             Gravity = PresentReading(vitals?.HasGravity == true, vitals?.Gravity),
