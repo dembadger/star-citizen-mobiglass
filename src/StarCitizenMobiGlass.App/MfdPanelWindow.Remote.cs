@@ -11,36 +11,46 @@ public sealed partial class MfdPanelWindow
     private byte[]? _remoteFrame;
     private long _encodedAt;
     private double _remoteScale;
-    private Viewbox _remoteView = null!;
+    private Viewbox? _remoteView;
+    private bool _remoteFillPageWidth;
 
     internal void PrepareRemote(bool fillPageWidth = false)
     {
-        if (!_template.FullBleed && fillPageWidth)
-            _pageView.Stretch = Stretch.Fill;
-        // Bound the rendered bitmap even for very large custom design canvases.
-        _remoteScale = Math.Min(1, 1600d / Math.Max(_template.DesignWidth, _template.DesignHeight));
+        _remoteFillPageWidth = fillPageWidth;
         _remoteView = (Viewbox)Content;
         Content = null;
+        RefreshRemoteTemplate();
         RefreshState();
         LayoutRemote();
     }
 
+    private void RefreshRemoteTemplate()
+    {
+        if (_remoteView is null) return;
+        _pageView.Stretch = !_template.FullBleed && _remoteFillPageWidth ? Stretch.Fill : Stretch.Uniform;
+        // Bound the rendered bitmap even for very large custom design canvases.
+        _remoteScale = Math.Min(1, 1600d / Math.Max(_template.DesignWidth, _template.DesignHeight));
+        _remoteFrame = null;
+    }
+
     private void LayoutRemote()
     {
+        var view = _remoteView ?? throw new InvalidOperationException("Remote MFD has not been initialized.");
         var size = new System.Windows.Size(Math.Max(1, Math.Round(_template.DesignWidth * _remoteScale)),
             Math.Max(1, Math.Round(_template.DesignHeight * _remoteScale)));
-        _remoteView.Measure(size);
-        _remoteView.Arrange(new Rect(size));
-        _remoteView.UpdateLayout();
+        view.Measure(size);
+        view.Arrange(new Rect(size));
+        view.UpdateLayout();
     }
 
     internal byte[] RemoteFrame()
     {
         if (_remoteFrame != null && Environment.TickCount64 - _encodedAt < 350) return _remoteFrame;
         LayoutRemote();
-        var bitmap = new RenderTargetBitmap((int)_remoteView.ActualWidth, (int)_remoteView.ActualHeight,
+        var view = _remoteView!;
+        var bitmap = new RenderTargetBitmap((int)view.ActualWidth, (int)view.ActualHeight,
             96, 96, PixelFormats.Pbgra32);
-        bitmap.Render(_remoteView);
+        bitmap.Render(view);
         var encoder = new PngBitmapEncoder();
         encoder.Frames.Add(BitmapFrame.Create(bitmap));
         using var buffer = new MemoryStream();
@@ -52,8 +62,9 @@ public sealed partial class MfdPanelWindow
     internal void TapRemote(double x, double y)
     {
         LayoutRemote();
-        var point = new System.Windows.Point(x * _remoteView.ActualWidth, y * _remoteView.ActualHeight);
-        var target = VisualTreeHelper.HitTest(_remoteView, point)?.VisualHit;
+        var view = _remoteView!;
+        var point = new System.Windows.Point(x * view.ActualWidth, y * view.ActualHeight);
+        var target = VisualTreeHelper.HitTest(view, point)?.VisualHit;
         while (target != null)
         {
             if (target is System.Windows.Controls.Button button && _pageButtons.Children.Contains(button))

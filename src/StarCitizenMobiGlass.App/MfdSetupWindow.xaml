@@ -31,6 +31,29 @@
             </StackPanel>
         </StackPanel>
         <ScrollViewer VerticalScrollBarVisibility="Auto">
+            <StackPanel>
+            <StackPanel x:Name="FleetPanelSettings" Margin="0,0,0,12">
+                <TextBlock Text="Fleet panel" Foreground="{StaticResource MainText}" FontWeight="Bold"/>
+                <UniformGrid Columns="2" Margin="0,4">
+                    <StackPanel Margin="0,0,8,0">
+                        <TextBlock Text="Layout pack"/>
+                        <ComboBox ItemsSource="{Binding Packs}" SelectedItem="{Binding Pack}" DisplayMemberPath="Name"/>
+                    </StackPanel>
+                    <StackPanel>
+                        <TextBlock Text="Panel template"/>
+                        <ComboBox ItemsSource="{Binding Templates}" SelectedItem="{Binding Template}" DisplayMemberPath="DisplayLabel"/>
+                    </StackPanel>
+                </UniformGrid>
+                <StackPanel Orientation="Horizontal">
+                    <CheckBox x:Name="FleetBreakInEnabled" Content="Use an existing MFD for the fleet panel"
+                              Foreground="{StaticResource MainText}" VerticalAlignment="Center" Margin="0,0,8,0"/>
+                    <ComboBox x:Name="FleetBreakInDisplay" DisplayMemberPath="Label"
+                              IsEnabled="{Binding IsChecked, ElementName=FleetBreakInEnabled}" MinWidth="100"/>
+                </StackPanel>
+                <CheckBox x:Name="FleetPanelOnly" Content="Keep this MFD hidden until a fleet is live"
+                          Foreground="{StaticResource MainText}" Margin="0,5,0,0"
+                          IsEnabled="{Binding IsChecked, ElementName=FleetBreakInEnabled}"/>
+            </StackPanel>
             <ItemsControl x:Name="SlotsList">
                 <ItemsControl.ItemTemplate>
                     <DataTemplate>
@@ -85,17 +108,14 @@
                                         <StackPanel IsEnabled="{Binding Floating}"><TextBlock Text="Size (px)"/><TextBox Text="{Binding Size, UpdateSourceTrigger=PropertyChanged}"/></StackPanel>
                                     </UniformGrid>
                                     </StackPanel>
-                                    <StackPanel Orientation="Horizontal" Margin="0,8,0,0">
-                                        <ComboBox ItemsSource="{Binding Actions}" SelectedItem="{Binding SelectedAction}" Width="110" Margin="0,0,8,0"/>
-                                        <Button Content="{Binding Caption}" Click="Bind_Click" Padding="8,3"/>
-                                        <Button Content="Clear" Click="ClearBinding_Click" Margin="6,0,0,0"/>
-                                    </StackPanel>
+                                    <Button Content="Bindings…" Click="Bindings_Click" HorizontalAlignment="Left" Margin="0,8,0,0" Padding="8,3"/>
                                 </StackPanel>
                             </StackPanel>
                         </Border>
                     </DataTemplate>
                 </ItemsControl.ItemTemplate>
             </ItemsControl>
+            </StackPanel>
         </ScrollViewer>
     </DockPanel>
 </Window>

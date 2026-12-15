@@ -6,6 +6,35 @@ using Microsoft.AspNetCore.Server.Kestrel.Core;
 using StarCitizenMobiGlass.App;
 using StarCitizenMobiGlass.TelemetryHarness;
 
+if (args.Contains("--probe-full-schema", StringComparer.OrdinalIgnoreCase))
+{
+    using var deadline = new CancellationTokenSource(TimeSpan.FromSeconds(20));
+    using var client = new TelemetryClient();
+    var ready = new TaskCompletionSource<TelemetrySnapshot>(TaskCreationOptions.RunContinuationsAsynchronously);
+    client.SnapshotReceived += snapshot => ready.TrySetResult(snapshot);
+    var stream = client.RunAsync(deadline.Token);
+    try
+    {
+        var sample = await ready.Task.WaitAsync(deadline.Token);
+        if (sample.MasterMode != "SCM" || sample.AmbientRadiationRate != 0.25f || sample.Pressure != 0.75f ||
+            sample.Gravity != 0.4f || sample.IntoxicationLevel != 2 || sample.HeartRate != "92 bpm")
+            throw new InvalidOperationException("MobiGlass did not decode the expected full-schema simulator readings.");
+        await using var frames = FleetLink.Telemetry.TelemetryDecoder.DecodeFrames(
+            client.WatchRawFramesAsync(deadline.Token), deadline.Token).GetAsyncEnumerator(deadline.Token);
+        if (!await frames.MoveNextAsync() || frames.Current.Vehicle?.State?.Shields?.Faces.Count != 4 ||
+            frames.Current.Weapons?.Weapons.Count is not > 0 || frames.Current.Turret is null ||
+            frames.Current.ForceFeedback?.Angular?.X is null)
+            throw new InvalidOperationException("MobiGlass lost fields in the full-schema payload.");
+        Console.WriteLine("MobiGlass decoded the full-schema simulator fixture and preserved the raw feed.");
+    }
+    finally
+    {
+        deadline.Cancel();
+        await stream;
+    }
+    return;
+}
+
 if (args.Contains("--probe-simulator", StringComparer.OrdinalIgnoreCase))
 {
     using var timeout = new CancellationTokenSource(TimeSpan.FromSeconds(25));
@@ -118,7 +147,8 @@ internal static class SelfTest
         VerifyTemplates();
         VerifyPanelWindows(fixtureClass);
         var port = ServerHost.FindFreePort();
-        await using var server = await ServerHost.StartAsync(port);
+        var fixtureWallet = new SyntheticWallet();
+        await using var server = await ServerHost.StartAsync(port, wallet: fixtureWallet);
         using var client = new TelemetryClient($"http://127.0.0.1:{port}");
         using var cancellation = new CancellationTokenSource(TimeSpan.FromSeconds(20));
         var actions = await client.ListActionsAsync(cancellation.Token);
@@ -145,8 +175,9 @@ internal static class SelfTest
             await allStates.Task.WaitAsync(TimeSpan.FromSeconds(15));
             await using var pluginFeed = client.WatchRawFramesAsync(cancellation.Token).GetAsyncEnumerator();
             Require(await pluginFeed.MoveNextAsync(), "FleetLink subscriber must see an already running telemetry stream.");
-            var forwarded = StarCitizenMobiGlass.Telemetry.Generated.TelemetryStreamResponse.Parser.ParseFrom(pluginFeed.Current.Span);
+            var forwarded = FleetLink.Core.Wire.TelemetryStreamResponse.Parser.ParseFrom(pluginFeed.Current.Span);
             Require(TelemetrySnapshot.From(forwarded).HasGameplayData, "FleetLink subscriber must receive the original game frame.");
+            Require(fixtureWallet.StreamsOpened == 1, "MobiGlass and its FleetLink subscriber must share one game stream.");
         }
         finally
         {
@@ -157,6 +188,18 @@ internal static class SelfTest
         try
         {
             Require(received.Values.All(snapshot => snapshot.HasGameplayData), "On-foot, EVA and ship frames must activate automatic panels.");
+            var vitalsReading = received["on-foot"];
+            Require(vitalsReading.AmbientRadiationRate == 0 && vitalsReading.GetValue("environment.radiation") == "0" &&
+                vitalsReading.Pressure == 1 && vitalsReading.Gravity == 0.5f && vitalsReading.IntoxicationLevel == 0 &&
+                vitalsReading.HeartRate == "68 bpm", "The stream must preserve environmental readings and explicit zero values.");
+            Require(vitalsReading.VitalPercent("environment.radiation") == 0 &&
+                vitalsReading.VitalPercent("environment.pressure") == 50 &&
+                vitalsReading.VitalPercent("environment.gravity") == 25 &&
+                received["eva"].VitalPercent("environment.radiation") is null,
+                "Provisional scales must distinguish zero from absent data.");
+            Require(received["eva"].GetValue("environment.radiation") == "—" &&
+                received["eva"].GetValue("environment.gravity") == "—" &&
+                received["eva"].GetValue("player.intoxication") == "—", "Omitted telemetry must remain unavailable.");
             recorder.Stop();
             using var file = File.OpenRead(capture);
             using var gzip = new System.IO.Compression.GZipStream(file, System.IO.Compression.CompressionMode.Decompress);
@@ -175,7 +218,7 @@ internal static class SelfTest
                     continue;
                 }
                 var bytes = entry.GetProperty("payload").GetBytesFromBase64();
-                var frame = StarCitizenMobiGlass.Telemetry.Generated.TelemetryStreamResponse.Parser.ParseFrom(bytes);
+                var frame = FleetLink.Core.Wire.TelemetryStreamResponse.Parser.ParseFrom(bytes);
                 states.Add(TelemetrySnapshot.From(frame).ViewState);
             }
             Require(marked && states.ToHashSet().SetEquals(received.Keys), "Capture lost a state or marker.");
@@ -314,21 +357,21 @@ internal static class SelfTest
                         var secondCenter = second.TranslatePoint(new System.Windows.Point(second.ActualWidth / 2, 0), tabs).X;
                         Require(Math.Abs(secondCenter - tabs.ActualWidth * 0.3) < 2, "The second tab should stay in the second bezel position.");
                         var canvas = (System.Windows.Controls.Canvas)pageView.Child;
-                        string VisibleTitle() => canvas.Children.OfType<System.Windows.Controls.TextBlock>()
-                            .First(text => text.Text.Contains(" / ") && char.IsDigit(text.Text[0])).Text;
-                        var initialTitle = VisibleTitle();
+                        string ActiveTab() => (string)tabs.Children.OfType<System.Windows.Controls.Button>()
+                            .Single(button => System.Windows.Automation.AutomationProperties.GetItemStatus(button) == "Selected").Content;
+                        var initialTitle = ActiveTab();
                         window.Navigate(TabAction.Previous);
-                        var secondTitle = VisibleTitle();
+                        var secondTitle = ActiveTab();
                         Require(secondTitle != initialTitle, "Previous should wrap.");
                         window.Navigate(TabAction.Tab5);
-                        Require(VisibleTitle() == secondTitle, "Blank positions must leave the page unchanged.");
+                        Require(ActiveTab() == secondTitle, "Blank positions must leave the page unchanged.");
                         window.Navigate(TabAction.Tab1);
-                        Require(VisibleTitle() == initialTitle, "Direct selection should return to tab 1.");
+                        Require(ActiveTab() == initialTitle, "Direct selection should return to tab 1.");
                         window.Navigate(TabAction.Next);
-                        Require(VisibleTitle() != initialTitle, "Page cycling must show the next page.");
+                        Require(ActiveTab() != initialTitle, "Page cycling must show the next page.");
                         for (int i = 1; i < template.States.Single(state => state.When == "on-foot").Pages.Count; i++)
                             window.Navigate(TabAction.Next);
-                        Require(VisibleTitle() == initialTitle, "Page cycling must wrap.");
+                        Require(ActiveTab() == initialTitle, "Page cycling must wrap.");
                         var strip = aperture.Children.OfType<PlayerAlertStrip>().Single();
                         string[] ActiveAlerts() => strip.Children.OfType<System.Windows.Controls.TextBlock>()
                             .Where(item => item.Visibility == System.Windows.Visibility.Visible).Select(item => item.Text).ToArray();
@@ -340,12 +383,12 @@ internal static class SelfTest
                         window.Navigate(TabAction.Tab2);
                         Require(ActiveAlerts().SequenceEqual(new[] { "LOW OXYGEN", "ATMO NOT BREATHABLE", "EAT", "DRINK" }),
                             "Alerts must persist across tabs with oxygen first.");
-                        var alertPage = VisibleTitle();
+                        var alertPage = ActiveTab();
                         alertFrame.Actor.Vitals.Oxygen.Current = 21;
                         window.ApplySnapshot(TelemetrySnapshot.From(alertFrame));
                         Require(ActiveAlerts().Contains("LOW OXYGEN"), "Hold the oxygen warning near its threshold.");
                         window.ApplySnapshot(TelemetrySnapshot.From(PresetFrames.Apply(alertFrame, AlertPreset.Recover)));
-                        Require(ActiveAlerts().Length == 0 && VisibleTitle() == alertPage, "Recovery should clear alerts on the selected tab.");
+                        Require(ActiveAlerts().Length == 0 && ActiveTab() == alertPage, "Recovery should clear alerts on the selected tab.");
                         window.ApplySnapshot(TelemetrySnapshot.From(PresetFrames.Apply(SyntheticScenarios.Frames()[1], AlertPreset.Recover)));
                         Require(ActiveAlerts().SequenceEqual(new[] { "ATMO NOT BREATHABLE" }), "EVA recovery should retain the atmosphere indicator.");
                         window.ClearAlerts();
@@ -356,7 +399,7 @@ internal static class SelfTest
                         {
                             window.Navigate(action);
                             int position = (int)action - (int)TabAction.Tab1 + 1;
-                            Require(VisibleTitle().StartsWith($"{position:00} /"), $"Wrong ship page for {action}.");
+                            Require(ActiveTab() == template.States.Single(state => state.When == "ship").Pages[position - 1].Title, $"Wrong ship page for {action}.");
                         }
                         window.Navigate(TabAction.Tab3);
                         System.Windows.Controls.Image Art() => canvas.Children.OfType<System.Windows.Controls.Image>().Single();
@@ -380,7 +423,7 @@ internal static class SelfTest
                         }
                         void CheckFrame(string encoded, string wpn, string thr, string engines)
                         {
-                            var frame = StarCitizenMobiGlass.Telemetry.Generated.TelemetryStreamResponse.Parser
+                            var frame = FleetLink.Core.Wire.TelemetryStreamResponse.Parser
                                 .ParseFrom(Convert.FromBase64String(encoded));
                             frame.Vehicle.State.ClassName = "AEGS_Gladius";
                             frame.Vehicle.State.Name = "Gladius";
@@ -411,7 +454,7 @@ internal static class SelfTest
                             ("1A06120462020801", "NAV", "—")
                         })
                         {
-                            var liveFrame = StarCitizenMobiGlass.Telemetry.Generated.TelemetryStreamResponse.Parser
+                            var liveFrame = FleetLink.Core.Wire.TelemetryStreamResponse.Parser
                                 .ParseFrom(Convert.FromHexString(hex));
                             var live = TelemetrySnapshot.From(liveFrame);
                             Require(live.MasterMode == mode && live.HydrogenFuel == hydrogen && live.QuantumFuel == "—",
@@ -424,7 +467,7 @@ internal static class SelfTest
                             var update = TelemetrySnapshot.From(indicatorFrame);
                             window.ApplySnapshot(update);
                             Require(update.ShieldPercent == percent && update.Shields == $"{percent}%" &&
-                                VisibleTitle().StartsWith("03 /"), "Shield charge should update on the active systems page.");
+                                ActiveTab() == "SELF STATUS", "Shield charge should update on the active systems page.");
                         }
                         indicatorFrame.Vehicle.State.Shields = null;
                         Require(TelemetrySnapshot.From(indicatorFrame).ShieldPercent == null, "Missing shields must remain unknown.");
@@ -448,15 +491,15 @@ internal static class SelfTest
                         window.ApplySnapshot(foot);
                         window.Navigate(TabAction.Tab2);
                         window.ApplySnapshot(snapshot);
-                        Require(VisibleTitle().StartsWith("03 /"), "Returning to the Pisces must restore Systems.");
+                        Require(ActiveTab() == "SELF STATUS", "Returning to the Pisces must restore Systems.");
                         window.ApplySnapshot(snapshot with { ShipClass = "DRAK_Vulture" });
                         window.Navigate(TabAction.Tab5);
                         window.ApplySnapshot(foot);
-                        Require(VisibleTitle().StartsWith("02 /"), "Returning on foot must restore Environment.");
+                        Require(ActiveTab() == "ENVIRONMENT", "Returning on foot must restore Environment.");
                         window.ApplySnapshot(snapshot with { ShipClass = "DRAK_Vulture" });
-                        Require(VisibleTitle().StartsWith("05 /"), "Reboarding the Vulture must restore Landing.");
+                        Require(ActiveTab() == "LANDING", "Reboarding the Vulture must restore Landing.");
                         window.ApplySnapshot(snapshot);
-                        Require(VisibleTitle().StartsWith("03 /"), "Switching directly between ships must restore each ship's page.");
+                        Require(ActiveTab() == "SELF STATUS", "Switching directly between ships must restore each ship's page.");
                         var restored = AppSettingsStore.Parse(System.Text.Json.JsonSerializer.Serialize(pageSettings));
                         Require(restored.Slots[0].SelectedPages["ship/DRAK_VULTURE"] == "landing" &&
                             restored.Slots[1].SelectedPages.Count == 0, "Restart must retain selections independently per MFD slot.");
@@ -555,10 +598,28 @@ internal static class SelfTest
             "Keep a previously selected edge test when its pack moves.");
         Require(pack.Templates.Select(t => t.Id).SequenceEqual(new[] { "standard", "wide", "landscape-1280", "landscape-1280x780", "fleet-view" }) &&
             pack.Resolve("missing").Id == "standard", "Default pack and fallback");
+        var systems = pack.Resolve("standard").States.Single(state => state.When == "ship").Pages.Single(page => page.Id == "systems");
+        Require(systems.Elements.Single(element => element.Type == "shieldRing").AnimateMs == 200,
+            "The standard shield gauge must opt in to telemetry animation.");
         var fleetView = pack.Resolve("fleet-view");
-        Require(fleetView.FullBleed && fleetView.States.Single().When == "*" &&
-            fleetView.States.Single().Pages.Single().Elements.Any(e => e.Binding == "fleetlink.roster"),
-            "FleetView needs a fleet roster in every telemetry state.");
+        var discovery = fleetView.States.Single(state => state.When == "fleet-discovery").Pages.Single().Elements;
+        var joinedPage = fleetView.States.Single(state => state.When == "fleet-joined").Pages.Single();
+        Require(joinedPage.FadeInMs == 180 && fleetView.States.Single(state => state.When == "fleet-discovery").Pages.Single().FadeInMs == 0,
+            "Page entry animation must be opt-in.");
+        var joined = joinedPage.Elements;
+        Require(fleetView.FullBleed && discovery.Any(e => e.Binding == "fleetlink.actions" && e.Type == "fleetAction") &&
+            joined.Any(e => e.Binding == "fleetlink.ack" && e.Type == "fleetAction") &&
+            joined.Any(e => e.Binding == "fleetlink.squad") &&
+            joined.Any(e => e.Binding == "fleetlink.sharingNotice") &&
+            joined.Any(e => e.Binding == "fleetlink.telemetry") &&
+            joined.Any(e => e.Binding == "fleetlink.leave" && e.Type == "fleetAction") &&
+            joined.All(e => e.Binding != "fleetlink.actions"),
+            "FleetView needs separate discovery and joined panels with the appropriate actions.");
+        var fleetSettings = AppSettingsStore.Parse("""{"FleetBreakInSlot":2,"FleetPanelOnly":true,"FleetPanelPackId":"custom","FleetPanelTemplateId":"fleet-wide"}""");
+        fleetSettings = AppSettingsStore.Parse(System.Text.Json.JsonSerializer.Serialize(fleetSettings));
+        Require(fleetSettings.FleetBreakInSlot == 2 && fleetSettings.FleetPanelOnly && fleetSettings.FleetPanelPackId == "custom" &&
+            fleetSettings.FleetPanelTemplateId == "fleet-wide" && new AppSettings().FleetBreakInSlot is null,
+            "The fleet break-in is opt-in and remembers its slot and layout.");
         var alignment = calibration.Resolve("winwing-alignment");
         Require(alignment.FullBleed && alignment.DesignWidth == 768 && alignment.DesignHeight == 768 &&
             alignment.States.Single().When == "*" && alignment.States.Single().Pages.Single().Elements.Count == 4,
@@ -588,6 +649,12 @@ internal static class SelfTest
             {
                 var page = state.Pages.Single(page => page.Id == "vitals");
                 Require(state.Pages.Single(p => p.Id == "environment").Elements.Any(e => e.Binding == "environment.externalTemperature"), "Environment needs the ambient temperature binding.");
+                foreach (var vital in new[] { "health", "hunger", "thirst", "bodyTemperature", "heartRate", "intoxication" })
+                        Require(page.Elements.Any(element => element.Type == "gauge" && element.Binding == $"player.{vital}"),
+                            $"{name} needs an on-foot gauge for {vital}.");
+                foreach (var binding in new[] { "player.oxygen", "environment.externalTemperature", "environment.radiation", "environment.pressure", "environment.gravity" })
+                    Require(state.Pages.Single(p => p.Id == "environment").Elements.Any(e => e.Type == "gauge" && e.Binding == binding),
+                        $"{name} needs an Environment dial for {binding}.");
                 var suit = page.Elements.Single(element => element.Type == "suitWireframe");
                 Require(suit.Width > 0 && suit.Height > 0 && suit.X >= 0 && suit.Y >= 0
                     && suit.X + suit.Width <= template.DesignWidth && suit.Y + suit.Height <= template.DesignHeight,

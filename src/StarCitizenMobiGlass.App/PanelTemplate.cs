@@ -65,7 +65,7 @@ public sealed record PanelTemplate(
                 var elements = page.Elements().Select(element =>
                 {
                     var type = element.Name.LocalName;
-                    if (type is not ("text" or "metric" or "rule" or "shipTopView" or "shieldRing" or "suitWireframe"))
+                    if (type is not ("text" or "metric" or "gauge" or "rule" or "shipTopView" or "shieldRing" or "suitWireframe" or "fleetAction"))
                         throw new InvalidDataException($"Unsupported panel element <{type}>.");
 
                     return new PanelElement(
@@ -77,12 +77,18 @@ public sealed record PanelTemplate(
                         Int(element, "y", 0),
                         Int(element, "width", 0),
                         Int(element, "height", 0),
-                        Double(element, "fontSize", type == "metric" ? 20 : 16),
+                        Double(element, "fontSize", type is "metric" or "gauge" ? 20 : 16),
                         (string?)element.Attribute("color") ?? "text",
-                        Bool(element, "bold", false));
+                        Bool(element, "bold", false))
+                    {
+                        AnimateMs = Math.Clamp(Int(element, "animateMs", 0), 0, 1000),
+                    };
                 }).ToArray();
 
-                return new PanelPage(Required(page, "id"), Required(page, "title"), elements);
+                int fadeInMs = Int(reference, "fadeInMs", Int(page, "fadeInMs", 0));
+                if (fadeInMs is < 0 or > 1000)
+                    throw new InvalidDataException("Page fadeInMs must be between 0 and 1000 milliseconds.");
+                return new PanelPage(Required(page, "id"), Required(page, "title"), elements) { FadeInMs = fadeInMs };
             }).ToArray();
 
             if (pages.Length == 0) throw new InvalidDataException($"State '{Required(state, "id")}' has no pages.");
@@ -157,7 +163,13 @@ public sealed record PanelTemplate(
 }
 
 public sealed record PanelState(string Id, string When, string Title, IReadOnlyList<PanelPage> Pages, string DefaultPageId);
-public sealed record PanelPage(string Id, string Title, IReadOnlyList<PanelElement> Elements);
+public sealed record PanelPage(string Id, string Title, IReadOnlyList<PanelElement> Elements)
+{
+    public int FadeInMs { get; init; }
+}
 public sealed record PanelElement(
     string Type, string Label, string Binding, string Value,
-    int X, int Y, int Width, int Height, double FontSize, string Color, bool Bold);
+    int X, int Y, int Width, int Height, double FontSize, string Color, bool Bold)
+{
+    public int AnimateMs { get; init; }
+}
