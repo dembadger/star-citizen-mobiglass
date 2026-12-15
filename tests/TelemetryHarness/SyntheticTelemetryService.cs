@@ -1,11 +1,14 @@
 using Grpc.Core;
-using StarCitizenMobiGlass.Telemetry.Generated;
+using FleetLink.Core.Wire;
 
 namespace StarCitizenMobiGlass.TelemetryHarness;
 
 public sealed class SyntheticWallet
 {
     private long balance = ParityScenario.StartingBalance;
+    private int streamsOpened;
+    public int StreamsOpened => Volatile.Read(ref streamsOpened);
+    public void OpenStream() => Interlocked.Increment(ref streamsOpened);
     public long Balance => Interlocked.Read(ref balance);
     public void Change(int amount) => Interlocked.Add(ref balance, amount);
 }
@@ -25,6 +28,7 @@ public sealed class SyntheticTelemetryService(SyntheticWallet wallet) : GameTele
         IServerStreamWriter<TelemetryStreamResponse> responseStream,
         ServerCallContext context)
     {
+        wallet.OpenStream();
         var frames = SyntheticScenarios.Frames();
         while (!context.CancellationToken.IsCancellationRequested)
         {

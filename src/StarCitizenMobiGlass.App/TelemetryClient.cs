@@ -1,48 +1,33 @@
+using FleetLink.Telemetry;
+using AnnunciatorState = FleetLink.Core.Wire.VehicleAnnunciator.Types.AnnunciatorState;
 using System.Runtime.CompilerServices;
 using System.Threading.Channels;
-using Google.Protobuf;
-using Grpc.Core;
-using Grpc.Net.Client;
-using StarCitizenMobiGlass.Telemetry.Generated;
+using FleetLink.Core.Wire;
 
 namespace StarCitizenMobiGlass.App;
 
 public sealed class TelemetryClient : IDisposable
 {
-    // Capture each decompressed protobuf payload before the partial client schema parses it.
-    private static readonly Method<TelemetryStreamRequest, byte[]> RawStream = new(
-        MethodType.ServerStreaming, GameTelemetryService.Descriptor.FullName, "TelemetryStream",
-        Marshallers.Create<TelemetryStreamRequest>(request => request.ToByteArray(), bytes => TelemetryStreamRequest.Parser.ParseFrom(bytes)),
-        Marshallers.Create<byte[]>(bytes => bytes, bytes => bytes));
-
     public event Action<byte[]>? FrameReceived;
     private readonly object _frameGate = new();
     private readonly List<ChannelWriter<ReadOnlyMemory<byte>>> _frameSubscribers = [];
-    private byte[]? _latestFrame;
+    private ReadOnlyMemory<byte>? _latestFrame;
     private long _latestFrameTick;
-
-    private readonly string _address;
-    private readonly GrpcChannel _channel;
-    private readonly GameTelemetryService.GameTelemetryServiceClient _client;
+    private readonly TelemetryConnection _connection;
 
     public event Action<string>? StatusChanged;
     public event Action<TelemetrySnapshot>? SnapshotReceived;
 
-    public TelemetryClient(string address = "http://127.0.0.1:2942")
+    public TelemetryClient(string address = TelemetryConnection.DefaultAddress,
+        Func<CancellationToken, ValueTask<TelemetryStreamCall>>? prepareStream = null)
     {
-        AppContext.SetSwitch("System.Net.Http.SocketsHttpHandler.Http2UnencryptedSupport", true);
-        _address = address;
-        _channel = GrpcChannel.ForAddress(address);
-        _client = new GameTelemetryService.GameTelemetryServiceClient(_channel);
+        _connection = new TelemetryConnection(address, prepareStream);
+        _connection.StatusChanged += status => StatusChanged?.Invoke(status);
+        _connection.StreamEnded += ClearLatestFrame;
     }
 
-    public async Task<IReadOnlyList<TriggerableAction>> ListActionsAsync(CancellationToken token)
-    {
-        using var call = _client.ListTriggerableActionsAsync(new ListTriggerableActionsRequest(),
-            deadline: DateTime.UtcNow.AddSeconds(5), cancellationToken: token);
-        var response = await call.ResponseAsync;
-        return response.Actions.OrderBy(action => action.Category).ThenBy(action => action.ActionName).ToArray();
-    }
+    public Task<IReadOnlyList<TriggerableAction>> ListActionsAsync(CancellationToken token) =>
+        _connection.ListActionsAsync(token);
 
     public async IAsyncEnumerable<ReadOnlyMemory<byte>> WatchRawFramesAsync(
         [EnumeratorCancellation] CancellationToken cancellationToken)
@@ -54,8 +39,8 @@ public sealed class TelemetryClient : IDisposable
         });
         lock (_frameGate)
         {
-            if (_latestFrame is not null && Environment.TickCount64 - _latestFrameTick < 3_000)
-                frames.Writer.TryWrite(_latestFrame);
+            if (_latestFrame is { } latest && Environment.TickCount64 - _latestFrameTick < 3_000)
+                frames.Writer.TryWrite(latest);
             _frameSubscribers.Add(frames.Writer);
         }
         try
@@ -71,61 +56,26 @@ public sealed class TelemetryClient : IDisposable
 
     public async Task RunAsync(CancellationToken cancellationToken)
     {
-        var delay = TimeSpan.FromSeconds(2);
-        while (!cancellationToken.IsCancellationRequested)
+        await foreach (var message in _connection.ReadRawFramesAsync(cancellationToken))
         {
-            try
+            if (!TelemetryDecoder.TryDecode(message, out var decoded)) continue;
+            lock (_frameGate)
             {
-                StatusChanged?.Invoke($"Connecting to telemetry at {new Uri(_address).Authority}…");
-                using var call = _channel.CreateCallInvoker().AsyncServerStreamingCall(RawStream, null,
-                    new CallOptions(cancellationToken: cancellationToken), new TelemetryStreamRequest());
-                StatusChanged?.Invoke("Connected · waiting for game data");
-                delay = TimeSpan.FromSeconds(2);
-
-                var receivedData = false;
-                await foreach (var message in call.ResponseStream.ReadAllAsync(cancellationToken))
-                {
-                    if (!receivedData)
-                    {
-                        receivedData = true;
-                        StatusChanged?.Invoke("Streaming telemetry");
-                    }
-
-                    lock (_frameGate)
-                    {
-                        _latestFrame = message;
-                        _latestFrameTick = Environment.TickCount64;
-                        foreach (var subscriber in _frameSubscribers) subscriber.TryWrite(message);
-                    }
-                    FrameReceived?.Invoke(message);
-                    SnapshotReceived?.Invoke(TelemetrySnapshot.From(TelemetryStreamResponse.Parser.ParseFrom(message)));
-                }
+                _latestFrame = message;
+                _latestFrameTick = Environment.TickCount64;
+                foreach (var subscriber in _frameSubscribers) subscriber.TryWrite(message);
             }
-            catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)
-            {
-                break;
-            }
-            catch (RpcException ex) when (ex.StatusCode == StatusCode.Cancelled && cancellationToken.IsCancellationRequested)
-            {
-                break;
-            }
-            catch (Exception ex)
-            {
-                lock (_frameGate) _latestFrame = null;
-                StatusChanged?.Invoke($"Telemetry unavailable · retrying ({ex.GetType().Name})");
-                await Task.Delay(delay, cancellationToken).ContinueWith(_ => { }, TaskScheduler.Default);
-                delay = TimeSpan.FromSeconds(Math.Min(delay.TotalSeconds * 2, 15));
-            }
-            finally
-            {
-                lock (_frameGate) _latestFrame = null;
-            }
+            FrameReceived?.Invoke(message);
+            SnapshotReceived?.Invoke(TelemetrySnapshot.From(decoded));
         }
-
-        StatusChanged?.Invoke("Telemetry stopped");
     }
 
-    public void Dispose() => _channel.Dispose();
+    private void ClearLatestFrame()
+    {
+        lock (_frameGate) _latestFrame = null;
+    }
+
+    public void Dispose() => _connection.Dispose();
 }
 
 public sealed record TelemetrySnapshot(
@@ -241,7 +191,7 @@ public sealed record TelemetrySnapshot(
             instruments?.HasHydrogenFuel == true && instruments.HydrogenFuel is >= 0 and <= 1
                 ? $"{instruments.HydrogenFuel * 100:0}%" : "—",
             shield.HasValue ? $"{shield:0.#}%" : "—",
-            (vehicle?.Annunciators?.HasMasterMode == true ? vehicle.Annunciators.MasterMode : vehicle?.MasterMode?.Mode) switch
+            (vehicle?.MasterMode?.Mode ?? LegacyMasterMode(vehicle?.Annunciators)) switch
             {
                 VehicleMasterMode.Scm => "SCM",
                 VehicleMasterMode.Navigation => "NAV",
@@ -262,6 +212,10 @@ public sealed record TelemetrySnapshot(
             HasGameplayData = actorState != null || vitals != null || vehicle != null
         };
     }
+
+    // Older LIVE captures used annunciator tag 6 for SCM/NAV. Prefer the dedicated field when sent.
+    private static VehicleMasterMode LegacyMasterMode(VehicleAnnunciator? annunciators) =>
+        annunciators is null ? VehicleMasterMode.Unspecified : (VehicleMasterMode)(int)annunciators.Qdrv;
 
     private static string Lamp(AnnunciatorState state) => state switch
     {
