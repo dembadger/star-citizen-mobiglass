@@ -1,7 +1,8 @@
 <page id="environment" title="ENVIRONMENT">
-  <text value="02 / ENVIRONMENT" x="48" y="84" fontSize="22" color="accent" bold="true" />
-  <rule x="48" y="132" width="1184" color="line" />
-  <metric label="ATMOSPHERE" bind="environment.atmosphere" x="60" y="184" width="1172" fontSize="32" color="positive" />
-  <metric label="EXTERNAL TEMP" bind="environment.externalTemperature" x="60" y="370" fontSize="34" color="text" />
-  <metric label="OXYGEN" bind="player.oxygen" x="676" y="370" fontSize="34" color="accent" />
+  <metric label="ATMOSPHERE" bind="environment.atmosphere" x="60" y="48" width="1172" fontSize="32" color="positive" />
+  <gauge width="205" height="132" animateMs="200" label="EXTERNAL TEMP" bind="environment.externalTemperature" x="60" y="164" fontSize="34" color="text" />
+  <gauge width="205" height="132" animateMs="200" label="OXYGEN" bind="player.oxygen" x="676" y="164" fontSize="34" color="accent" />
+  <gauge width="205" height="132" animateMs="200" label="RADIATION" bind="environment.radiation" x="60" y="381" fontSize="30" color="text" />
+  <gauge width="205" height="132" animateMs="200" label="PRESSURE" bind="environment.pressure" x="452" y="381" fontSize="30" color="text" />
+  <gauge width="205" height="132" animateMs="200" label="GRAVITY" bind="environment.gravity" x="844" y="381" fontSize="30" color="text" />
 </page>

@@ -9,6 +9,7 @@ public partial class MainWindow
 {
     private FleetLinkWindow? _fleetLink;
     private bool _stoppingPlugins;
+    private PanelTemplate? _fleetBreakInTemplate;
     private bool _fleetLinkUpdate;
     private IReadOnlyList<string> _fleetNames = Array.Empty<string>();
 
@@ -67,7 +68,30 @@ public partial class MainWindow
         FleetLinkFleetList.Visibility = _fleetNames.Count > 0 ? Visibility.Visible : Visibility.Collapsed;
         FleetLinkRoster.Text = _fleetLink.FleetDiscoveryStatus;
         FleetLinkRoster.Visibility = FleetLinkRoster.Text.Length > 0 ? Visibility.Visible : Visibility.Collapsed;
-        foreach (var window in _mfdWindows.Values) window.SetFleetNames(_fleetNames);
+        foreach (var (index, window) in _mfdWindows) UpdateFleetPanel(index, window);
+    }
+
+    private bool IsFleetOnlyMfd(int index) => _settings.FleetPanelOnly && _settings.FleetBreakInSlot == index;
+
+    private void UpdateFleetPanel(int index, MfdPanelWindow window)
+    {
+        window.SetFleetNames(_fleetNames);
+        var showFleetPanel = index == _settings.FleetBreakInSlot && _fleetNames.Count > 0;
+        var fleets = _fleetLink?.AvailableFleets ?? [];
+        var joined = fleets.FirstOrDefault(fleet => fleet.Membership == "joined");
+        var breakIn = showFleetPanel ? _fleetBreakInTemplate : null;
+        if (_settings.Slots[index].RemoteAddress is not null)
+        {
+            window.SetFleetPanel([], breakIn, remoteJoined: joined is not null);
+            return;
+        }
+        if (_fleetLink is not { } fleetLink) return;
+        window.JoinFleet = fleetLink.ChangeFleetMembershipAsync;
+        window.AcknowledgeOrder = fleetLink.AcknowledgeFleetOrderAsync;
+        window.SetFleetPanel(fleets, breakIn, joined);
+        if (!IsFleetOnlyMfd(index)) return;
+        if (showFleetPanel && !window.IsVisible) window.Show();
+        if (!showFleetPanel && window.IsVisible) window.Hide();
     }
 
     private async void FleetLinkCheck_Click(object sender, RoutedEventArgs e)

@@ -225,6 +225,9 @@ public partial class MainWindow : Window
             var assignments = _settings.Resolve(DisplayDiscovery.GetDisplays());
             var catalog = LayoutCatalog.Discover();
             CloseMfds();
+            var fleetPack = catalog.Resolve(_settings.FleetPanelPackId);
+            _fleetBreakInTemplate = fleetPack.Templates.FirstOrDefault(panel => panel.Id == _settings.FleetPanelTemplateId)
+                ?? catalog.Resolve("default").Resolve("fleet-view");
             var remotePanels = new Dictionary<string, Dictionary<int, MfdPanelWindow>>();
             for (int index = 0; index < _settings.Slots.Length; index++)
             {
@@ -235,7 +238,7 @@ public partial class MainWindow : Window
                     template.DesignWidth, template.DesignHeight, false);
                 var window = new MfdPanelWindow(template, bounds, 0, false, slot.SelectedPages, _settings.Alerts);
                 _mfdWindows.Add(index, window);
-                window.SetFleetNames(_fleetNames);
+                UpdateFleetPanel(index, window);
                 window.PageRemembered += SavePanelSettings;
                 window.PrepareRemote(slot.RemoteFillPageWidth);
                 if (_latestSnapshot != null) window.ApplySnapshot(_latestSnapshot);
@@ -254,12 +257,12 @@ public partial class MainWindow : Window
                 };
                 window.SetFit(_settings.Slots[index].Fit ?? new());
                 _mfdWindows.Add(index, window);
-                window.SetFleetNames(_fleetNames);
                 window.PageRemembered += SavePanelSettings;
                 window.Closed += (_, _) => _mfdWindows.Remove(index);
                 window.ShowActivated = false;
-                window.Show();
                 if (_latestSnapshot != null) window.ApplySnapshot(_latestSnapshot);
+                UpdateFleetPanel(index, window);
+                if (!IsFleetOnlyMfd(index)) window.Show();
             }
         }
         catch (Exception ex)
@@ -270,9 +273,14 @@ public partial class MainWindow : Window
         }
     }
 
-    private void HandlePanelControl(int index, TabAction action)
+    private async void HandlePanelControl(int index, TabAction action)
     {
         if (!_mfdWindows.TryGetValue(index, out var window)) return;
+        if (action is TabAction.FleetNext or TabAction.FleetJoin)
+        {
+            await window.HandleFleetBindingAsync(action);
+            return;
+        }
         var slot = _settings.Slots[index];
         var fit = slot.Fit ?? new();
         if (!ApertureFit.IsNudge(action))

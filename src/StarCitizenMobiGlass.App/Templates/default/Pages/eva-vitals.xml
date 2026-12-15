@@ -1,12 +1,11 @@
 <?xml version="1.0" encoding="utf-8"?>
 <page id="vitals" title="VITALS">
-  <text value="01 / VITALS" x="48" y="84" fontSize="22" color="accent" bold="true" />
-  <rule x="48" y="132" width="672" color="line" />
-  <suitWireframe x="274" y="166" width="220" height="454" color="muted" />
-  <metric label="HEALTH" bind="player.health" x="60" y="184" fontSize="40" color="positive" />
-  <metric label="OXYGEN" bind="player.oxygen" x="535" y="184" fontSize="40" color="accent" />
-  <metric label="HUNGER" bind="player.hunger" x="60" y="370" fontSize="36" color="text" />
-  <metric label="THIRST" bind="player.thirst" x="535" y="370" fontSize="36" color="text" />
-  <metric label="BODY TEMP" bind="player.bodyTemperature" x="60" y="556" fontSize="30" color="text" />
-  <metric label="HEART RATE" bind="player.heartRate" x="535" y="556" fontSize="30" color="text" />
+  <suitWireframe x="274" y="48" width="220" height="454" color="muted" />
+  <gauge label="HEALTH" bind="player.health" x="56" y="48" fontSize="24" color="positive" width="176" height="104" animateMs="200" />
+  <gauge label="OXYGEN" bind="player.oxygen" x="536" y="510" fontSize="24" color="accent" width="176" height="104" animateMs="200" />
+  <gauge label="HUNGER" bind="player.hunger" x="56" y="202" fontSize="24" color="text" width="176" height="104" animateMs="200" />
+  <gauge label="THIRST" bind="player.thirst" x="536" y="48" fontSize="24" color="text" width="176" height="104" animateMs="200" />
+  <gauge label="BODY TEMP" bind="player.bodyTemperature" x="56" y="356" fontSize="24" color="text" width="176" height="104" animateMs="200" />
+  <gauge label="HEART RATE" bind="player.heartRate" x="536" y="202" fontSize="24" color="text" width="176" height="104" animateMs="200" />
+  <gauge label="INTOXICATION" bind="player.intoxication" x="536" y="356" fontSize="24" color="text" width="176" height="104" animateMs="200" />
 </page>

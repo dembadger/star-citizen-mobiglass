@@ -3,7 +3,7 @@ using System.Text.Json;
 
 namespace StarCitizenMobiGlass.App;
 
-public enum TabAction { Next, Previous, Tab1, Tab2, Tab3, Tab4, Tab5, OffsetLeft, OffsetRight, OffsetUp, OffsetDown }
+public enum TabAction { Next, Previous, Tab1, Tab2, Tab3, Tab4, Tab5, OffsetLeft, OffsetRight, OffsetUp, OffsetDown, FleetNext, FleetJoin }
 
 public sealed record MfdSlot(bool Enabled = false, string? Display = null, bool? Fullscreen = null,
     int Rotation = 0, PanelPlacement? Placement = null, PageBinding? NextPage = null,
@@ -27,6 +27,10 @@ public sealed class AppSettings
     public bool MinimiseToTray { get; set; }
     public AlertThresholds Alerts { get; set; } = new();
     public const int SlotCount = 5;
+    public string FleetPanelPackId { get; set; } = "default";
+    public string FleetPanelTemplateId { get; set; } = "fleet-view";
+    public bool FleetPanelOnly { get; set; }
+    public int? FleetBreakInSlot { get; set; }
     public MfdSlot[] Slots { get; set; } = Enumerable.Range(0, SlotCount).Select(_ => new MfdSlot()).ToArray();
 
     public List<(int Index, DisplayInfo Bounds, bool Fullscreen)> Resolve(IReadOnlyList<DisplayInfo> displays)
@@ -120,6 +124,15 @@ public static class AppSettingsStore
         settings.MinimiseToTray = root.TryGetProperty(nameof(AppSettings.MinimiseToTray), out var tray) && tray.ValueKind == JsonValueKind.True;
         if (root.TryGetProperty("Alerts", out var alerts) && alerts.Deserialize<AlertThresholds>() is { Valid: true } thresholds)
             settings.Alerts = thresholds;
+        if (root.TryGetProperty(nameof(AppSettings.FleetPanelPackId), out var fleetPack) && fleetPack.ValueKind == JsonValueKind.String)
+            settings.FleetPanelPackId = fleetPack.GetString()!;
+        if (root.TryGetProperty(nameof(AppSettings.FleetPanelTemplateId), out var fleetTemplate) && fleetTemplate.ValueKind == JsonValueKind.String)
+            settings.FleetPanelTemplateId = fleetTemplate.GetString()!;
+        settings.FleetPanelOnly = root.TryGetProperty(nameof(AppSettings.FleetPanelOnly), out var fleetOnly) &&
+            fleetOnly.ValueKind == JsonValueKind.True;
+        if (root.TryGetProperty(nameof(AppSettings.FleetBreakInSlot), out var breakIn) &&
+            breakIn.ValueKind == JsonValueKind.Number && breakIn.TryGetInt32(out var indexOfSlot) && indexOfSlot >= 0 && indexOfSlot < AppSettings.SlotCount)
+            settings.FleetBreakInSlot = indexOfSlot;
         if (root.TryGetProperty("Slots", out var slots))
         {
             int index = 0;

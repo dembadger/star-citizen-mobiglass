@@ -1,9 +1,11 @@
 using System.IO;
+using FleetLink.Contracts;
 using System.Runtime.InteropServices;
 using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Interop;
 using System.Windows.Media;
+using System.Windows.Media.Animation;
 
 namespace StarCitizenMobiGlass.App;
 
@@ -13,7 +15,16 @@ public sealed partial class MfdPanelWindow : Window
     private const uint SwpShowWindow = 0x0040;
     private static readonly IntPtr HwndTopmost = new(-1);
 
-    private readonly PanelTemplate _template;
+    private readonly PanelTemplate _standardTemplate;
+    private PanelTemplate _template;
+    private readonly Grid _aperture;
+    private IReadOnlyList<DiscoverableFleet> _fleets = [];
+    private DiscoverableFleet? _joinedFleet;
+    private bool _fleetJoined;
+    private string? _selectedFleetId;
+    private readonly Dictionary<string, System.Windows.Controls.Button> _fleetButtons = new();
+    internal Func<string, Task>? JoinFleet { get; set; }
+    internal Func<string, string, Task>? AcknowledgeOrder { get; set; }
     private readonly DisplayInfo _display;
     private readonly int _rotation;
     private readonly Canvas _canvas;
@@ -23,6 +34,7 @@ public sealed partial class MfdPanelWindow : Window
     private readonly PlayerAlertStrip _alerts;
     private Dictionary<string, string> _colors;
     private readonly List<ShieldRing> _shieldRings = [];
+    private readonly List<(VitalGauge Gauge, string Binding)> _vitalGauges = [];
     private readonly List<ShipTopView> _shipViews = [];
     private readonly System.Windows.Controls.Primitives.UniformGrid _pageButtons;
     private readonly List<(TextBlock Text, string Binding)> _boundText = [];
@@ -40,7 +52,7 @@ public sealed partial class MfdPanelWindow : Window
     {
         _alerts = new PlayerAlertStrip(thresholds ?? new());
         _selectedPages = selectedPages ?? new();
-        _template = template;
+        _template = _standardTemplate = template;
         _colors = template.DefaultPalette;
         _alerts.SetPalette(BrushFrom);
         _display = display;
@@ -69,7 +81,7 @@ public sealed partial class MfdPanelWindow : Window
         _pageButtons = new System.Windows.Controls.Primitives.UniformGrid { Columns = 5 };
 
         // The Winwing bezel exposes the bottom square of the portrait LCD.
-        var aperture = new Grid
+        var aperture = _aperture = new Grid
         {
             Width = template.DesignWidth,
             Height = template.DesignHeight,
@@ -77,7 +89,29 @@ public sealed partial class MfdPanelWindow : Window
             LayoutTransform = new RotateTransform(_rotation)
         };
         _pageView = new Viewbox { Stretch = Stretch.Uniform, Child = _canvas };
-        if (!template.FullBleed)
+        ConfigureAperture();
+        Content = new Viewbox
+        {
+            Stretch = Stretch.Uniform,
+            VerticalAlignment = fullscreen ? System.Windows.VerticalAlignment.Bottom : System.Windows.VerticalAlignment.Center,
+            HorizontalAlignment = System.Windows.HorizontalAlignment.Center,
+            Child = aperture
+        };
+        if (fullscreen)
+            ((Viewbox)Content).SizeChanged += (_, _) => ApplyFit();
+        SourceInitialized += (_, _) => PositionOnDisplay();
+        Loaded += (_, _) => RefreshState();
+    }
+
+    private void ConfigureAperture()
+    {
+        var aperture = _aperture;
+        aperture.Children.Clear();
+        aperture.RowDefinitions.Clear();
+        aperture.Width = _canvas.Width = _template.DesignWidth;
+        aperture.Height = _canvas.Height = _template.DesignHeight;
+        Grid.SetRow(_pageView, 0);
+        if (!_template.FullBleed)
         {
             aperture.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto });
             aperture.RowDefinitions.Add(new RowDefinition { Height = new GridLength(42) });
@@ -88,19 +122,7 @@ public sealed partial class MfdPanelWindow : Window
             Grid.SetRow(_pageView, 2);
         }
         aperture.Children.Add(_pageView);
-        if (!template.FullBleed) aperture.Children.Add(_alerts);
-        Content = new Viewbox
-        {
-            Stretch = Stretch.Uniform,
-            VerticalAlignment = fullscreen ? System.Windows.VerticalAlignment.Bottom : System.Windows.VerticalAlignment.Center,
-            HorizontalAlignment = System.Windows.HorizontalAlignment.Center,
-            Child = aperture
-        };
-
-        if (fullscreen)
-            ((Viewbox)Content).SizeChanged += (_, _) => ApplyFit();
-        SourceInitialized += (_, _) => PositionOnDisplay();
-        Loaded += (_, _) => RefreshState();
+        if (!_template.FullBleed) aperture.Children.Add(_alerts);
     }
 
     public void SetFit(ApertureFit fit)
@@ -134,7 +156,83 @@ public sealed partial class MfdPanelWindow : Window
         _fleetRoster = names.Count == 0 ? NoFleetRoster : string.Join("\n", names.Take(FleetRosterRows));
         if (names.Count > FleetRosterRows) _fleetRoster += $"\n+ {names.Count - FleetRosterRows} more in FleetLink Settings";
         foreach (var (text, binding) in _boundText)
-            if (binding == "fleetlink.roster") text.Text = _fleetRoster;
+            if (binding is "fleetlink.roster" or "fleetlink.discoveryStatus") text.Text = Resolve(binding, "");
+    }
+
+    internal void SetFleetPanel(IReadOnlyList<DiscoverableFleet> fleets, PanelTemplate? breakIn,
+        DiscoverableFleet? joinedFleet = null, bool remoteJoined = false)
+    {
+        var template = breakIn ?? _standardTemplate;
+        var joined = joinedFleet is not null || remoteJoined;
+        var membershipChanged = _fleetJoined != joined;
+        var sameJoinedActions = _joinedFleet is { } previous && joinedFleet is not null &&
+            previous.Id == joinedFleet.Id && previous.Order == joinedFleet.Order;
+        var changed = !_fleets.Select(fleet => (fleet.Id, fleet.Name, fleet.MembershipAction, fleet.MembershipLabel))
+            .SequenceEqual(fleets.Select(fleet => (fleet.Id, fleet.Name, fleet.MembershipAction, fleet.MembershipLabel)))
+            || _joinedFleet != joinedFleet;
+        _fleets = fleets;
+        _joinedFleet = joinedFleet;
+        _fleetJoined = joined;
+        if (_template != template)
+        {
+            _template = template;
+            _state = null;
+            ConfigureAperture();
+            RefreshRemoteTemplate();
+            RefreshState();
+        }
+        else if (membershipChanged && _template.States.Any(state => state.When == "fleet-joined"))
+        {
+            RefreshRemoteTemplate();
+            RefreshState();
+        }
+        else if (changed && _page?.Elements.Any(item => item.Binding.StartsWith("fleetlink.", StringComparison.Ordinal)) == true)
+        {
+            if (sameJoinedActions && _state?.When == "fleet-joined") UpdateBindings();
+            else RenderPage();
+        }
+    }
+
+    internal async Task HandleFleetBindingAsync(TabAction action)
+    {
+        if (JoinFleet is not { } join || _page?.Elements.Any(item => item.Binding == "fleetlink.actions") != true) return;
+        var available = _fleets.Where(fleet => fleet.Membership == "none").ToList();
+        if (available.Count == 0) return;
+        var index = available.FindIndex(fleet => fleet.Id == _selectedFleetId);
+        if (action == TabAction.FleetNext)
+            SelectFleet(available[(index + 1) % available.Count].Id, scroll: true);
+        else
+            await join(available[Math.Max(0, index)].Id);
+    }
+
+    private void SelectFleet(string? fleetId, bool scroll = false)
+    {
+        _selectedFleetId = fleetId;
+        foreach (var (id, button) in _fleetButtons)
+        {
+            bool selected = id == fleetId;
+            button.Background = BrushFrom(selected ? "accent" : "surface");
+            button.Foreground = BrushFrom(selected ? "onAccent" : "text");
+            if (selected && scroll) button.BringIntoView();
+        }
+    }
+
+    private (string Label, Func<Task> Execute)? GetFleetAction(string binding)
+    {
+        if (binding == "fleetlink.ack" && AcknowledgeOrder is { } acknowledge &&
+            _joinedFleet is { Order: { AcknowledgedAt: null } order } ordered)
+            return ("Acknowledge order", () => acknowledge(ordered.Id, order.Id));
+        if (binding == "fleetlink.leave" && JoinFleet is { } leave && _joinedFleet is { } joined)
+            return ("Leave fleet", () => leave(joined.Id));
+
+        const string prefix = "fleetlink.join.";
+        if (JoinFleet is not { } change || !binding.StartsWith(prefix, StringComparison.Ordinal) ||
+            !int.TryParse(binding.AsSpan(prefix.Length), out int row) || row < 1 || row > _fleets.Count)
+            return null;
+        var fleet = _fleets[row - 1];
+        return fleet.MembershipAction is { } action
+            ? ($"{fleet.Name.ReplaceLineEndings(" ")} · {action}", () => change(fleet.Id))
+            : null;
     }
 
     public void ClearAlerts() => _alerts.Update(null);
@@ -154,9 +252,10 @@ public sealed partial class MfdPanelWindow : Window
     private void RefreshState()
     {
         var mode = _snapshot?.ViewState ?? "on-foot";
-        var state = ResolveState(mode);
-        var context = mode == "ship" ? $"ship/{_snapshot!.ShipClass.ToUpperInvariant()}" : mode;
-        var colors = mode == "ship" ? _template.Palette(_snapshot?.Manufacturer, _snapshot?.ShipClass) : _template.DefaultPalette;
+        var fleetState = _template.States.FirstOrDefault(state => state.When == (_fleetJoined ? "fleet-joined" : "fleet-discovery"));
+        var state = fleetState ?? ResolveState(mode);
+        var context = fleetState?.When ?? (mode == "ship" ? $"ship/{_snapshot!.ShipClass.ToUpperInvariant()}" : mode);
+        var colors = fleetState is null && mode == "ship" ? _template.Palette(_snapshot?.Manufacturer, _snapshot?.ShipClass) : _template.DefaultPalette;
         bool recolour = colors != _colors;
         _colors = colors;
         if (recolour)
@@ -176,6 +275,7 @@ public sealed partial class MfdPanelWindow : Window
             return;
         }
 
+        var previousPage = _page;
         _context = context;
         _state = state;
         var saved = _selectedPages.GetValueOrDefault(context);
@@ -183,6 +283,7 @@ public sealed partial class MfdPanelWindow : Window
             ?? state.Pages.First(page => page.Id == state.DefaultPageId);
         BuildPageButtons();
         RenderPage();
+        if (previousPage != _page) AnimatePageEntry();
     }
 
     public string PanelId => _template.Id;
@@ -207,10 +308,25 @@ public sealed partial class MfdPanelWindow : Window
     {
         if (_context is null || _page == page) return;
         _page = page;
-        _selectedPages[_context] = page.Id;
-        PageRemembered?.Invoke();
+        if (_template == _standardTemplate)
+        {
+            _selectedPages[_context] = page.Id;
+            PageRemembered?.Invoke();
+        }
         BuildPageButtons();
         RenderPage();
+        AnimatePageEntry();
+    }
+
+    private void AnimatePageEntry()
+    {
+        _canvas.BeginAnimation(OpacityProperty, null);
+        if (_page is not { FadeInMs: > 0 } page || _remoteView is not null || !SystemParameters.ClientAreaAnimation) return;
+        _canvas.BeginAnimation(OpacityProperty, new DoubleAnimation(0.2, 1, TimeSpan.FromMilliseconds(page.FadeInMs))
+        {
+            FillBehavior = FillBehavior.Stop,
+            EasingFunction = new QuadraticEase { EasingMode = EasingMode.EaseOut },
+        });
     }
 
     private void BuildPageButtons()
@@ -232,6 +348,7 @@ public sealed partial class MfdPanelWindow : Window
                 FontSize = 16,
                 Cursor = System.Windows.Input.Cursors.Hand
             };
+            System.Windows.Automation.AutomationProperties.SetItemStatus(button, active ? "Selected" : "");
             button.Click += (_, _) => SelectPage(page);
             _pageButtons.Children.Add(button);
         }
@@ -241,20 +358,64 @@ public sealed partial class MfdPanelWindow : Window
     {
         _canvas.Children.Clear();
         _boundText.Clear();
+        _fleetButtons.Clear();
         _shipViews.Clear();
         _shieldRings.Clear();
+        _vitalGauges.Clear();
         if (_state is null || _page is null) return;
-
-        if (!_template.FullBleed)
-        {
-            var title = MakeText(_state.Title, 19, "accent", true);
-            Canvas.SetLeft(title, 44);
-            Canvas.SetTop(title, 34);
-            _canvas.Children.Add(title);
-        }
 
         foreach (var item in _page.Elements)
         {
+            if (item.Type == "fleetAction" && item.Binding == "fleetlink.actions")
+            {
+                if (JoinFleet is not null && _fleets.Count > 0)
+                {
+                    var buttons = new StackPanel();
+                    for (var row = 1; row <= _fleets.Count; row++)
+                    {
+                        if (GetFleetAction($"fleetlink.join.{row}") is not { } action) continue;
+                        var button = new System.Windows.Controls.Button
+                        {
+                            Content = action.Label, MinHeight = 40, FontSize = item.FontSize,
+                            Margin = new Thickness(0, 0, 0, 6),
+                            Background = BrushFrom("surface"), Foreground = BrushFrom("text")
+                        };
+                        string fleetId = _fleets[row - 1].Id;
+                        _fleetButtons.Add(fleetId, button);
+                        button.Click += async (_, _) =>
+                        {
+                            SelectFleet(fleetId);
+                            await action.Execute();
+                        };
+                        buttons.Children.Add(button);
+                    }
+                    if (!_fleets.Any(fleet => fleet.Id == _selectedFleetId && fleet.Membership == "none"))
+                        _selectedFleetId = _fleets.FirstOrDefault(fleet => fleet.Membership == "none")?.Id;
+                    SelectFleet(_selectedFleetId);
+                    var list = new ScrollViewer { Content = buttons, Width = item.Width, Height = item.Height };
+                    Canvas.SetLeft(list, item.X);
+                    Canvas.SetTop(list, item.Y);
+                    _canvas.Children.Add(list);
+                }
+                continue;
+            }
+
+            if (item.Type == "fleetAction")
+            {
+                if (GetFleetAction(item.Binding) is { } action)
+                {
+                    var button = new System.Windows.Controls.Button
+                    {
+                        Content = action.Label, Width = item.Width, Height = item.Height,
+                        FontSize = item.FontSize, Background = BrushFrom("surface"), Foreground = BrushFrom("text")
+                    };
+                    button.Click += async (_, _) => await action.Execute();
+                    Canvas.SetLeft(button, item.X);
+                    Canvas.SetTop(button, item.Y);
+                    _canvas.Children.Add(button);
+                }
+                continue;
+            }
             if (item.Type == "suitWireframe")
             {
                 var diagram = new System.Windows.Shapes.Path
@@ -274,10 +435,10 @@ public sealed partial class MfdPanelWindow : Window
             }
             if (item.Type == "shieldRing")
             {
-                var ring = new ShieldRing(BrushFrom("accent"), BrushFrom("line")) { Width = item.Width, Height = item.Height };
+                var ring = new ShieldRing(BrushFrom("accent"), BrushFrom("line"), item.AnimateMs) { Width = item.Width, Height = item.Height };
                 Canvas.SetLeft(ring, item.X);
                 Canvas.SetTop(ring, item.Y);
-                ring.SetLevel(_snapshot?.ShieldPercent);
+                UpdateShieldRing(ring);
                 _canvas.Children.Add(ring);
                 _shieldRings.Add(ring);
                 continue;
@@ -307,7 +468,7 @@ public sealed partial class MfdPanelWindow : Window
                 continue;
             }
 
-            if (item.Type == "metric")
+            if (item.Type is "metric" or "gauge")
             {
                 var label = MakeText(item.Label, 13, "muted", true);
                 var value = MakeText(Resolve(item.Binding, item.Value), item.FontSize, item.Color, item.Bold);
@@ -318,15 +479,35 @@ public sealed partial class MfdPanelWindow : Window
                 _canvas.Children.Add(label);
                 _canvas.Children.Add(value);
                 Bind(value, item.Binding);
+                if (item.Type == "gauge")
+                {
+                    var gauge = new VitalGauge(BrushFrom(item.Color), BrushFrom("line"), item.AnimateMs)
+                    {
+                        Width = item.Width > 0 ? item.Width : 132,
+                        Height = item.Height > 0 ? item.Height : 112,
+                        IsHitTestVisible = false,
+                    };
+                    Canvas.SetLeft(gauge, item.X);
+                    Canvas.SetTop(gauge, item.Y + 23);
+                    label.Width = value.Width = gauge.Width;
+                    label.TextAlignment = value.TextAlignment = TextAlignment.Center;
+                    Canvas.SetTop(value, item.Y + 23 + (gauge.Height - item.FontSize * 1.2) / 2);
+                    gauge.SetReading(_snapshot?.VitalPercent(item.Binding), allowAnimation: _remoteView is null);
+                    _canvas.Children.Insert(_canvas.Children.IndexOf(value), gauge);
+                    _vitalGauges.Add((gauge, item.Binding));
+                }
                 continue;
             }
 
             var text = MakeText(Resolve(item.Binding, item.Value), item.FontSize, item.Color, item.Bold);
             if (item.Width > 0) text.Width = item.Width;
             if (item.Height > 0) text.TextWrapping = TextWrapping.Wrap;
-            Canvas.SetLeft(text, item.X);
-            Canvas.SetTop(text, item.Y);
-            _canvas.Children.Add(text);
+            FrameworkElement content = item.Binding == "fleetlink.telemetry"
+                ? new ScrollViewer { Width = item.Width, Height = item.Height, Content = text }
+                : text;
+            Canvas.SetLeft(content, item.X);
+            Canvas.SetTop(content, item.Y);
+            _canvas.Children.Add(content);
             Bind(text, item.Binding);
         }
     }
@@ -351,12 +532,40 @@ public sealed partial class MfdPanelWindow : Window
         string.IsNullOrWhiteSpace(binding) ? fallback : binding switch
         {
             "fleetlink.roster" => _fleetRoster,
+            "fleetlink.discoveryStatus" => JoinFleet is not null && _fleets.Any(fleet => fleet.MembershipAction is not null) ? "" : _fleetRoster,
+            "fleetlink.order" when JoinFleet is null => "",
+            "fleetlink.name" => _joinedFleet?.Name.ReplaceLineEndings(" ") ?? "FLEET INFORMATION",
+            "fleetlink.telemetry" => FormatFleetTelemetry(),
+            "fleetlink.squad" => _joinedFleet?.SquadName?.ReplaceLineEndings(" ") ?? "",
+            "fleetlink.sharingNotice" => _joinedFleet?.SharingRequirementNotice ?? "",
+            "fleetlink.ordersTitle" => JoinFleet is null ? "" : "ORDERS",
+            "fleetlink.order" => _joinedFleet?.Order?.Text ?? "No fleet order",
+            "fleetlink.orderStatus" => _joinedFleet?.Order?.AcknowledgedAt is not null ? "Acknowledged" : "",
             _ => _snapshot?.GetValue(binding) ?? "—"
         };
 
+    private string FormatFleetTelemetry()
+    {
+        if (_joinedFleet is not { Telemetry.Count: > 0 } fleet) return "No fleet telemetry available";
+        return string.Join("\n", fleet.Telemetry.Select(member =>
+        {
+            var ship = ShipCatalog.Find(member.Ship)?.Name ?? member.Ship;
+            var details = new[] { member.Name.ReplaceLineEndings(" "), ship?.ReplaceLineEndings(" "),
+                member.Speed is double speed ? $"{speed:0} m/s" : null,
+                member.Heading is double heading ? $"{heading:000}°" : null,
+                member.Health is double health ? $"HP {health:P0}" : null };
+            return string.Join(" · ", details.OfType<string>());
+        }));
+    }
+
+    private void UpdateShieldRing(ShieldRing ring) => ring.SetLevel(_snapshot?.ShieldPercent,
+        _snapshot?.GetValue("ship.shieldLayout") == "quadrant", allowAnimation: _remoteView is null);
+
     private void UpdateBindings()
     {
-        foreach (var ring in _shieldRings) ring.SetLevel(_snapshot?.ShieldPercent);
+        foreach (var ring in _shieldRings) UpdateShieldRing(ring);
+        foreach (var (gauge, binding) in _vitalGauges)
+            gauge.SetReading(_snapshot?.VitalPercent(binding), allowAnimation: _remoteView is null);
         foreach (var view in _shipViews) view.SetShip(_snapshot?.ShipClass);
         foreach (var (text, binding) in _boundText)
             text.Text = Resolve(binding, "—");
