@@ -20,7 +20,6 @@
       <rule x="52" y="408" width="664" height="2" color="line" />
       <text bind="fleetlink.ordersTitle" x="52" y="431" fontSize="18" bold="true" color="muted" />
       <text bind="fleetlink.order" x="52" y="470" width="664" height="172" fontSize="20" />
-      <text bind="fleetlink.orderStatus" x="52" y="653" width="320" fontSize="18" color="accent" />
       <fleetAction bind="fleetlink.ack" x="52" y="642" width="260" height="44" fontSize="20" />
       <fleetAction bind="fleetlink.leave" x="536" y="642" width="180" height="44" fontSize="20" />
     </page>

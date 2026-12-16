@@ -166,7 +166,7 @@ public sealed partial class MfdPanelWindow : Window
         var joined = joinedFleet is not null || remoteJoined;
         var membershipChanged = _fleetJoined != joined;
         var sameJoinedActions = _joinedFleet is { } previous && joinedFleet is not null &&
-            previous.Id == joinedFleet.Id && previous.Order == joinedFleet.Order;
+            previous.Id == joinedFleet.Id && NextOrder(previous)?.Id == NextOrder(joinedFleet)?.Id;
         var changed = !_fleets.Select(fleet => (fleet.Id, fleet.Name, fleet.MembershipAction, fleet.MembershipLabel))
             .SequenceEqual(fleets.Select(fleet => (fleet.Id, fleet.Name, fleet.MembershipAction, fleet.MembershipLabel)))
             || _joinedFleet != joinedFleet;
@@ -220,8 +220,8 @@ public sealed partial class MfdPanelWindow : Window
     private (string Label, Func<Task> Execute)? GetFleetAction(string binding)
     {
         if (binding == "fleetlink.ack" && AcknowledgeOrder is { } acknowledge &&
-            _joinedFleet is { Order: { AcknowledgedAt: null } order } ordered)
-            return ("Acknowledge order", () => acknowledge(ordered.Id, order.Id));
+            _joinedFleet is { } ordered && NextOrder(ordered) is { } order)
+            return ($"Acknowledge {order.Scope} order", () => acknowledge(ordered.Id, order.Id));
         if (binding == "fleetlink.leave" && JoinFleet is { } leave && _joinedFleet is { } joined)
             return ("Leave fleet", () => leave(joined.Id));
 
@@ -503,7 +503,7 @@ public sealed partial class MfdPanelWindow : Window
             if (item.Width > 0) text.Width = item.Width;
             if (item.Height > 0) text.TextWrapping = TextWrapping.Wrap;
             if (IsFleetReadings(item.Binding)) RenderFleetReadings(text, item.Binding);
-            FrameworkElement content = IsFleetReadings(item.Binding)
+            FrameworkElement content = IsFleetReadings(item.Binding) || (item.Binding == "fleetlink.order" && item.Height > 0)
                 ? new ScrollViewer { Width = item.Width, Height = item.Height, Content = text }
                 : text;
             Canvas.SetLeft(content, item.X);
@@ -534,17 +534,35 @@ public sealed partial class MfdPanelWindow : Window
         {
             "fleetlink.roster" => _fleetRoster,
             "fleetlink.discoveryStatus" => JoinFleet is not null && _fleets.Any(fleet => fleet.MembershipAction is not null) ? "" : _fleetRoster,
-            "fleetlink.order" when JoinFleet is null => "",
             "fleetlink.name" => _joinedFleet?.Name.ReplaceLineEndings(" ") ?? "FLEET INFORMATION",
             "fleetlink.telemetry" or "fleetlink.vipTelemetry" => "",
             "fleetlink.vipTitle" => _joinedFleet?.Telemetry.Any(member => member.IsVip) == true ? "FLEET VIPs" : "",
             "fleetlink.squad" => _joinedFleet?.SquadName?.ReplaceLineEndings(" ") ?? "",
             "fleetlink.sharingNotice" => _joinedFleet?.SharingRequirementNotice ?? (_joinedFleet?.IsVip == true ? "VIP · Your shared telemetry is visible to this fleet" : ""),
-            "fleetlink.ordersTitle" => JoinFleet is null ? "" : "ORDERS",
-            "fleetlink.order" => _joinedFleet?.Order?.Text ?? "No fleet order",
-            "fleetlink.orderStatus" => _joinedFleet?.Order?.AcknowledgedAt is not null ? "Acknowledged" : "",
+            "fleetlink.ordersTitle" => "ORDERS",
+            "fleetlink.order" => FormatFleetOrders(_joinedFleet),
             _ => _snapshot?.GetValue(binding) ?? "—"
         };
+
+    private static IEnumerable<FleetOrder> FleetOrders(DiscoverableFleet? fleet) =>
+        (fleet is { Orders.Count: > 0 } ? fleet.Orders : fleet?.Order is { } legacy ? [legacy] : Array.Empty<FleetOrder>())
+        .OrderBy(order => order.Scope switch { "fleet" => 0, "squad" => 1, _ => 2 })
+        .ThenByDescending(order => order.IssuedAt);
+
+    private static FleetOrder? NextOrder(DiscoverableFleet? fleet) =>
+        FleetOrders(fleet).FirstOrDefault(order => order.CanAcknowledge);
+
+    private static string FormatFleetOrders(DiscoverableFleet? fleet)
+    {
+        var lines = FleetOrders(fleet).Select(order =>
+        {
+            var label = order.Scope switch { "fleet" => "Fleet", "squad" => "Squad", _ => "Individual" };
+            var status = order.AcknowledgedAt.HasValue ? " · Acknowledged"
+                : order.CanAcknowledge ? " · Acknowledgement requested" : "";
+            return $"{label} · {order.Text}{status}";
+        }).ToArray();
+        return lines.Length == 0 ? "No active orders" : string.Join(Environment.NewLine + Environment.NewLine, lines);
+    }
 
     private static bool IsFleetReadings(string binding) => binding is "fleetlink.telemetry" or "fleetlink.vipTelemetry";
 
