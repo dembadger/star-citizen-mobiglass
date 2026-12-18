@@ -19,9 +19,10 @@ public sealed class TelemetryClient : IDisposable
     public event Action<TelemetrySnapshot>? SnapshotReceived;
 
     public TelemetryClient(string address = TelemetryConnection.DefaultAddress,
-        Func<CancellationToken, ValueTask<TelemetryStreamCall>>? prepareStream = null)
+        Func<CancellationToken, ValueTask<TelemetryStreamCall>>? prepareStream = null,
+        TelemetryPassphraseSession? passphrases = null)
     {
-        _connection = new TelemetryConnection(address, prepareStream);
+        _connection = new TelemetryConnection(address, prepareStream, passphrases);
         _connection.StatusChanged += status => StatusChanged?.Invoke(status);
         _connection.StreamEnded += ClearLatestFrame;
     }
