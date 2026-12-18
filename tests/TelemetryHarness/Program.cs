@@ -17,11 +17,13 @@ if (args.Contains("--probe-full-schema", StringComparer.OrdinalIgnoreCase))
     {
         var sample = await ready.Task.WaitAsync(deadline.Token);
         if (sample.MasterMode != "SCM" || sample.AmbientRadiationRate != 0.25f || sample.Pressure != 0.75f ||
-            sample.Gravity != 0.4f || sample.IntoxicationLevel != 2 || sample.HeartRate != "92 bpm")
+            sample.Gravity != 0.4f || sample.IntoxicationLevel != 2 || sample.HeartRate != "92 bpm" ||
+            sample.ShieldPercent != 75 || sample.QuantumFuel != "75%")
             throw new InvalidOperationException("MobiGlass did not decode the expected full-schema simulator readings.");
         await using var frames = FleetLink.Telemetry.TelemetryDecoder.DecodeFrames(
             client.WatchRawFramesAsync(deadline.Token), deadline.Token).GetAsyncEnumerator(deadline.Token);
-        if (!await frames.MoveNextAsync() || frames.Current.Vehicle?.State?.Shields?.Faces.Count != 4 ||
+        if (!await frames.MoveNextAsync() || frames.Current.Vehicle?.State?.Shields?.Faces is not { } faces ||
+            !faces.SequenceEqual(new[] { 0.25f, 0.5f, 0.75f, 1f }) ||
             frames.Current.Weapons?.Weapons.Count is not > 0 || frames.Current.Turret is null ||
             frames.Current.ForceFeedback?.Angular?.X is null)
             throw new InvalidOperationException("MobiGlass lost fields in the full-schema payload.");
@@ -463,12 +465,19 @@ internal static class SelfTest
                         var indicatorFrame = shipFrame.Clone();
                         foreach (int percent in new[] { 0, 25, 75, 100 })
                         {
-                            indicatorFrame.Vehicle.State.Shields.Level = percent;
+                            indicatorFrame.Vehicle.State.Shields.Level = percent / 100f;
                             var update = TelemetrySnapshot.From(indicatorFrame);
                             window.ApplySnapshot(update);
                             Require(update.ShieldPercent == percent && update.Shields == $"{percent}%" &&
                                 ActiveTab() == "SELF STATUS", "Shield charge should update on the active systems page.");
                         }
+                        Require(TelemetrySnapshot.From(indicatorFrame).QuantumFuel == "67%", "Quantum fuel ratios should display as percentages.");
+                        indicatorFrame.Actor.Vitals.IntoxicationLevel = 3;
+                        indicatorFrame.Actor.Vitals.Pressure = 1;
+                        var documentedVitals = TelemetrySnapshot.From(indicatorFrame);
+                        Require(documentedVitals.VitalPercent("player.intoxication") == 100 &&
+                            documentedVitals.GetValue("environment.pressure") == "1013 hPa",
+                            "Documented intoxication and pressure values should display with the correct range and units.");
                         indicatorFrame.Vehicle.State.Shields = null;
                         Require(TelemetrySnapshot.From(indicatorFrame).ShieldPercent == null, "Missing shields must remain unknown.");
                         Require(ShipCatalog.Find(fixtureClass.ToUpperInvariant())?.Name == "After-build ship", "External catalog entry missing.");
