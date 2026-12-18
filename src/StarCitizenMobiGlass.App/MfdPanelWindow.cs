@@ -166,7 +166,7 @@ public sealed partial class MfdPanelWindow : Window
         var joined = joinedFleet is not null || remoteJoined;
         var membershipChanged = _fleetJoined != joined;
         var sameJoinedActions = _joinedFleet is { } previous && joinedFleet is not null &&
-            previous.Id == joinedFleet.Id && previous.Order == joinedFleet.Order;
+            previous.Id == joinedFleet.Id && NextOrder(previous)?.Id == NextOrder(joinedFleet)?.Id;
         var changed = !_fleets.Select(fleet => (fleet.Id, fleet.Name, fleet.MembershipAction, fleet.MembershipLabel))
             .SequenceEqual(fleets.Select(fleet => (fleet.Id, fleet.Name, fleet.MembershipAction, fleet.MembershipLabel)))
             || _joinedFleet != joinedFleet;
@@ -220,8 +220,8 @@ public sealed partial class MfdPanelWindow : Window
     private (string Label, Func<Task> Execute)? GetFleetAction(string binding)
     {
         if (binding == "fleetlink.ack" && AcknowledgeOrder is { } acknowledge &&
-            _joinedFleet is { Order: { AcknowledgedAt: null } order } ordered)
-            return ("Acknowledge order", () => acknowledge(ordered.Id, order.Id));
+            _joinedFleet is { } ordered && NextOrder(ordered) is { } order)
+            return ($"Acknowledge {order.Scope} order", () => acknowledge(ordered.Id, order.Id));
         if (binding == "fleetlink.leave" && JoinFleet is { } leave && _joinedFleet is { } joined)
             return ("Leave fleet", () => leave(joined.Id));
 
@@ -502,7 +502,8 @@ public sealed partial class MfdPanelWindow : Window
             var text = MakeText(Resolve(item.Binding, item.Value), item.FontSize, item.Color, item.Bold);
             if (item.Width > 0) text.Width = item.Width;
             if (item.Height > 0) text.TextWrapping = TextWrapping.Wrap;
-            FrameworkElement content = item.Binding == "fleetlink.telemetry"
+            if (IsFleetReadings(item.Binding)) RenderFleetReadings(text, item.Binding);
+            FrameworkElement content = IsFleetReadings(item.Binding) || (item.Binding == "fleetlink.order" && item.Height > 0)
                 ? new ScrollViewer { Width = item.Width, Height = item.Height, Content = text }
                 : text;
             Canvas.SetLeft(content, item.X);
@@ -533,29 +534,61 @@ public sealed partial class MfdPanelWindow : Window
         {
             "fleetlink.roster" => _fleetRoster,
             "fleetlink.discoveryStatus" => JoinFleet is not null && _fleets.Any(fleet => fleet.MembershipAction is not null) ? "" : _fleetRoster,
-            "fleetlink.order" when JoinFleet is null => "",
             "fleetlink.name" => _joinedFleet?.Name.ReplaceLineEndings(" ") ?? "FLEET INFORMATION",
-            "fleetlink.telemetry" => FormatFleetTelemetry(),
+            "fleetlink.telemetry" or "fleetlink.vipTelemetry" => "",
+            "fleetlink.vipTitle" => _joinedFleet?.Telemetry.Any(member => member.IsVip) == true ? "FLEET VIPs" : "",
             "fleetlink.squad" => _joinedFleet?.SquadName?.ReplaceLineEndings(" ") ?? "",
-            "fleetlink.sharingNotice" => _joinedFleet?.SharingRequirementNotice ?? "",
-            "fleetlink.ordersTitle" => JoinFleet is null ? "" : "ORDERS",
-            "fleetlink.order" => _joinedFleet?.Order?.Text ?? "No fleet order",
-            "fleetlink.orderStatus" => _joinedFleet?.Order?.AcknowledgedAt is not null ? "Acknowledged" : "",
+            "fleetlink.sharingNotice" => _joinedFleet?.SharingRequirementNotice ?? (_joinedFleet?.IsVip == true ? "VIP · Your shared telemetry is visible to this fleet" : ""),
+            "fleetlink.ordersTitle" => "ORDERS",
+            "fleetlink.order" => FormatFleetOrders(_joinedFleet),
             _ => _snapshot?.GetValue(binding) ?? "—"
         };
 
-    private string FormatFleetTelemetry()
+    private static IEnumerable<FleetOrder> FleetOrders(DiscoverableFleet? fleet) =>
+        (fleet is { Orders.Count: > 0 } ? fleet.Orders : fleet?.Order is { } legacy ? [legacy] : Array.Empty<FleetOrder>())
+        .OrderBy(order => order.Scope switch { "fleet" => 0, "squad" => 1, _ => 2 })
+        .ThenByDescending(order => order.IssuedAt);
+
+    private static FleetOrder? NextOrder(DiscoverableFleet? fleet) =>
+        FleetOrders(fleet).FirstOrDefault(order => order.CanAcknowledge);
+
+    private static string FormatFleetOrders(DiscoverableFleet? fleet)
     {
-        if (_joinedFleet is not { Telemetry.Count: > 0 } fleet) return "No fleet telemetry available";
-        return string.Join("\n", fleet.Telemetry.Select(member =>
+        var lines = FleetOrders(fleet).Select(order =>
         {
-            var ship = ShipCatalog.Find(member.Ship)?.Name ?? member.Ship;
-            var details = new[] { member.Name.ReplaceLineEndings(" "), ship?.ReplaceLineEndings(" "),
-                member.Speed is double speed ? $"{speed:0} m/s" : null,
-                member.Heading is double heading ? $"{heading:000}°" : null,
-                member.Health is double health ? $"HP {health:P0}" : null };
-            return string.Join(" · ", details.OfType<string>());
-        }));
+            var label = order.Scope switch { "fleet" => "Fleet", "squad" => "Squad", _ => "Individual" };
+            var status = order.AcknowledgedAt.HasValue ? " · Acknowledged"
+                : order.CanAcknowledge ? " · Acknowledgement requested" : "";
+            return $"{label} · {order.Text}{status}";
+        }).ToArray();
+        return lines.Length == 0 ? "No active orders" : string.Join(Environment.NewLine + Environment.NewLine, lines);
+    }
+
+    private static bool IsFleetReadings(string binding) => binding is "fleetlink.telemetry" or "fleetlink.vipTelemetry";
+
+    private void RenderFleetReadings(TextBlock text, string binding)
+    {
+        var vip = binding == "fleetlink.vipTelemetry";
+        var rows = _joinedFleet?.Telemetry.Where(member => member.IsVip == vip).ToArray() ?? [];
+        text.Inlines.Clear();
+        if (rows.Length == 0)
+        {
+            if (!vip) text.Text = "No squad telemetry available";
+            return;
+        }
+
+        foreach (var row in rows)
+        {
+            if (text.Inlines.Count > 0) text.Inlines.Add(new System.Windows.Documents.LineBreak());
+            var run = new System.Windows.Documents.Run(row.Format(ShipCatalog.Find(row.Ship)?.Name));
+            if (row.IsCritical)
+            {
+                run.Background = BrushFrom("#67242B");
+                run.Foreground = BrushFrom("#FFD2CF");
+                run.FontWeight = FontWeights.SemiBold;
+            }
+            text.Inlines.Add(run);
+        }
     }
 
     private void UpdateShieldRing(ShieldRing ring) => ring.SetLevel(_snapshot?.ShieldPercent,
@@ -568,7 +601,10 @@ public sealed partial class MfdPanelWindow : Window
             gauge.SetReading(_snapshot?.VitalPercent(binding), allowAnimation: _remoteView is null);
         foreach (var view in _shipViews) view.SetShip(_snapshot?.ShipClass);
         foreach (var (text, binding) in _boundText)
-            text.Text = Resolve(binding, "—");
+        {
+            if (IsFleetReadings(binding)) RenderFleetReadings(text, binding);
+            else text.Text = Resolve(binding, "—");
+        }
     }
 
     private void PositionOnDisplay()
