@@ -131,7 +131,7 @@ public sealed record TelemetrySnapshot(
         "environment.externalTemperature" when ExternalTemperatureC is float c => Math.Clamp((c + 100) / 2, 0, 100),
         "player.bodyTemperature" => ScaleDial(BodyTemperatureC, 25, 45),
         "player.heartRate" => ScaleDial(HeartRateBpm, 0, 200),
-        "player.intoxication" => ScaleDial(IntoxicationLevel, 0, 5),
+        "player.intoxication" => ScaleDial(IntoxicationLevel, 0, 3),
         "environment.radiation" => ScaleDial(AmbientRadiationRate, 0, 1),
         "environment.pressure" => ScaleDial(Pressure, 0, 2),
         "environment.gravity" => ScaleDial(Gravity, 0, 2),
@@ -166,8 +166,8 @@ public sealed record TelemetrySnapshot(
         "player.heartRate" => HeartRate,
         "player.intoxication" => IntoxicationLevel is int level ? $"{level}" : "—",
         "environment.radiation" => ReadingText(AmbientRadiationRate),
-        "environment.pressure" => ReadingText(Pressure),
-        "environment.gravity" => ReadingText(Gravity),
+        "environment.pressure" => Pressure is float atmospheres ? $"{atmospheres * 1013.25:0} hPa" : "—",
+        "environment.gravity" => ReadingText(Gravity, " G"),
         "environment.externalTemperature" => ExternalTemperature,
         "environment.atmosphere" => Environment,
         "ship.name" => DisplayShipName,
@@ -201,8 +201,9 @@ public sealed record TelemetrySnapshot(
         var vehicle = message.Vehicle?.State;
         var flightState = vehicle?.Flight?.State;
         var instruments = vehicle?.Flight?.Instruments;
-        float? shield = vehicle?.Shields?.Level;
-        if (shield is not (>= 0 and <= 100)) shield = null;
+        var shield = RatioPercent(vehicle?.Shields?.Level);
+        var quantumFuel = RatioPercent(instruments?.HasQuantumFuel == true ? instruments.QuantumFuel : null);
+        var hydrogenFuel = RatioPercent(instruments?.HasHydrogenFuel == true ? instruments.HydrogenFuel : null);
 
         return new TelemetrySnapshot(
             actorState?.Locomotion.ToString() ?? "—",
@@ -219,9 +220,8 @@ public sealed record TelemetrySnapshot(
             instruments is null || !instruments.HasHeading ? "—" : $"{instruments.Heading:0}°",
             AltitudeText(instruments is not null && instruments.HasAltitude ? instruments.Altitude : null),
             AltitudeText(instruments is not null && instruments.HasRadarAltitude ? instruments.RadarAltitude : null),
-            instruments is null || !instruments.HasQuantumFuel ? "—" : $"{instruments.QuantumFuel:0.#}%",
-            instruments?.HasHydrogenFuel == true && instruments.HydrogenFuel is >= 0 and <= 1
-                ? $"{instruments.HydrogenFuel * 100:0}%" : "—",
+            quantumFuel.HasValue ? $"{quantumFuel:0.#}%" : "—",
+            hydrogenFuel.HasValue ? $"{hydrogenFuel:0}%" : "—",
             shield.HasValue ? $"{shield:0.#}%" : "—",
             (vehicle?.MasterMode?.Mode ?? LegacyMasterMode(vehicle?.Annunciators)) switch
             {
@@ -282,7 +282,10 @@ public sealed record TelemetrySnapshot(
     private static float? PresentReading(bool present, float? value) =>
         present && value is float reading && float.IsFinite(reading) ? reading : null;
 
-    private static string ReadingText(float? value) => value is float reading ? $"{reading:G4}" : "—";
+    private static string ReadingText(float? value, string unit = "") =>
+        value is float reading ? $"{reading:G4}{unit}" : "—";
+
+    private static float? RatioPercent(float? ratio) => ratio is >= 0 and <= 1 ? ratio * 100 : null;
 
     private static string GaugeText(Gauge? gauge) => GaugePercent(gauge) is float value ? $"{value:0}%" : "—";
 
