@@ -267,6 +267,7 @@ internal static class SelfTest
                 var monitor = new DisplayInfo("test", "", "Landscape", System.Windows.Visibility.Hidden,
                     -1920, 0, 1920, 1080, false);
                 var mfd = monitor with { Width = 768, Height = 1024 };
+                VerifyFleetViewPaging(monitor);
                 Require(!PanelPlacement.DefaultFullscreen(monitor, null), "Desktop monitors should float by default.");
                 Require(PanelPlacement.DefaultFullscreen(mfd, null), "The portrait MFD should fill its display.");
                 var left = PanelPlacement.Resolve(monitor, null, false, 0, 2);
@@ -670,6 +671,43 @@ internal static class SelfTest
             Require(template.States.Any(state => state.When == "eva"), $"{name} must define an EVA state.");
             Require(template.States.All(state => state.Pages.Count > 0), $"{name} states must contain pages.");
         }
+    }
+
+    private static void VerifyFleetViewPaging(DisplayInfo display)
+    {
+        var template = LayoutCatalog.Discover().Resolve("default").Resolve("fleet-view");
+        var window = new MfdPanelWindow(template, display, 0, false);
+        try
+        {
+            window.JoinFleet = _ => Task.CompletedTask;
+            var upcoming = Enumerable.Range(1, 20).Select(index => new FleetLink.Contracts.DiscoverableFleet($"fleet-{index}", $"Fleet {index}")
+                { Membership = "none", FleetTelemetryAvailable = true }).ToArray();
+            window.SetFleetPanel(upcoming, template);
+            window.ApplySnapshot(TelemetrySnapshot.From(SyntheticScenarios.Frames()[0]));
+            Require(!Elements(window).OfType<System.Windows.Controls.ScrollViewer>().Any(), "Fleet discovery must paginate without scrollbars.");
+            var next = Elements(window).OfType<System.Windows.Controls.Button>().Single(button => Equals(button.Content, "Next"));
+            next.RaiseEvent(new System.Windows.RoutedEventArgs(System.Windows.Controls.Primitives.ButtonBase.ClickEvent));
+            Require(Elements(window).OfType<System.Windows.Controls.TextBlock>().Any(text => text.Text.Contains("Fleet 20")),
+                "Discovery paging must make fleets beyond the first screen reachable.");
+
+            var joined = upcoming[0] with
+            {
+                Membership = "joined",
+                Telemetry = Enumerable.Range(1, 16)
+                    .Select(index => new FleetLink.Contracts.FleetMemberTelemetry($"Pilot {index}", null, null, null)).ToArray(),
+            };
+            window.SetFleetPanel([joined], template, joined);
+            Require(!Elements(window).OfType<System.Windows.Controls.ScrollViewer>().Any(), "Fleet telemetry must paginate without scrollbars.");
+            next = Elements(window).OfType<System.Windows.Controls.Button>().Single(button => Equals(button.Content, "Next"));
+            next.RaiseEvent(new System.Windows.RoutedEventArgs(System.Windows.Controls.Primitives.ButtonBase.ClickEvent));
+            Require(Elements(window).OfType<System.Windows.Controls.TextBlock>().Any(text => text.Text.Contains("Pilot 16")),
+                "Squad telemetry paging must keep later members reachable.");
+        }
+        finally { window.Close(); }
+
+        static IEnumerable<System.Windows.DependencyObject> Elements(System.Windows.DependencyObject node) =>
+            System.Windows.LogicalTreeHelper.GetChildren(node).OfType<System.Windows.DependencyObject>()
+                .SelectMany(child => new[] { child }.Concat(Elements(child)));
     }
 
     private static void Require(bool condition, string message)

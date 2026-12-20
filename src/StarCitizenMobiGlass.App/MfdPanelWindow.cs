@@ -23,6 +23,8 @@ public sealed partial class MfdPanelWindow : Window
     private bool _fleetJoined;
     private string? _selectedFleetId;
     private readonly Dictionary<string, System.Windows.Controls.Button> _fleetButtons = new();
+    private readonly Dictionary<string, int> _fleetPages = new();
+    private readonly List<(StackPanel Panel, PanelElement Element)> _fleetTextPanels = [];
     internal Func<string, Task>? JoinFleet { get; set; }
     internal Func<string, string, Task>? AcknowledgeOrder { get; set; }
     private readonly DisplayInfo _display;
@@ -165,6 +167,7 @@ public sealed partial class MfdPanelWindow : Window
         var template = breakIn ?? _standardTemplate;
         var joined = joinedFleet is not null || remoteJoined;
         var membershipChanged = _fleetJoined != joined;
+        var previousFleetId = _joinedFleet?.Id;
         var sameJoinedActions = _joinedFleet is { } previous && joinedFleet is not null &&
             previous.Id == joinedFleet.Id && NextOrder(previous)?.Id == NextOrder(joinedFleet)?.Id;
         var changed = !_fleets.Select(fleet => (fleet.Id, fleet.Name, fleet.MembershipAction, fleet.MembershipLabel))
@@ -173,6 +176,7 @@ public sealed partial class MfdPanelWindow : Window
         _fleets = fleets;
         _joinedFleet = joinedFleet;
         _fleetJoined = joined;
+        if (membershipChanged || previousFleetId != joinedFleet?.Id) _fleetPages.Clear();
         if (_template != template)
         {
             _template = template;
@@ -188,7 +192,11 @@ public sealed partial class MfdPanelWindow : Window
         }
         else if (changed && _page?.Elements.Any(item => item.Binding.StartsWith("fleetlink.", StringComparison.Ordinal)) == true)
         {
-            if (sameJoinedActions && _state?.When == "fleet-joined") UpdateBindings();
+            if (sameJoinedActions && _state?.When == "fleet-joined")
+            {
+                UpdateBindings();
+                foreach (var (panel, element) in _fleetTextPanels) RenderFleetTextPanel(panel, element);
+            }
             else RenderPage();
         }
     }
@@ -200,20 +208,30 @@ public sealed partial class MfdPanelWindow : Window
         if (available.Count == 0) return;
         var index = available.FindIndex(fleet => fleet.Id == _selectedFleetId);
         if (action == TabAction.FleetNext)
-            SelectFleet(available[(index + 1) % available.Count].Id, scroll: true);
+            SelectFleet(available[(index + 1) % available.Count].Id, reveal: true);
         else
             await join(available[Math.Max(0, index)].Id);
     }
 
-    private void SelectFleet(string? fleetId, bool scroll = false)
+    private void SelectFleet(string? fleetId, bool reveal = false)
     {
         _selectedFleetId = fleetId;
+        if (reveal && fleetId is not null && !_fleetButtons.ContainsKey(fleetId) &&
+            _page?.Elements.FirstOrDefault(item => item.Binding == "fleetlink.actions") is { } list)
+        {
+            var actions = FleetActionRows();
+            var index = Array.FindIndex(actions, row => row.Id == fleetId);
+            if (index >= 0)
+            {
+                _fleetPages[list.Binding] = index / FleetPageSize(list.Height, 44, actions.Length);
+                RenderPage();
+            }
+        }
         foreach (var (id, button) in _fleetButtons)
         {
             bool selected = id == fleetId;
             button.Background = BrushFrom(selected ? "accent" : "surface");
             button.Foreground = BrushFrom(selected ? "onAccent" : "text");
-            if (selected && scroll) button.BringIntoView();
         }
     }
 
@@ -358,6 +376,7 @@ public sealed partial class MfdPanelWindow : Window
     {
         _canvas.Children.Clear();
         _boundText.Clear();
+        _fleetTextPanels.Clear();
         _fleetButtons.Clear();
         _shipViews.Clear();
         _shieldRings.Clear();
@@ -368,34 +387,31 @@ public sealed partial class MfdPanelWindow : Window
         {
             if (item.Type == "fleetAction" && item.Binding == "fleetlink.actions")
             {
-                if (JoinFleet is not null && _fleets.Count > 0)
+                var actions = FleetActionRows();
+                if (actions.Length > 0)
                 {
-                    var buttons = new StackPanel();
-                    for (var row = 1; row <= _fleets.Count; row++)
+                    var buttons = PlaceFleetPanel(item);
+                    RenderFleetPages(buttons, item, actions.Length, 44, index =>
                     {
-                        if (GetFleetAction($"fleetlink.join.{row}") is not { } action) continue;
+                        var (fleetId, action) = actions[index];
                         var button = new System.Windows.Controls.Button
                         {
-                            Content = action.Label, MinHeight = 40, FontSize = item.FontSize,
-                            Margin = new Thickness(0, 0, 0, 6),
+                            Content = new TextBlock { Text = action.Label, FontSize = item.FontSize,
+                                TextTrimming = TextTrimming.CharacterEllipsis, MaxWidth = Math.Max(1, item.Width - 24) }, Height = 40,
+                            Margin = new Thickness(0, 0, 0, 4), ToolTip = action.Label,
                             Background = BrushFrom("surface"), Foreground = BrushFrom("text")
                         };
-                        string fleetId = _fleets[row - 1].Id;
                         _fleetButtons.Add(fleetId, button);
                         button.Click += async (_, _) =>
                         {
                             SelectFleet(fleetId);
                             await action.Execute();
                         };
-                        buttons.Children.Add(button);
-                    }
+                        return button;
+                    });
                     if (!_fleets.Any(fleet => fleet.Id == _selectedFleetId && fleet.Membership == "none"))
                         _selectedFleetId = _fleets.FirstOrDefault(fleet => fleet.Membership == "none")?.Id;
                     SelectFleet(_selectedFleetId);
-                    var list = new ScrollViewer { Content = buttons, Width = item.Width, Height = item.Height };
-                    Canvas.SetLeft(list, item.X);
-                    Canvas.SetTop(list, item.Y);
-                    _canvas.Children.Add(list);
                 }
                 continue;
             }
@@ -499,17 +515,76 @@ public sealed partial class MfdPanelWindow : Window
                 continue;
             }
 
+            if (item.Height > 0 && (IsFleetReadings(item.Binding) || item.Binding == "fleetlink.order"))
+            {
+                var panel = PlaceFleetPanel(item);
+                _fleetTextPanels.Add((panel, item));
+                RenderFleetTextPanel(panel, item);
+                continue;
+            }
+
             var text = MakeText(Resolve(item.Binding, item.Value), item.FontSize, item.Color, item.Bold);
             if (item.Width > 0) text.Width = item.Width;
             if (item.Height > 0) text.TextWrapping = TextWrapping.Wrap;
             if (IsFleetReadings(item.Binding)) RenderFleetReadings(text, item.Binding);
-            FrameworkElement content = IsFleetReadings(item.Binding) || (item.Binding == "fleetlink.order" && item.Height > 0)
-                ? new ScrollViewer { Width = item.Width, Height = item.Height, Content = text }
-                : text;
-            Canvas.SetLeft(content, item.X);
-            Canvas.SetTop(content, item.Y);
-            _canvas.Children.Add(content);
+            Canvas.SetLeft(text, item.X);
+            Canvas.SetTop(text, item.Y);
+            _canvas.Children.Add(text);
             Bind(text, item.Binding);
+        }
+    }
+
+    private (string Id, (string Label, Func<Task> Execute) Action)[] FleetActionRows() =>
+        _fleets.Select((fleet, index) => (fleet.Id, Action: GetFleetAction($"fleetlink.join.{index + 1}")))
+            .Where(row => row.Action.HasValue).Select(row => (row.Id, row.Action!.Value)).ToArray();
+
+    private StackPanel PlaceFleetPanel(PanelElement item)
+    {
+        var panel = new StackPanel { Width = item.Width, Height = item.Height, ClipToBounds = true };
+        Canvas.SetLeft(panel, item.X);
+        Canvas.SetTop(panel, item.Y);
+        _canvas.Children.Add(panel);
+        return panel;
+    }
+
+    private const double FleetPagerHeight = 28;
+
+    private static int FleetPageSize(double height, double rowHeight, int count) =>
+        Math.Max(1, (int)((count * rowHeight <= height ? height : height - FleetPagerHeight) / rowHeight));
+
+    private void RenderFleetPages(StackPanel panel, PanelElement item, int count, double rowHeight, Func<int, FrameworkElement> makeRow)
+    {
+        panel.Children.Clear();
+        var size = FleetPageSize(item.Height, rowHeight, count);
+        var pages = Math.Max(1, (count + size - 1) / size);
+        var page = Math.Clamp(_fleetPages.GetValueOrDefault(item.Binding), 0, pages - 1);
+        _fleetPages[item.Binding] = page;
+        for (var index = page * size; index < Math.Min(count, (page + 1) * size); index++)
+            panel.Children.Add(makeRow(index));
+        if (pages == 1) return;
+
+        var pager = new StackPanel { Orientation = System.Windows.Controls.Orientation.Horizontal, Height = FleetPagerHeight };
+        AddPageButton("Previous", page - 1);
+        var countLabel = MakeText($"{page + 1} / {pages}", 13, "muted", false);
+        countLabel.Margin = new Thickness(8, 4, 8, 0);
+        pager.Children.Add(countLabel);
+        AddPageButton("Next", page + 1);
+        panel.Children.Add(pager);
+
+        void AddPageButton(string label, int destination)
+        {
+            var button = new System.Windows.Controls.Button
+            {
+                Content = label, IsEnabled = destination >= 0 && destination < pages,
+                Padding = new Thickness(8, 2, 8, 2), FontSize = 13,
+                Background = BrushFrom("surface"), Foreground = BrushFrom("text")
+            };
+            button.Click += (_, _) =>
+            {
+                _fleetPages[item.Binding] = destination;
+                RenderPage();
+            };
+            pager.Children.Add(button);
         }
     }
 
@@ -552,19 +627,45 @@ public sealed partial class MfdPanelWindow : Window
     private static FleetOrder? NextOrder(DiscoverableFleet? fleet) =>
         FleetOrders(fleet).FirstOrDefault(order => order.CanAcknowledge);
 
-    private static string FormatFleetOrders(DiscoverableFleet? fleet)
+    private static string FormatFleetOrder(FleetOrder order)
     {
-        var lines = FleetOrders(fleet).Select(order =>
-        {
-            var label = order.Scope switch { "fleet" => "Fleet", "squad" => "Squad", _ => "Individual" };
-            var status = order.AcknowledgedAt.HasValue ? " · Acknowledged"
-                : order.CanAcknowledge ? " · Acknowledgement requested" : "";
-            return $"{label} · {order.Text}{status}";
-        }).ToArray();
-        return lines.Length == 0 ? "No active orders" : string.Join(Environment.NewLine + Environment.NewLine, lines);
+        var label = order.Scope switch { "fleet" => "Fleet", "squad" => "Squad", _ => "Individual" };
+        var status = order.AcknowledgedAt.HasValue ? " · Acknowledged"
+            : order.CanAcknowledge ? " · Ack requested" : "";
+        return $"{label} · {order.Text.ReplaceLineEndings(" ")}{status}";
     }
 
+    private static string FormatFleetOrders(DiscoverableFleet? fleet) =>
+        fleet?.Orders.Count > 0 || fleet?.Order is not null
+            ? string.Join(Environment.NewLine, FleetOrders(fleet).Select(FormatFleetOrder)) : "No active orders";
+
     private static bool IsFleetReadings(string binding) => binding is "fleetlink.telemetry" or "fleetlink.vipTelemetry";
+
+    private void RenderFleetTextPanel(StackPanel panel, PanelElement item)
+    {
+        var vip = item.Binding == "fleetlink.vipTelemetry";
+        var rows = item.Binding == "fleetlink.order"
+            ? FleetOrders(_joinedFleet).Select(order => (Text: FormatFleetOrder(order), Critical: false)).ToArray()
+            : _joinedFleet?.Telemetry.Where(member => member.IsVip == vip)
+                .Select(member => (Text: member.Format(ShipCatalog.Find(member.Ship)?.Name).ReplaceLineEndings(" "),
+                    Critical: member.IsCritical)).ToArray() ?? [];
+        if (rows.Length == 0 && !vip)
+            rows = [(item.Binding == "fleetlink.order" ? "No active orders" : "No squad telemetry available", false)];
+
+        // Tighten dense pages a little, then paginate so type stays legible at MFD sizes.
+        var size = rows.Length * (item.FontSize + 7) > item.Height ? Math.Max(14, item.FontSize - 2) : item.FontSize;
+        var rowHeight = size + 7;
+        RenderFleetPages(panel, item, rows.Length, rowHeight, index =>
+        {
+            var (value, critical) = rows[index];
+            var row = MakeText(value, size, critical ? "#FFD2CF" : item.Color, critical || item.Bold);
+            row.Height = rowHeight;
+            row.Width = item.Width;
+            row.ToolTip = value;
+            if (critical) row.Background = BrushFrom("#67242B");
+            return row;
+        });
+    }
 
     private void RenderFleetReadings(TextBlock text, string binding)
     {
