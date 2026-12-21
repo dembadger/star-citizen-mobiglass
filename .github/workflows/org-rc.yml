@@ -22,7 +22,7 @@ jobs:
   package:
     runs-on: windows-latest
     env:
-      RC_VERSION: ${{ inputs.version || '0.1.0-rc.12' }}
+      RC_VERSION: ${{ inputs.version || '1.0.0-rc.1' }}
     steps:
       - uses: actions/checkout@v4
         with:
@@ -34,15 +34,15 @@ jobs:
       - name: Validate release candidate version
         shell: pwsh
         run: |
-          if ($env:RC_VERSION -cnotmatch '^(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)-rc\.[1-9][0-9]*$') { throw "Invalid RC version" }
+          if ($env:RC_VERSION -cnotmatch '^(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)(-rc\.[1-9][0-9]*)?$') { throw "Invalid RC version" }
       - run: dotnet run --project tests/TelemetryHarness/TelemetryHarness.csproj -c Release -- --self-test
       - run: dotnet publish src/StarCitizenMobiGlass.App/StarCitizenMobiGlass.App.csproj -c Release -r win-x64 --self-contained true -o publish -p:Version=$env:RC_VERSION
       - run: dotnet tool install --global vpk --version 1.2.161
-      - run: vpk pack --packId StarCitizenMobiGlass --packTitle 'Azimuth' --packAuthors 'SettWorx' --packVersion $env:RC_VERSION --packDir publish --mainExe StarCitizenMobiGlass.exe --channel org-rc --runtime win-x64 --icon src/StarCitizenMobiGlass.App/Assets/Companion.ico
+      - run: vpk pack --packId StarCitizenMobiGlass --packTitle 'Azimuth' --packAuthors 'SettWorx' --packVersion $env:RC_VERSION --packDir publish --mainExe StarCitizenMobiGlass.exe --channel org-rc --msi --instLocation PerMachine --runtime win-x64 --icon src/StarCitizenMobiGlass.App/Assets/Companion.ico
       - name: Package Azimuth Setup with settings migration
         shell: pwsh
         run: |
-          $setup = Get-ChildItem Releases/*-Setup.exe | Select-Object -First 1
+          $setup = Get-ChildItem Releases/*.msi | Select-Object -First 1
           dotnet publish tools/AzimuthSetup/AzimuthSetup.csproj -c Release -r win-x64 --self-contained true -p:DebugType=None "-p:Version=$env:RC_VERSION" "-p:VelopackSetupPath=$($setup.FullName)" -o installer
           if ($LASTEXITCODE -ne 0) { throw "Could not package Azimuth Setup" }
       - name: Verify Windows setup preserves existing app data
@@ -56,10 +56,11 @@ jobs:
           Set-Content $settings '{}'
           Set-Content $pairingMarker 'keep'
           $hash = (Get-FileHash $settings).Hash
-          $install = Start-Process $setup.FullName -ArgumentList '--silent' -PassThru
+          $installRoot = Join-Path $env:ProgramFiles 'SettWorx/Installer Smoke'
+          $install = Start-Process $setup.FullName -ArgumentList "--silent --installto `"$installRoot`"" -PassThru
           if (-not $install.WaitForExit(90000)) { throw "Azimuth Setup did not finish" }
           if ($install.ExitCode -ne 0) { throw "Azimuth Setup exited with code $($install.ExitCode)" }
-          if (-not (Test-Path (Join-Path $root 'current/StarCitizenMobiGlass.exe'))) { throw "Azimuth install missing" }
+          if (-not (Test-Path (Join-Path $installRoot 'current/StarCitizenMobiGlass.exe'))) { throw "Azimuth install missing" }
           $data = Join-Path $env:LOCALAPPDATA 'SettWorx/Azimuth'
           if ((Get-FileHash (Join-Path $data 'settings.json')).Hash -ne $hash -or
               (Get-Content (Join-Path $data 'FleetLink/install-smoke-marker')) -ne 'keep') { throw "Setup failed to migrate existing app data" }
@@ -103,5 +104,7 @@ jobs:
           if test -s "docs/releases/$RC_VERSION.md"; then
             notes=(--notes-file "docs/releases/$RC_VERSION.md")
           fi
-          gh release create "v$RC_VERSION" release/* --target "$GITHUB_SHA" --title "Azimuth $RC_VERSION" "${notes[@]}" --prerelease --draft
-          gh release edit "v$RC_VERSION" --draft=false --prerelease
+          release_kind=()
+          if [[ "$RC_VERSION" == *-rc.* ]]; then release_kind=(--prerelease); fi
+          gh release create "v$RC_VERSION" release/* --target "$GITHUB_SHA" --title "Azimuth $RC_VERSION" "${notes[@]}" "${release_kind[@]}" --draft
+          gh release edit "v$RC_VERSION" --draft=false
