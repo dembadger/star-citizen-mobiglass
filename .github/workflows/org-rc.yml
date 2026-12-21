@@ -37,6 +37,22 @@ jobs:
       - run: dotnet publish src/StarCitizenMobiGlass.App/StarCitizenMobiGlass.App.csproj -c Release -r win-x64 --self-contained true -o publish -p:Version=$env:RC_VERSION
       - run: dotnet tool install --global vpk --version 1.2.161
       - run: vpk pack --packId StarCitizenMobiGlass --packTitle 'Azimuth' --packAuthors 'SettWorx' --packVersion $env:RC_VERSION --packDir publish --mainExe StarCitizenMobiGlass.exe --channel org-rc --icon src/StarCitizenMobiGlass.App/Assets/Companion.ico
+      - name: Verify Windows setup preserves existing app data
+        shell: pwsh
+        run: |
+          $setup = Get-ChildItem Releases/*-Setup.exe | Select-Object -First 1
+          $root = Join-Path $env:LOCALAPPDATA 'StarCitizenMobiGlass'
+          $null = New-Item -ItemType Directory -Path (Join-Path $root 'FleetLink') -Force
+          $settings = Join-Path $root 'settings.json'
+          $pairingMarker = Join-Path $root 'FleetLink/install-smoke-marker'
+          Set-Content $settings '{}'
+          Set-Content $pairingMarker 'keep'
+          $hash = (Get-FileHash $settings).Hash
+          $install = Start-Process $setup.FullName -ArgumentList '--silent' -PassThru
+          if (-not $install.WaitForExit(90000)) { throw "Azimuth Setup did not finish" }
+          if ($install.ExitCode -ne 0) { throw "Azimuth Setup exited with code $($install.ExitCode)" }
+          if (-not (Test-Path (Join-Path $root 'current/StarCitizenMobiGlass.exe'))) { throw "Azimuth install missing" }
+          if ((Get-FileHash $settings).Hash -ne $hash -or (Get-Content $pairingMarker) -ne 'keep') { throw "Setup changed existing app data" }
       - uses: actions/upload-artifact@v4
         with:
           name: org-rc
