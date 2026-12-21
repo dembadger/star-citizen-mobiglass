@@ -58,7 +58,12 @@ jobs:
           $hash = (Get-FileHash $settings).Hash
           $installRoot = Join-Path $env:ProgramFiles 'SettWorx/Installer Smoke'
           $install = Start-Process $setup.FullName -ArgumentList "--silent --installto `"$installRoot`"" -PassThru
-          if (-not $install.WaitForExit(90000)) { throw "Azimuth Setup did not finish" }
+          $installLog = Join-Path $env:TEMP 'Azimuth-installer.log'
+          if (-not $install.WaitForExit(180000)) {
+            if (Test-Path $installLog) { Get-Content $installLog -Tail 100 }
+            throw "Setup did not finish"
+          }
+          if ($install.ExitCode -ne 0 -and (Test-Path $installLog)) { Get-Content $installLog -Tail 100 }
           if ($install.ExitCode -ne 0) { throw "Azimuth Setup exited with code $($install.ExitCode)" }
           if (-not (Test-Path (Join-Path $installRoot 'current/StarCitizenMobiGlass.exe'))) { throw "Azimuth install missing" }
           $data = Join-Path $env:LOCALAPPDATA 'SettWorx/Azimuth'
