@@ -49,6 +49,7 @@ jobs:
         shell: pwsh
         run: |
           $setup = Get-Item installer/AzimuthSetup.exe
+          Set-Content installer/fleetlink-org.json '{"websiteUrl":"https://org.example/","serverUrl":"https://api.org.example/"}'
           $root = Join-Path $env:LOCALAPPDATA 'StarCitizenMobiGlass'
           $null = New-Item -ItemType Directory -Path (Join-Path $root 'FleetLink') -Force
           $settings = Join-Path $root 'settings.json'
@@ -69,6 +70,8 @@ jobs:
           $data = Join-Path $env:LOCALAPPDATA 'SettWorx/Azimuth'
           if ((Get-FileHash (Join-Path $data 'settings.json')).Hash -ne $hash -or
               (Get-Content (Join-Path $data 'FleetLink/install-smoke-marker')) -ne 'keep') { throw "Setup failed to migrate existing app data" }
+          $profile = Get-Content (Join-Path $data 'FleetLink/fleetlink-org.json') -Raw | ConvertFrom-Json
+          if ($profile.serverUrl -ne 'https://api.org.example/' -or $profile.websiteUrl -ne 'https://org.example/') { throw "Setup failed to provision the FleetLink URLs" }
           Copy-Item Releases/*-full.nupkg,Releases/releases.org-rc.json -Destination installer
           Rename-Item installer/AzimuthSetup.exe Azimuth-Setup.exe
       - uses: actions/upload-artifact@v4

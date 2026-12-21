@@ -23,6 +23,8 @@ internal static class Program
                 !(File.Exists(Path.Combine(location, "Update.exe")) && File.Exists(Path.Combine(location, "current", "StarCitizenMobiGlass.exe"))))
                 throw new IOException("Choose an empty folder or an existing Azimuth installation.");
             StarCitizenMobiGlass.App.UserData.Migrate();
+            FleetLink.Desktop.PairingProfile.ImportFromInstaller(
+                Path.Combine(StarCitizenMobiGlass.App.UserData.DirectoryPath, "FleetLink"));
 
             var package = Path.Combine(Path.GetTempPath(), $"{AppName}-{Guid.NewGuid():N}.msi");
             try
