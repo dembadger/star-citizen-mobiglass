@@ -37,6 +37,8 @@ KarmaFleet is the first org using the fleet integration. Keep org names and bran
 
 ## Display and WinWing MFD preset
 
+- Compare [mobiLink for the Moza AMPCD](https://github.com/jimbo0270/mobiLink) with our WinWing layout. Its 800 × 800 screen and 20 surrounding buttons make bezel labels, full-screen placement and operator-mode page switching especially relevant.
+
 - Support up to five independently enabled MFD slots. Any slot can use a dedicated display or float on a shared monitor.
 
 - Provide a built-in WinWing MFD preset for users who have those displays.
