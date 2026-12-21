@@ -1,10 +1,12 @@
-name: Publish org release candidate
+name: Package Azimuth org release candidate
 on:
   pull_request:
     paths:
       - '.github/workflows/org-rc.yml'
       - 'src/StarCitizenMobiGlass.App/Program.cs'
       - 'src/StarCitizenMobiGlass.App/StarCitizenMobiGlass.App.csproj'
+      - 'src/StarCitizenMobiGlass.App/UserData.cs'
+      - 'tools/AzimuthSetup/**'
   workflow_dispatch:
     inputs:
       version:
@@ -14,14 +16,13 @@ on:
 permissions:
   contents: read
 concurrency:
-  group: publish-org-rc
+  group: ${{ github.ref == 'refs/heads/main' && 'publish-org-rc' || format('azimuth-{0}-{1}', github.ref, inputs.version || 'pr') }}
   cancel-in-progress: false
 jobs:
   package:
-    if: github.event_name == 'pull_request' || github.ref == 'refs/heads/main'
     runs-on: windows-latest
     env:
-      RC_VERSION: ${{ inputs.version || '0.1.0-rc.1' }}
+      RC_VERSION: ${{ inputs.version || '1.0.0-rc.1' }}
     steps:
       - uses: actions/checkout@v4
         with:
@@ -33,22 +34,67 @@ jobs:
       - name: Validate release candidate version
         shell: pwsh
         run: |
-          if ($env:RC_VERSION -cnotmatch '^(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)-rc\.[1-9][0-9]*$') { throw "Invalid RC version" }
+          if ($env:RC_VERSION -cnotmatch '^(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)(-rc\.[1-9][0-9]*)?$') { throw "Invalid RC version" }
       - run: dotnet run --project tests/TelemetryHarness/TelemetryHarness.csproj -c Release -- --self-test
       - run: dotnet publish src/StarCitizenMobiGlass.App/StarCitizenMobiGlass.App.csproj -c Release -r win-x64 --self-contained true -o publish -p:Version=$env:RC_VERSION
       - run: dotnet tool install --global vpk --version 1.2.161
-      - run: vpk pack --packId StarCitizenMobiGlass --packVersion $env:RC_VERSION --packDir publish --mainExe StarCitizenMobiGlass.exe --channel org-rc
+      - name: Package Windows installer with an upgradeable MSI version
+        shell: pwsh
+        run: |
+          # Windows Installer compares only three numeric components.
+          if ($env:RC_VERSION -notmatch '^(\d+)\.(\d+)\.(\d+)(?:-rc\.(\d+))?$') { throw "Invalid version" }
+          $sequence = if ($Matches[4]) { [int]$Matches[4] } else { 99 }
+          if (($Matches[4] -and $sequence -ge 99) -or [int]$Matches[3] -gt 654) { throw "Version exceeds Windows Installer build-number limits" }
+          $msiBuild = ([int]$Matches[3] * 100) + $sequence
+          $msiVersion = "$($Matches[1]).$($Matches[2]).$msiBuild"
+          Write-Host "Packaging $env:RC_VERSION with MSI product version $msiVersion"
+          vpk pack --packId StarCitizenMobiGlass --packTitle 'Azimuth' --packAuthors 'SettWorx' --packVersion $env:RC_VERSION --packDir publish --mainExe StarCitizenMobiGlass.exe --channel org-rc --msi --instLocation PerMachine --runtime win-x64 --icon src/StarCitizenMobiGlass.App/Assets/Companion.ico --msiVersion $msiVersion
+      - name: Package Azimuth Setup with settings migration
+        shell: pwsh
+        run: |
+          $setup = Get-ChildItem Releases/*.msi | Select-Object -First 1
+          dotnet publish tools/AzimuthSetup/AzimuthSetup.csproj -c Release -r win-x64 --self-contained true -p:DebugType=None "-p:Version=$env:RC_VERSION" "-p:VelopackSetupPath=$($setup.FullName)" -o installer
+          if ($LASTEXITCODE -ne 0) { throw "Could not package Azimuth Setup" }
+      - name: Verify Windows setup preserves existing app data
+        shell: pwsh
+        run: |
+          $setup = Get-Item installer/AzimuthSetup.exe
+          Set-Content installer/fleetlink-org.json '{"websiteUrl":"https://org.example/","serverUrl":"https://api.org.example/"}'
+          $root = Join-Path $env:LOCALAPPDATA 'StarCitizenMobiGlass'
+          $null = New-Item -ItemType Directory -Path (Join-Path $root 'FleetLink') -Force
+          $settings = Join-Path $root 'settings.json'
+          $pairingMarker = Join-Path $root 'FleetLink/install-smoke-marker'
+          Set-Content $settings '{}'
+          Set-Content $pairingMarker 'keep'
+          $hash = (Get-FileHash $settings).Hash
+          $installRoot = Join-Path $env:ProgramFiles 'SettWorx/Installer Smoke'
+          $install = Start-Process $setup.FullName -ArgumentList "--silent --installto `"$installRoot`"" -PassThru
+          $installLog = Join-Path $env:TEMP 'Azimuth-installer.log'
+          if (-not $install.WaitForExit(180000)) {
+            if (Test-Path $installLog) { Get-Content $installLog -Tail 100 }
+            throw "Setup did not finish"
+          }
+          if ($install.ExitCode -ne 0 -and (Test-Path $installLog)) { Get-Content $installLog -Tail 100 }
+          if ($install.ExitCode -ne 0) { throw "Azimuth Setup exited with code $($install.ExitCode)" }
+          if (-not (Test-Path (Join-Path $installRoot 'current/StarCitizenMobiGlass.exe'))) { throw "Azimuth install missing" }
+          $data = Join-Path $env:LOCALAPPDATA 'SettWorx/Azimuth'
+          if ((Get-FileHash (Join-Path $data 'settings.json')).Hash -ne $hash -or
+              (Get-Content (Join-Path $data 'FleetLink/install-smoke-marker')) -ne 'keep') { throw "Setup failed to migrate existing app data" }
+          $profile = Get-Content (Join-Path $data 'FleetLink/fleetlink-org.json') -Raw | ConvertFrom-Json
+          if ($profile.serverUrl -ne 'https://api.org.example/' -or $profile.websiteUrl -ne 'https://org.example/') { throw "Setup failed to provision the FleetLink URLs" }
+          Copy-Item Releases/*-full.nupkg,Releases/releases.org-rc.json -Destination installer
+          Rename-Item installer/AzimuthSetup.exe Azimuth-Setup.exe
       - uses: actions/upload-artifact@v4
         with:
           name: org-rc
           path: |
-            Releases/*-Setup.exe
-            Releases/*-full.nupkg
-            Releases/releases.org-rc.json
+            installer/Azimuth-Setup.exe
+            installer/*-full.nupkg
+            installer/releases.org-rc.json
           if-no-files-found: error
-          retention-days: 3
+          retention-days: 14
   release:
-    if: github.event_name == 'workflow_dispatch'
+    if: github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main'
     needs: package
     runs-on: ubuntu-latest
     permissions:
@@ -76,5 +122,7 @@ jobs:
           if test -s "docs/releases/$RC_VERSION.md"; then
             notes=(--notes-file "docs/releases/$RC_VERSION.md")
           fi
-          gh release create "v$RC_VERSION" release/* --target "$GITHUB_SHA" --title "Org test $RC_VERSION" "${notes[@]}" --prerelease --draft
-          gh release edit "v$RC_VERSION" --draft=false --prerelease
+          release_kind=()
+          if [[ "$RC_VERSION" == *-rc.* ]]; then release_kind=(--prerelease); fi
+          gh release create "v$RC_VERSION" release/* --target "$GITHUB_SHA" --title "Azimuth $RC_VERSION" "${notes[@]}" "${release_kind[@]}" --draft
+          gh release edit "v$RC_VERSION" --draft=false

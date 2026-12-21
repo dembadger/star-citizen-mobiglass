@@ -11,6 +11,8 @@
     <StartupObject>StarCitizenMobiGlass.App.Program</StartupObject>
     <ApplicationIcon>Assets/Companion.ico</ApplicationIcon>
     <AssemblyName>StarCitizenMobiGlass</AssemblyName>
+    <Product>Azimuth</Product>
+    <Company>SettWorx</Company>
   </PropertyGroup>
 
   <ItemGroup>
@@ -28,7 +30,9 @@
 
   <ItemGroup>
     <EmbeddedResource Include="Assets/Companion.ico" LogicalName="StarCitizenMobiGlass.App.Companion.ico" />
-    <Content Include="Assets/Companion-icon-LICENSE.txt" CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="PreserveNewest" ExcludeFromSingleFile="true" />
+    <EmbeddedResource Include="Assets/Companion-Offline.ico" LogicalName="StarCitizenMobiGlass.App.Companion-Offline.ico" />
+    <EmbeddedResource Include="Assets/Companion-Error.ico" LogicalName="StarCitizenMobiGlass.App.Companion-Error.ico" />
+    <Resource Include="Assets/Companion.ico" />
     <Content Include="Assets/Ships/*.png;Assets/Ships/*.json" CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="PreserveNewest" ExcludeFromSingleFile="true" />
     <Content Include="Templates/**/*.xml" ExcludeFromSingleFile="true" CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="PreserveNewest" />
   </ItemGroup>
