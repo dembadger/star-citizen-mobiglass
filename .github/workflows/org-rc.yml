@@ -14,7 +14,7 @@ on:
 permissions:
   contents: read
 concurrency:
-  group: publish-org-rc
+  group: ${{ github.ref == 'refs/heads/main' && 'publish-org-rc' || format('azimuth-{0}-{1}', github.ref, inputs.version || 'pr') }}
   cancel-in-progress: false
 jobs:
   package:
