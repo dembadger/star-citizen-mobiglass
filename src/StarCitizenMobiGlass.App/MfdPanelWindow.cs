@@ -59,7 +59,7 @@ public sealed partial class MfdPanelWindow : Window
         _fullscreen = fullscreen;
         _rotation = rotation is 0 or 90 or 180 or 270 ? rotation : 0;
 
-        Title = $"mobiGlas · {template.Id}";
+        Title = $"Azimuth · {template.Id}";
         WindowStyle = fullscreen ? WindowStyle.None : WindowStyle.SingleBorderWindow;
         ResizeMode = fullscreen ? ResizeMode.NoResize : ResizeMode.CanResize;
         ShowInTaskbar = !fullscreen;

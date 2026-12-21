@@ -1,4 +1,4 @@
-name: Publish org release candidate
+name: Package Azimuth org release candidate
 on:
   pull_request:
     paths:
@@ -18,10 +18,9 @@ concurrency:
   cancel-in-progress: false
 jobs:
   package:
-    if: github.event_name == 'pull_request' || github.ref == 'refs/heads/main'
     runs-on: windows-latest
     env:
-      RC_VERSION: ${{ inputs.version || '0.1.0-rc.1' }}
+      RC_VERSION: ${{ inputs.version || '0.1.0-rc.12' }}
     steps:
       - uses: actions/checkout@v4
         with:
@@ -37,7 +36,7 @@ jobs:
       - run: dotnet run --project tests/TelemetryHarness/TelemetryHarness.csproj -c Release -- --self-test
       - run: dotnet publish src/StarCitizenMobiGlass.App/StarCitizenMobiGlass.App.csproj -c Release -r win-x64 --self-contained true -o publish -p:Version=$env:RC_VERSION
       - run: dotnet tool install --global vpk --version 1.2.161
-      - run: vpk pack --packId StarCitizenMobiGlass --packVersion $env:RC_VERSION --packDir publish --mainExe StarCitizenMobiGlass.exe --channel org-rc
+      - run: vpk pack --packId StarCitizenMobiGlass --packTitle 'Azimuth' --packAuthors 'SettWorx' --packVersion $env:RC_VERSION --packDir publish --mainExe StarCitizenMobiGlass.exe --channel org-rc --icon src/StarCitizenMobiGlass.App/Assets/Companion.ico
       - uses: actions/upload-artifact@v4
         with:
           name: org-rc
@@ -46,9 +45,9 @@ jobs:
             Releases/*-full.nupkg
             Releases/releases.org-rc.json
           if-no-files-found: error
-          retention-days: 3
+          retention-days: 14
   release:
-    if: github.event_name == 'workflow_dispatch'
+    if: github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main'
     needs: package
     runs-on: ubuntu-latest
     permissions:
@@ -76,5 +75,5 @@ jobs:
           if test -s "docs/releases/$RC_VERSION.md"; then
             notes=(--notes-file "docs/releases/$RC_VERSION.md")
           fi
-          gh release create "v$RC_VERSION" release/* --target "$GITHUB_SHA" --title "Org test $RC_VERSION" "${notes[@]}" --prerelease --draft
+          gh release create "v$RC_VERSION" release/* --target "$GITHUB_SHA" --title "Azimuth $RC_VERSION" "${notes[@]}" --prerelease --draft
           gh release edit "v$RC_VERSION" --draft=false --prerelease

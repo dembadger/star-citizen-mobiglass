@@ -18,7 +18,8 @@ public partial class MainWindow
         try
         {
             var source = new GithubSource("https://github.com/dembadger/star-citizen-mobiglass", null, true);
-            var manager = new UpdateManager(source);
+            var testFeed = Environment.GetEnvironmentVariable("AZIMUTH_UPDATE_TEST_DIRECTORY");
+            var manager = string.IsNullOrWhiteSpace(testFeed) ? new UpdateManager(source) : new UpdateManager(new SimpleFileSource(new System.IO.DirectoryInfo(testFeed)));
             if (!manager.IsInstalled) return;
             _updateManager = manager;
             var asset = manager.UpdatePendingRestart;
@@ -42,7 +43,7 @@ public partial class MainWindow
             ShowUpdate($"Update {asset.Version} is ready. Restart to apply it.");
             RestartUpdateButton.Visibility = Visibility.Visible;
             if (_trayIcon?.Visible == true)
-                _trayIcon.ShowBalloonTip(5000, "mobiGlas update ready", UpdateText.Text, Forms.ToolTipIcon.Info);
+                _trayIcon.ShowBalloonTip(5000, "Azimuth update ready", UpdateText.Text, Forms.ToolTipIcon.Info);
         }
         catch (Exception error)
         {

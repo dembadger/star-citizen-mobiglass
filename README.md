@@ -1,6 +1,6 @@
-# Star Citizen mobiGlas
+# Azimuth by SettWorx
 
-A configurable local companion display for Star Citizen, styled around mobiGlas and cockpit MFDs.
+A configurable local companion display for Star Citizen and cockpit MFDs. Existing MobiGlass org RCs can update in place and keep their screen setup, bindings and FleetLink pairing.
 
 The current discovery build reads the local telemetry stream at `127.0.0.1:2942`, inventories connected displays, and opens up to five configurable MFD windows. The windows use XML panel templates with automatic ship, ground vehicle, on-foot and EVA states and selectable pages. Display assignments and per-screen content rotation are saved between runs.
 

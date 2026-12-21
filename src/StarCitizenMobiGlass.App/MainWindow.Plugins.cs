@@ -52,6 +52,7 @@ public partial class MainWindow
     {
         if (_fleetLink is null) return;
         FleetLinkStatus.Text = _fleetLink.SharingDetails;
+        RefreshTrayStatus();
         FleetLinkShareButton.Content = _fleetLink.SharingButtonText;
         FleetLinkShareButton.IsEnabled = !_stoppingPlugins && _fleetLink.CanToggleSharing;
         FleetLinkCheckButton.IsEnabled = !_stoppingPlugins && _fleetLink.CanCheckLiveFleets;

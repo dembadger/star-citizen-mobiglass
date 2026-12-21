@@ -254,7 +254,7 @@ public partial class MainWindow : Window
                 var template = catalog.Resolve(_settings.Slots[index].PackId).Resolve(_settings.Slots[index].TemplateId);
                 var window = new MfdPanelWindow(template, bounds, _settings.Slots[index].Rotation, fullscreen, _settings.Slots[index].SelectedPages, _settings.Alerts, _settings.Slots[index].AlwaysOnTop)
                 {
-                    Title = $"mobiGlas · MFD {index + 1}"
+                    Title = $"Azimuth · MFD {index + 1}"
                 };
                 window.SetFit(_settings.Slots[index].Fit ?? new());
                 _mfdWindows.Add(index, window);
@@ -378,12 +378,12 @@ public partial class MainWindow : Window
             menu.Items.Add("Quit", null, (_, _) => Quit());
             _trayIcon = new Forms.NotifyIcon
             {
-                Text = "Star Citizen mobiGlas",
-                Icon = new System.Drawing.Icon(typeof(MainWindow), "Companion.ico"),
+                Text = "Azimuth",
                 ContextMenuStrip = menu
             };
             _trayIcon.DoubleClick += (_, _) => RestoreControlWindow();
         }
+        RefreshTrayStatus();
         RefreshTrayUpdate();
         _trayIcon.Visible = true;
         Hide();
@@ -395,6 +395,23 @@ public partial class MainWindow : Window
         WindowState = _restoreState;
         Activate();
         if (_trayIcon != null) _trayIcon.Visible = false;
+    }
+
+    private void RefreshTrayStatus()
+    {
+        if (_quitting || _trayIcon is null) return;
+        var (resource, label) = _fleetLink?.SharingState switch
+        {
+            FleetLink.Desktop.HostSharingState.Sharing => ("Companion.ico", "sharing"),
+            FleetLink.Desktop.HostSharingState.Attention => ("Companion-Error.ico", "sharing needs attention"),
+            _ => ("Companion-Offline.ico", "FleetLink disconnected")
+        };
+        _trayIcon.Text = $"Azimuth · {label}";
+        if (_trayIcon.Tag as string == resource) return;
+        var previous = _trayIcon.Icon;
+        _trayIcon.Icon = new System.Drawing.Icon(typeof(MainWindow), resource);
+        _trayIcon.Tag = resource;
+        previous?.Dispose();
     }
 
     private void Quit_Click(object sender, RoutedEventArgs e) => Quit();
