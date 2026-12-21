@@ -21,6 +21,7 @@ public partial class MainWindow
             var logPath = Environment.GetEnvironmentVariable("SCMOBIGLAS_GAME_LOG");
             _fleetLink = new FleetLinkWindow(directory, $"MobiGlass FleetLink - {Environment.MachineName}",
                 _telemetry.WatchRawFramesAsync, embedded: true, gameLogFolder: Path.GetDirectoryName(logPath)) { Owner = this };
+            _fleetLink.EnableTelemetryPassphraseRetry(_gamePassphrases.RetryPrompt);
             _fleetLink.SharingStatusChanged += RefreshFleetLinkStatus;
             _fleetLink.FleetListChanged += RefreshFleetView;
             _fleetLink.FleetsAvailable += names => _trayIcon?.ShowBalloonTip(5000,
