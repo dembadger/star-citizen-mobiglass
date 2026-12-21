@@ -1,0 +1,17 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <TargetFramework>net10.0-windows</TargetFramework>
+    <OutputType>WinExe</OutputType>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <Nullable>enable</Nullable>
+    <PublishSingleFile>true</PublishSingleFile>
+    <IncludeNativeLibrariesForSelfExtract>true</IncludeNativeLibrariesForSelfExtract>
+    <ApplicationIcon>../../src/StarCitizenMobiGlass.App/Assets/Companion.ico</ApplicationIcon>
+    <Product>Azimuth Setup</Product>
+    <Company>SettWorx</Company>
+  </PropertyGroup>
+  <ItemGroup>
+    <Compile Include="../../src/StarCitizenMobiGlass.App/UserData.cs" Link="UserData.cs" />
+    <EmbeddedResource Include="$(VelopackSetupPath)" LogicalName="VelopackSetup.exe" />
+  </ItemGroup>
+</Project>

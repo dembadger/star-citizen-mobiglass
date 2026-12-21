@@ -2,6 +2,8 @@
 
 A configurable local companion display for Star Citizen and cockpit MFDs. Existing MobiGlass org RCs can update in place and keep their screen setup, bindings and FleetLink pairing.
 
+The first Azimuth launch or installer copies existing user data into `%LOCALAPPDATA%\SettWorx\Azimuth` before using it. Quit any running MobiGlass copy before launching Azimuth Setup.
+
 The current discovery build reads the local telemetry stream at `127.0.0.1:2942`, inventories connected displays, and opens up to five configurable MFD windows. The windows use XML panel templates with automatic ship, ground vehicle, on-foot and EVA states and selectable pages. Display assignments and per-screen content rotation are saved between runs.
 
 The app is separate from InfoPanel; InfoPanel may remain useful for PC hardware telemetry. Telemetry access is read-only.
