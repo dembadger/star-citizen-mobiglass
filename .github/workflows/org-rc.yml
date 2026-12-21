@@ -38,7 +38,17 @@ jobs:
       - run: dotnet run --project tests/TelemetryHarness/TelemetryHarness.csproj -c Release -- --self-test
       - run: dotnet publish src/StarCitizenMobiGlass.App/StarCitizenMobiGlass.App.csproj -c Release -r win-x64 --self-contained true -o publish -p:Version=$env:RC_VERSION
       - run: dotnet tool install --global vpk --version 1.2.161
-      - run: vpk pack --packId StarCitizenMobiGlass --packTitle 'Azimuth' --packAuthors 'SettWorx' --packVersion $env:RC_VERSION --packDir publish --mainExe StarCitizenMobiGlass.exe --channel org-rc --msi --instLocation PerMachine --runtime win-x64 --icon src/StarCitizenMobiGlass.App/Assets/Companion.ico
+      - name: Package Windows installer with an upgradeable MSI version
+        shell: pwsh
+        run: |
+          # Windows Installer compares only three numeric components.
+          if ($env:RC_VERSION -notmatch '^(\d+)\.(\d+)\.(\d+)(?:-rc\.(\d+))?$') { throw "Invalid version" }
+          $sequence = if ($Matches[4]) { [int]$Matches[4] } else { 99 }
+          if (($Matches[4] -and $sequence -ge 99) -or [int]$Matches[3] -gt 654) { throw "Version exceeds Windows Installer build-number limits" }
+          $msiBuild = ([int]$Matches[3] * 100) + $sequence
+          $msiVersion = "$($Matches[1]).$($Matches[2]).$msiBuild"
+          Write-Host "Packaging $env:RC_VERSION with MSI product version $msiVersion"
+          vpk pack --packId StarCitizenMobiGlass --packTitle 'Azimuth' --packAuthors 'SettWorx' --packVersion $env:RC_VERSION --packDir publish --mainExe StarCitizenMobiGlass.exe --channel org-rc --msi --instLocation PerMachine --runtime win-x64 --icon src/StarCitizenMobiGlass.App/Assets/Companion.ico --msiVersion $msiVersion
       - name: Package Azimuth Setup with settings migration
         shell: pwsh
         run: |
