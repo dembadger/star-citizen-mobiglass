@@ -9,6 +9,14 @@ internal static class Program
     public static void Main()
     {
         VelopackApp.Build().Run();
+        using var instance = new Mutex(initiallyOwned: true, @"Local\SettWorx.Azimuth", out var firstInstance);
+        if (!firstInstance)
+        {
+            System.Windows.MessageBox.Show("Azimuth is already running. If the window is hidden, open it from the system tray.",
+                "Azimuth");
+            return;
+        }
+
         try { UserData.Migrate(); }
         catch (Exception error) when (error is IOException or UnauthorizedAccessException)
         {
