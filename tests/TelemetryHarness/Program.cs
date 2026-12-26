@@ -71,6 +71,8 @@ if (args.Contains("--self-test", StringComparer.OrdinalIgnoreCase))
         catalog[fixtureClass] = new System.Text.Json.Nodes.JsonObject { ["name"] = "After-build ship", ["image"] = stockImage, ["shieldType"] = "quadrant" };
         File.WriteAllText(fixture, catalog.ToJsonString());
         await SelfTest.RunAsync(fixtureClass);
+        // Tiles look ships up, so run after the self-test has loaded its catalogue fixture.
+        FleetTilesCheck.Run();
     }
     finally
     {

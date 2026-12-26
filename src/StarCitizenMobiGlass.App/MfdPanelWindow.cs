@@ -188,7 +188,11 @@ public sealed partial class MfdPanelWindow : Window
         }
         else if (changed && _page?.Elements.Any(item => item.Binding.StartsWith("fleetlink.", StringComparison.Ordinal)) == true)
         {
-            if (sameJoinedActions && _state?.When == "fleet-joined") UpdateBindings();
+            if (sameJoinedActions && _state?.When == "fleet-joined")
+            {
+                UpdateBindings();
+                RefreshFleetTiles();
+            }
             else RenderPage();
         }
     }
@@ -362,6 +366,7 @@ public sealed partial class MfdPanelWindow : Window
         _shipViews.Clear();
         _shieldRings.Clear();
         _vitalGauges.Clear();
+        _fleetTiles.Clear();
         if (_state is null || _page is null) return;
 
         foreach (var item in _page.Elements)
@@ -414,6 +419,11 @@ public sealed partial class MfdPanelWindow : Window
                     Canvas.SetTop(button, item.Y);
                     _canvas.Children.Add(button);
                 }
+                continue;
+            }
+            if (item.Type == "fleetTiles")
+            {
+                AddFleetTiles(item);
                 continue;
             }
             if (item.Type == "suitWireframe")
