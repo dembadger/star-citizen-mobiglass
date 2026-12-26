@@ -65,13 +65,15 @@ public sealed record PanelTemplate(
                 var elements = page.Elements().Select(element =>
                 {
                     var type = element.Name.LocalName;
-                    if (type is not ("text" or "metric" or "gauge" or "rule" or "shipTopView" or "shieldRing" or "suitWireframe" or "fleetAction"))
+                    if (type is not ("text" or "metric" or "gauge" or "rule" or "shipTopView" or "shieldRing" or "suitWireframe" or "fleetAction" or "fleetTiles"))
                         throw new InvalidDataException($"Unsupported panel element <{type}>.");
+                    if (type == "fleetTiles" && !MfdPanelWindow.IsFleetTileSource((string?)element.Attribute("bind") ?? "fleetlink.members"))
+                        throw new InvalidDataException("<fleetTiles> bind must be fleetlink.members, fleetlink.telemetry or fleetlink.vipTelemetry.");
 
                     return new PanelElement(
                         type,
                         (string?)element.Attribute("label") ?? string.Empty,
-                        (string?)element.Attribute("bind") ?? string.Empty,
+                        (string?)element.Attribute("bind") ?? (type == "fleetTiles" ? "fleetlink.members" : string.Empty),
                         (string?)element.Attribute("value") ?? string.Empty,
                         Int(element, "x", 0),
                         Int(element, "y", 0),
@@ -82,6 +84,7 @@ public sealed record PanelTemplate(
                         Bool(element, "bold", false))
                     {
                         AnimateMs = Math.Clamp(Int(element, "animateMs", 0), 0, 1000),
+                        Columns = Math.Clamp(Int(element, "columns", 1), 1, 12),
                     };
                 }).ToArray();
 
@@ -172,4 +175,5 @@ public sealed record PanelElement(
     int X, int Y, int Width, int Height, double FontSize, string Color, bool Bold)
 {
     public int AnimateMs { get; init; }
+    public int Columns { get; init; } = 1;
 }
