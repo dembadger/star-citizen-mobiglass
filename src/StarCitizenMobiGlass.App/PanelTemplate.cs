@@ -65,8 +65,14 @@ public sealed record PanelTemplate(
                 var elements = page.Elements().Select(element =>
                 {
                     var type = element.Name.LocalName;
-                    if (type is not ("text" or "metric" or "gauge" or "rule" or "shipTopView" or "shieldRing" or "suitWireframe" or "fleetAction"))
+                    if (type is not ("text" or "metric" or "gauge" or "rule" or "shipTopView" or "shieldRing" or "suitWireframe" or "fleetAction" or "lamp" or "pageButton"))
                         throw new InvalidDataException($"Unsupported panel element <{type}>.");
+                    var style = (string?)element.Attribute("style") ?? string.Empty;
+                    if (style.Length > 0 && !(type == "gauge" && style == "bar"))
+                        throw new InvalidDataException($"<{type}> does not support style '{style}'.");
+                    double? warnBelow = Threshold(element, "warnBelow"), badBelow = Threshold(element, "badBelow");
+                    if (warnBelow < badBelow)
+                        throw new InvalidDataException($"<{type}> warnBelow must not be lower than badBelow.");
 
                     return new PanelElement(
                         type,
@@ -82,6 +88,11 @@ public sealed record PanelTemplate(
                         Bool(element, "bold", false))
                     {
                         AnimateMs = Math.Clamp(Int(element, "animateMs", 0), 0, 1000),
+                        Style = style,
+                        LabelSize = Math.Max(1, Double(element, "labelSize", 13)),
+                        WarnBelow = warnBelow,
+                        BadBelow = badBelow,
+                        Page = type == "pageButton" ? Required(element, "page") : string.Empty,
                     };
                 }).ToArray();
 
@@ -93,6 +104,8 @@ public sealed record PanelTemplate(
 
             if (pages.Length == 0) throw new InvalidDataException($"State '{Required(state, "id")}' has no pages.");
             var id = Required(state, "id");
+            if (pages.SelectMany(page => page.Elements).FirstOrDefault(item => item.Type == "pageButton" && !pages.Any(page => page.Id == item.Page)) is { } stray)
+                throw new InvalidDataException($"State '{id}' has no page '{stray.Page}' for <pageButton>.");
             var defaultPage = defaults.GetValueOrDefault(id) ?? pages[0].Id;
             if (!pages.Any(page => page.Id == defaultPage))
                 throw new InvalidDataException($"State '{id}' has no page '{defaultPage}'.");
@@ -158,6 +171,13 @@ public sealed record PanelTemplate(
     private static double Double(XElement element, string attribute, double fallback) =>
         double.TryParse((string?)element.Attribute(attribute), System.Globalization.CultureInfo.InvariantCulture, out var value) ? value : fallback;
 
+    private static double? Threshold(XElement element, string attribute)
+    {
+        if ((string?)element.Attribute(attribute) is not { } text) return null;
+        return double.TryParse(text, System.Globalization.CultureInfo.InvariantCulture, out var value) && value is >= 0 and <= 100
+            ? value : throw new InvalidDataException($"<{element.Name}> {attribute} must be a percentage from 0 to 100.");
+    }
+
     private static bool Bool(XElement element, string attribute, bool fallback) =>
         bool.TryParse((string?)element.Attribute(attribute), out var value) ? value : fallback;
 }
@@ -172,4 +192,13 @@ public sealed record PanelElement(
     int X, int Y, int Width, int Height, double FontSize, string Color, bool Bold)
 {
     public int AnimateMs { get; init; }
+    public string Style { get; init; } = string.Empty;
+    public double LabelSize { get; init; } = 13;
+    public double? WarnBelow { get; init; }
+    public double? BadBelow { get; init; }
+    public string Page { get; init; } = string.Empty;
+
+    // Thresholds apply to bindings that report a percentage. Other readings keep the element's colour.
+    public string Tone(float? percent) =>
+        percent is not float value ? Color : value < BadBelow ? "danger" : value < WarnBelow ? "warning" : Color;
 }

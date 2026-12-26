@@ -31,6 +31,14 @@ Set `fadeInMs="180"` on a page to fade it in when it opens. The range is 0–100
 
 A `gauge` works like a `metric` and adds an open-arc dial for health, oxygen, hunger, thirst, external temperature, body temperature, heart rate, intoxication, radiation, pressure or gravity. Its `width` and `height` size the dial. Set `animateMs="200"` to ease changes on desktop. A missing reading shows a dash and a dotted track. A zero percentage shows an empty solid track. The dial scales are provisional. External temperature spans −100 to +100 °C, body temperature 25–45 °C, and heart rate 0–200 BPM. Raw scales are 0–5 for intoxication, 0–1 for radiation, and 0–2 each for pressure and gravity. The arc stops at the end of its range. The numeric readout still shows the reported value.
 
+Optional attributes for larger or touch displays. A layout that omits them is unchanged.
+
+- `warnBelow` and `badBelow` on a `text`, `metric` or `gauge` switch the reading to the palette's `warning` and `danger` colours while it is under that percentage, for example `warnBelow="30" badBelow="15"`. A gauge's arc or bar changes with it. They apply to bindings that report a percentage. Other readings keep the element's colour.
+- `style="bar"` on a `gauge` draws a flat bar in place of the dial, with the label on the left and the reading on the right above it. `width` sets its length and `height` its thickness, 8 by default.
+- `labelSize` on a `metric` or `gauge` sets the label's font size. The default is 13.
+- `<lamp label="SHLD" bind="ship.shld" x="40" y="200" width="120" height="60" />` is a cell that follows a reading. It is dim when the reading is off or unavailable, amber for a `MINOR` warning, red for `MAJOR` or `CRITICAL`, and lit for anything else. Without `bind` it stays lit.
+- `<pageButton page="systems" label="SYSTEMS" x="40" y="300" width="200" height="80" />` opens another page of the current state when clicked or touched, and is highlighted on its own page. Without `label` it shows the page title. It gives a `fullBleed` layout its own navigation, and works in a remote browser screen.
+
 Each base template can list states inline or reference a catalogue in its folder. Add a page XML file under `Pages/` and reference it with `<page src="Pages/cargo.xml" />` in the desired state. Multiple templates can reference the same page. Reference order is tab order. For a working example, compare [the Winwing base](../src/StarCitizenMobiGlass.App/Templates/default/standard.xml), its [shared page catalogue](../src/StarCitizenMobiGlass.App/Templates/default/mfd-pages.xml) and [the wide base](../src/StarCitizenMobiGlass.App/Templates/default/wide.xml). The wide base substitutes a dashboard for the first ship page and reuses the other page files. Shared manufacturer palettes and ship art remain available across packs.
 
 ## Structure

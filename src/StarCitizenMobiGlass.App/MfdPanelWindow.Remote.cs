@@ -67,7 +67,7 @@ public sealed partial class MfdPanelWindow
         var target = VisualTreeHelper.HitTest(view, point)?.VisualHit;
         while (target != null)
         {
-            if (target is System.Windows.Controls.Button button && _pageButtons.Children.Contains(button))
+            if (target is System.Windows.Controls.Button button && (_pageButtons.Children.Contains(button) || button.Tag is PanelPage))
             {
                 button.RaiseEvent(new RoutedEventArgs(System.Windows.Controls.Primitives.ButtonBase.ClickEvent));
                 _remoteFrame = null;
