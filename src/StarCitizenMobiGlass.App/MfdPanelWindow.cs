@@ -34,7 +34,9 @@ public sealed partial class MfdPanelWindow : Window
     private readonly PlayerAlertStrip _alerts;
     private Dictionary<string, string> _colors;
     private readonly List<ShieldRing> _shieldRings = [];
-    private readonly List<(VitalGauge Gauge, string Binding)> _vitalGauges = [];
+    private readonly List<(VitalGauge Gauge, PanelElement Element)> _vitalGauges = [];
+    private readonly List<(TextBlock Text, PanelElement Element)> _tonedText = [];
+    private readonly List<(Border Cell, TextBlock Text, PanelElement Element)> _lamps = [];
     private readonly List<ShipTopView> _shipViews = [];
     private readonly System.Windows.Controls.Primitives.UniformGrid _pageButtons;
     private readonly List<(TextBlock Text, string Binding)> _boundText = [];
@@ -362,6 +364,8 @@ public sealed partial class MfdPanelWindow : Window
         _shipViews.Clear();
         _shieldRings.Clear();
         _vitalGauges.Clear();
+        _tonedText.Clear();
+        _lamps.Clear();
         if (_state is null || _page is null) return;
 
         foreach (var item in _page.Elements)
@@ -414,6 +418,37 @@ public sealed partial class MfdPanelWindow : Window
                     Canvas.SetTop(button, item.Y);
                     _canvas.Children.Add(button);
                 }
+                continue;
+            }
+            if (item.Type == "pageButton")
+            {
+                var target = _state.Pages.First(page => page.Id == item.Page);
+                bool active = target == _page;
+                var button = new System.Windows.Controls.Button
+                {
+                    Content = item.Label.Length > 0 ? item.Label : target.Title, Tag = target,
+                    Width = item.Width, Height = item.Height, FontSize = item.FontSize, FontWeight = FontWeights.SemiBold,
+                    Background = BrushFrom(active ? "accent" : "surface"), Foreground = BrushFrom(active ? "onAccent" : "text"),
+                    BorderThickness = new Thickness(0)
+                };
+                System.Windows.Automation.AutomationProperties.SetItemStatus(button, active ? "Selected" : "");
+                button.Click += (_, _) => SelectPage(target);
+                Canvas.SetLeft(button, item.X);
+                Canvas.SetTop(button, item.Y);
+                _canvas.Children.Add(button);
+                continue;
+            }
+            if (item.Type == "lamp")
+            {
+                var caption = MakeText(item.Label.Length > 0 ? item.Label : item.Value, item.FontSize, item.Color, item.Bold);
+                caption.HorizontalAlignment = System.Windows.HorizontalAlignment.Center;
+                caption.VerticalAlignment = System.Windows.VerticalAlignment.Center;
+                var cell = new Border { Width = item.Width, Height = item.Height, Child = caption, IsHitTestVisible = false };
+                Canvas.SetLeft(cell, item.X);
+                Canvas.SetTop(cell, item.Y);
+                _canvas.Children.Add(cell);
+                _lamps.Add((cell, caption, item));
+                UpdateLamp(cell, caption, item);
                 continue;
             }
             if (item.Type == "suitWireframe")
@@ -470,8 +505,10 @@ public sealed partial class MfdPanelWindow : Window
 
             if (item.Type is "metric" or "gauge")
             {
-                var label = MakeText(item.Label, 13, "muted", true);
-                var value = MakeText(Resolve(item.Binding, item.Value), item.FontSize, item.Color, item.Bold);
+                var label = MakeText(item.Label, item.LabelSize, "muted", true);
+                var value = MakeText(Resolve(item.Binding, item.Value), item.FontSize, item.Tone(_snapshot?.VitalPercent(item.Binding)), item.Bold);
+                value.Tag = item.Tone(_snapshot?.VitalPercent(item.Binding));
+                if (item.WarnBelow.HasValue || item.BadBelow.HasValue) _tonedText.Add((value, item));
                 Canvas.SetLeft(label, item.X);
                 Canvas.SetTop(label, item.Y);
                 Canvas.SetLeft(value, item.X);
@@ -479,9 +516,27 @@ public sealed partial class MfdPanelWindow : Window
                 _canvas.Children.Add(label);
                 _canvas.Children.Add(value);
                 Bind(value, item.Binding);
-                if (item.Type == "gauge")
+                if (item.Type == "gauge" && item.Style == "bar")
                 {
-                    var gauge = new VitalGauge(BrushFrom(item.Color), BrushFrom("line"), item.AnimateMs)
+                    // Label on the left, reading on the right, and the bar beneath them.
+                    double width = item.Width > 0 ? item.Width : 132, row = Math.Max(item.LabelSize, item.FontSize) * 1.25;
+                    label.Width = value.Width = width;
+                    value.TextAlignment = TextAlignment.Right;
+                    Canvas.SetTop(label, item.Y + row - item.LabelSize * 1.25);
+                    Canvas.SetTop(value, item.Y + row - item.FontSize * 1.25);
+                    var bar = new VitalGauge(BrushFrom(item.Tone(_snapshot?.VitalPercent(item.Binding))), BrushFrom("line"), item.AnimateMs, bar: true)
+                    {
+                        Width = width, Height = item.Height > 0 ? item.Height : 8, IsHitTestVisible = false,
+                    };
+                    Canvas.SetLeft(bar, item.X);
+                    Canvas.SetTop(bar, item.Y + row + 4);
+                    bar.SetReading(_snapshot?.VitalPercent(item.Binding), allowAnimation: _remoteView is null);
+                    _canvas.Children.Add(bar);
+                    _vitalGauges.Add((bar, item));
+                }
+                else if (item.Type == "gauge")
+                {
+                    var gauge = new VitalGauge(BrushFrom(item.Tone(_snapshot?.VitalPercent(item.Binding))), BrushFrom("line"), item.AnimateMs)
                     {
                         Width = item.Width > 0 ? item.Width : 132,
                         Height = item.Height > 0 ? item.Height : 112,
@@ -494,12 +549,14 @@ public sealed partial class MfdPanelWindow : Window
                     Canvas.SetTop(value, item.Y + 23 + (gauge.Height - item.FontSize * 1.2) / 2);
                     gauge.SetReading(_snapshot?.VitalPercent(item.Binding), allowAnimation: _remoteView is null);
                     _canvas.Children.Insert(_canvas.Children.IndexOf(value), gauge);
-                    _vitalGauges.Add((gauge, item.Binding));
+                    _vitalGauges.Add((gauge, item));
                 }
                 continue;
             }
 
-            var text = MakeText(Resolve(item.Binding, item.Value), item.FontSize, item.Color, item.Bold);
+            var text = MakeText(Resolve(item.Binding, item.Value), item.FontSize, item.Tone(_snapshot?.VitalPercent(item.Binding)), item.Bold);
+            text.Tag = item.Tone(_snapshot?.VitalPercent(item.Binding));
+            if (item.WarnBelow.HasValue || item.BadBelow.HasValue) _tonedText.Add((text, item));
             if (item.Width > 0) text.Width = item.Width;
             if (item.Height > 0) text.TextWrapping = TextWrapping.Wrap;
             if (IsFleetReadings(item.Binding)) RenderFleetReadings(text, item.Binding);
@@ -591,14 +648,53 @@ public sealed partial class MfdPanelWindow : Window
         }
     }
 
+    // A lamp is dim when its reading is off or unavailable, amber for a minor warning and red for a major one.
+    internal static string LampLevel(string reading) => reading.ToUpperInvariant() switch
+    {
+        "" or "—" or "OFF" or "NO" or "FALSE" or "0" => "off",
+        var text when text.StartsWith("MAJOR", StringComparison.Ordinal) || text == "CRITICAL" => "major",
+        var text when text.StartsWith("MINOR", StringComparison.Ordinal) => "minor",
+        _ => "on"
+    };
+
+    // Colours are only replaced when a reading crosses a threshold, not on every frame.
+    private static bool Retone(FrameworkElement element, string tone)
+    {
+        if (Equals(element.Tag, tone)) return false;
+        element.Tag = tone;
+        return true;
+    }
+
+    private void UpdateLamp(Border cell, TextBlock caption, PanelElement item)
+    {
+        var level = string.IsNullOrWhiteSpace(item.Binding) ? "on" : LampLevel(Resolve(item.Binding, ""));
+        if (!Retone(cell, level)) return;
+        System.Windows.Automation.AutomationProperties.SetItemStatus(cell, level);
+        cell.Background = level switch
+        {
+            "major" => BrushFrom("criticalBackground"),
+            "minor" => BrushFrom("warning"),
+            "on" => BrushFrom("surface"),
+            _ => System.Windows.Media.Brushes.Transparent
+        };
+        caption.Foreground = BrushFrom(level switch { "major" => "onCritical", "minor" => "background", "on" => item.Color, _ => "line" });
+    }
+
     private void UpdateShieldRing(ShieldRing ring) => ring.SetLevel(_snapshot?.ShieldPercent,
         _snapshot?.GetValue("ship.shieldLayout") == "quadrant", allowAnimation: _remoteView is null);
 
     private void UpdateBindings()
     {
         foreach (var ring in _shieldRings) UpdateShieldRing(ring);
-        foreach (var (gauge, binding) in _vitalGauges)
-            gauge.SetReading(_snapshot?.VitalPercent(binding), allowAnimation: _remoteView is null);
+        foreach (var (gauge, item) in _vitalGauges)
+        {
+            var percent = _snapshot?.VitalPercent(item.Binding);
+            if (Retone(gauge, item.Tone(percent))) gauge.SetFill(BrushFrom(item.Tone(percent)));
+            gauge.SetReading(percent, allowAnimation: _remoteView is null);
+        }
+        foreach (var (text, item) in _tonedText)
+            if (Retone(text, item.Tone(_snapshot?.VitalPercent(item.Binding)))) text.Foreground = BrushFrom((string)text.Tag);
+        foreach (var (cell, caption, item) in _lamps) UpdateLamp(cell, caption, item);
         foreach (var view in _shipViews) view.SetShip(_snapshot?.ShipClass);
         foreach (var (text, binding) in _boundText)
         {
