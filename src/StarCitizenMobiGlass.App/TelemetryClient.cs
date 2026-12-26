@@ -14,6 +14,7 @@ public sealed class TelemetryClient : IDisposable
     private ReadOnlyMemory<byte>? _latestFrame;
     private long _latestFrameTick;
     private readonly TelemetryConnection _connection;
+    private TelemetrySnapshot? _previous;
 
     public event Action<string>? StatusChanged;
     public event Action<TelemetrySnapshot>? SnapshotReceived;
@@ -67,19 +68,20 @@ public sealed class TelemetryClient : IDisposable
                 foreach (var subscriber in _frameSubscribers) subscriber.TryWrite(message);
             }
             FrameReceived?.Invoke(message);
-            SnapshotReceived?.Invoke(TelemetrySnapshot.From(decoded));
+            SnapshotReceived?.Invoke(_previous = TelemetrySnapshot.From(decoded, _previous));
         }
     }
 
     private void ClearLatestFrame()
     {
+        _previous = null;
         lock (_frameGate) _latestFrame = null;
     }
 
     public void Dispose() => _connection.Dispose();
 }
 
-public sealed record TelemetrySnapshot(
+public sealed partial record TelemetrySnapshot(
     string PlayerMode,
     string Health,
     string Oxygen,
@@ -135,7 +137,7 @@ public sealed record TelemetrySnapshot(
         "environment.radiation" => ScaleDial(AmbientRadiationRate, 0, 1),
         "environment.pressure" => ScaleDial(Pressure, 0, 2),
         "environment.gravity" => ScaleDial(Gravity, 0, 2),
-        _ => null,
+        _ => ExtendedPercent(binding),
     };
 
     private static float? ScaleDial(float? reading, float minimum, float maximum) =>
@@ -189,10 +191,11 @@ public sealed record TelemetrySnapshot(
         "ship.power.emitters" => SwitchText(EmittersOn),
         "ship.shields" => Shields,
         "ship.masterMode" => MasterMode,
-        _ => "—"
+        _ => ExtendedValue(binding)
     };
 
-    public static TelemetrySnapshot From(TelemetryStreamResponse message)
+    // Pass the previous snapshot to keep readings the game sends once, such as contract details.
+    public static TelemetrySnapshot From(TelemetryStreamResponse message, TelemetrySnapshot? previous = null)
     {
         var actor = message.Actor;
         var vitals = actor?.Vitals;
@@ -251,7 +254,7 @@ public sealed record TelemetrySnapshot(
             ExternalTemperatureC = environment?.HasExternalTemperature == true && float.IsFinite(environment.ExternalTemperature)
                 ? environment.ExternalTemperature : null,
             HasGameplayData = actorState != null || vitals != null || vehicle != null
-        };
+        }.WithExtendedReadings(message, previous, System.Environment.TickCount64);
     }
 
     // Older LIVE captures used annunciator tag 6 for SCM/NAV. Prefer the dedicated field when sent.

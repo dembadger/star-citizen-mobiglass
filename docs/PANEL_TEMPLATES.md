@@ -68,6 +68,23 @@ Each base template can list states inline or reference a catalogue in its folder
 | `player.bodyTemperature`, `player.heartRate`, `player.intoxication` | Player vitals. Intoxication is the reported level. |
 | `environment.atmosphere` | Breathable-atmosphere state |
 | `environment.radiation`, `environment.pressure`, `environment.gravity` | Raw readings, with no unit conversion. Missing readings show a dash. |
+| `ship.hull`, `ship.maker`, `ship.type` | Hull integrity as a percentage, the manufacturer and the vehicle type |
+| `ship.shield.front`, `ship.shield.rear`, `ship.shield.left`, `ship.shield.right` | Shield faces as percentages. A two-face ship reports front and rear. A bubble reports the same value on every side. |
+| `ship.landed`, `ship.vtol`, `ship.doors`, `ship.doorLock`, `ship.lights` | Landed or flying, VTOL deployment, doors open or closed, door lock and lights |
+| `ship.g`, `ship.gPeak`, `ship.atmosphericDensity` | G-force now and at its peak, and outside air density |
+| `ship.boost`, `ship.boostState` | Boost reserves as a percentage, and `ENGAGED`, `CRITICAL` or `READY` |
+| `ship.pwr`, `ship.wpn`, `ship.thr`, `ship.shld`, `ship.cool`, `ship.qdrv`, `ship.radr`, `ship.prox`, `ship.hit`, `ship.misl` | Annunciator lamps: `NOMINAL`, `OFF`, `MINOR`, `MINOR FLASH`, `MAJOR` or `MAJOR FLASH` |
+| `ship.power.weapons`, `ship.power.engines`, `ship.power.generators`, `ship.power.emitters`, `ship.power.powerplants`, `ship.power.coolers`, `ship.power.lifeSupport`, `ship.power.gravity`, `ship.power.sensors` | Power group switches, `ON` or `OFF` |
+| `ship.assist.coupled`, `ship.assist.esp`, `ship.assist.gSafe`, `ship.assist.cruise`, `ship.assist.speedLimiter` | Flight assists, `ON` or `OFF`. An assist the ship does not offer shows a dash. |
+| `weapons.preset`, `weapons.count`, `weapons.powered`, `weapons.ready`, `weapons.decoys`, `weapons.noise` | Active weapon preset, weapon counts and countermeasures left |
+| `quantum.state`, `quantum.destination` | Drive state (`OFF`, `IDLE`, `ALIGNING`, `TRAVELLING`, `COOLDOWN`) and the destination name |
+| `quantum.spool`, `quantum.calibration` | Percentages while aligning |
+| `quantum.eta`, `quantum.distance` | Time and distance left while travelling |
+| `location.path`, `location.name`, `location.jurisdiction`, `location.armistice` | The location from system down to place, its last part, the jurisdiction, and `ARMISTICE` inside an armistice zone |
+| `player.name`, `player.seat`, `player.crewRole`, `player.crimeStat` | Handle, seat, crew role and CrimeStat |
+| `contract.title`, `contract.giver`, `contract.objective`, `contract.progress` | The tracked contract, its current objective and objectives done out of the total |
+
+A `gauge` can also read `ship.hull`, `ship.shields`, each shield face, `ship.hydrogenFuel`, `ship.quantumFuel`, `ship.boost`, `quantum.spool` and `quantum.calibration`.
 
 Unknown bindings render as an em dash. Add new elements or binding names in the renderer only when the template needs a new control or telemetry field.
 
